@@ -122,7 +122,8 @@
 .segmented > button:hover {
   color: var(--ink);
 }
-.segmented > button:is([aria-pressed='true'], [aria-selected='true'], .is-active) {
+.segmented
+  > button:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], .is-active) {
   color: var(--ink);
   background: var(--surface);
   box-shadow: var(--shadow-1);
@@ -163,4 +164,90 @@ textarea.field-input {
 }
 .field-input[aria-invalid='true'] {
   border-color: var(--alert);
+}
+
+/* On or off. A real checkbox, drawn as a switch. */
+input.switch {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex: none;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--ink-4);
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+input.switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(7 24 43 / 30%);
+  transition: transform 160ms var(--ease);
+  content: '';
+}
+input.switch:checked {
+  background: var(--navy);
+}
+input.switch:checked::after {
+  transform: translateX(18px);
+}
+input.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* A value along a line. --range-value (0% to 100%) draws the part already covered. */
+input.range {
+  appearance: none;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input.range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(
+    to right,
+    var(--range-fill, var(--navy)) var(--range-value, 0%),
+    var(--range-track, var(--line-strong)) var(--range-value, 0%)
+  );
+}
+input.range::-moz-range-track {
+  height: 5px;
+  border-radius: 5px;
+  background: var(--range-track, var(--line-strong));
+}
+input.range::-moz-range-progress {
+  height: 5px;
+  border-radius: 5px;
+  background: var(--range-fill, var(--navy));
+}
+input.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7.5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(7 24 43 / 12%),
+    0 1px 4px rgb(7 24 43 / 35%);
+}
+input.range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(7 24 43 / 12%),
+    0 1px 4px rgb(7 24 43 / 35%);
 }

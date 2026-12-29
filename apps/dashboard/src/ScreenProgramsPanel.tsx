@@ -155,7 +155,11 @@ export function ScreenProgramsPanel({
       >
         <label className="screen-program-field screen-program-field--what">
           {t('screenPrograms.what')}
-          <select value={selected} onChange={(event) => setChoice(event.target.value)}>
+          <select
+            className="field-input"
+            value={selected}
+            onChange={(event) => setChoice(event.target.value)}
+          >
             {radios.length === 0 && tvLineup.length === 0 && videos.length === 0 && (
               <option value="">{t('screenPrograms.nothingToProgram')}</option>
             )}
@@ -192,7 +196,7 @@ export function ScreenProgramsPanel({
 
         <fieldset className="screen-program-field screen-program-repeat">
           <legend>{t('screenPrograms.when')}</legend>
-          <div className="screen-program-toggle" role="radiogroup">
+          <div className="segmented screen-program-toggle" role="radiogroup">
             {(
               [
                 ['weekly', t('screenPrograms.everyWeek'), Repeat],
@@ -235,6 +239,7 @@ export function ScreenProgramsPanel({
             </div>
           ) : (
             <input
+              className="field-input"
               type="date"
               aria-label={t('screenPrograms.date')}
               value={date}
@@ -247,21 +252,27 @@ export function ScreenProgramsPanel({
         <div className="screen-program-hours">
           <label className="screen-program-field">
             {t('screenPrograms.start')}
-            <input type="time" value={start} onChange={(event) => setStart(event.target.value)} />
+            <input
+              className="field-input"
+              type="time"
+              value={start}
+              onChange={(event) => setStart(event.target.value)}
+            />
           </label>
           <label className="screen-program-field">
             {t('screenPrograms.end')}
-            <input type="time" value={end} onChange={(event) => setEnd(event.target.value)} />
+            <input
+              className="field-input"
+              type="time"
+              value={end}
+              onChange={(event) => setEnd(event.target.value)}
+            />
           </label>
         </div>
 
         <div className="screen-program-submit">
           <p>{t('screenPrograms.howItWorks')}</p>
-          <button
-            type="submit"
-            className="screen-button screen-button--primary"
-            disabled={busy || !valid}
-          >
+          <button type="submit" className="btn btn--primary" disabled={busy || !valid}>
             <Plus aria-hidden="true" />
             {t('screenPrograms.add')}
           </button>
@@ -298,7 +309,7 @@ export function ScreenProgramsPanel({
                   </small>
                 </span>
                 <button
-                  className="screen-icon-button"
+                  className="icon-btn icon-btn--danger"
                   aria-label={t('screenPrograms.remove', { title: media?.title ?? program.title })}
                   disabled={busy}
                   onClick={() =>

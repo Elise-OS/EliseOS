@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CallScreen } from '../call/CallScreen';
 import type { CallPhase } from '../call/call-state';
 import { textBlock } from '../i18n';
+import '../screen-panel.css';
 
 /** Sent by the demo API when the caregiver space starts a call to the resident's TV. */
 export const DEMO_CALL_EVENT = 'elise-demo-call';

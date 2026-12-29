@@ -18,6 +18,8 @@ import { TvChannelLogo } from './TvChannelLogo';
 import { ScreenProgramsPanel } from './ScreenProgramsPanel';
 import { isLocale, type Locale, t, textBlock } from './i18n';
 import { dateLocale } from './screen-locale';
+import { fromHomeClock } from './home-time';
+import { rangeValue } from './range-value';
 import { DEMO_SHOW_TV_EVENT, residentScreenHref } from './resident-screen-link';
 import { createId } from './lib/createId';
 import { JitsiCall } from './call/JitsiCall';
@@ -65,7 +67,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import './screen.css';
+import './screen-panel.css';
 
 const messageEmojis = ['❤️', '😊', '🥰', '😘', '🌸', '☀️', '🎂', '👏', '💐', '👋', '✨', '☕'];
 const favoriteMessages = () =>
@@ -134,7 +136,7 @@ function MediaPlaybackButton({
   return (
     <button
       type="button"
-      className={`screen-button screen-button--primary screen-media-playback-button${state === 'idle' ? '' : ` is-${state}`}`}
+      className={`btn screen-media-playback-button${state === 'idle' ? '' : ` is-${state}`}`}
       aria-label={label}
       aria-pressed={state === 'playing'}
       disabled={disabled || state === 'playing' || state === 'pending'}
@@ -358,7 +360,7 @@ export function ScreenPanel({
     const selectors = {
       messages: '.screen-message-card',
       photos: '.screen-media-card',
-      call: '.screen-button--call',
+      call: '.screen-panel__call',
       planning: '.screen-panel__hero',
       display: '.screen-panel__hero',
     };
@@ -893,7 +895,7 @@ export function ScreenPanel({
         <div className="screen-panel__hero-side">
           <div className="page-hero__actions screen-panel__hero-actions">
             <a
-              className="screen-button screen-button--secondary"
+              className="btn"
               href={residentScreenHref()}
               target="_blank"
               rel="noreferrer"
@@ -914,7 +916,7 @@ export function ScreenPanel({
             </a>
             {grant.control && (
               <button
-                className="screen-button screen-button--primary"
+                className="btn btn--primary"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -928,7 +930,7 @@ export function ScreenPanel({
             )}
             {grant.call && (
               <button
-                className={`screen-button screen-button--call${call ? ' is-busy' : ''}`}
+                className={`btn btn--primary screen-panel__call${call ? ' is-busy' : ''}`}
                 disabled={busy || !snapshot.online || (!call && !state.settings.consent)}
                 onClick={() =>
                   call ? setCallBusyOpen(true) : void run(() => screenRequest('screen/calls'))
@@ -988,6 +990,7 @@ export function ScreenPanel({
           {grant.administer && (
             <label className={`screen-call-consent${state.settings.consent ? ' is-on' : ''}`}>
               <input
+                className="switch"
                 type="checkbox"
                 checked={state.settings.consent}
                 disabled={busy}
@@ -1137,11 +1140,13 @@ export function ScreenPanel({
               <Volume2 aria-hidden="true" />
               <span className="screen-visually-hidden">{t('screenPanel.tvVolume')}</span>
               <input
+                className="range"
                 type="range"
                 min="0"
                 max="100"
                 aria-label={t('screenPanel.tvVolume')}
                 value={volumeDraft ?? state.playback.volume}
+                style={rangeValue(volumeDraft ?? state.playback.volume)}
                 onChange={(event) => changeVolume(Number(event.target.value))}
               />
               <output>{volumeDraft ?? state.playback.volume} %</output>
@@ -1183,11 +1188,7 @@ export function ScreenPanel({
               <p>{t('screenPanel.noTvOnTheLocal')}</p>
             )}
             <div className="screen-network-tv-actions">
-              <button
-                className="screen-button screen-button--secondary"
-                disabled={busy}
-                onClick={() => void scanLocalTvs()}
-              >
+              <button className="btn" disabled={busy} onClick={() => void scanLocalTvs()}>
                 <Search aria-hidden="true" /> {t('screenPanel.searchForTvs')}
               </button>
             </div>
@@ -1243,7 +1244,7 @@ export function ScreenPanel({
                       </small>
                     </div>
                     <button
-                      className="screen-button screen-button--primary"
+                      className="btn btn--primary"
                       disabled={busy || associated}
                       onClick={() =>
                         void run(async () => {
@@ -1344,7 +1345,7 @@ export function ScreenPanel({
                 {call && call.userId === snapshot.userId && (
                   <button
                     type="button"
-                    className="screen-button screen-button--secondary"
+                    className="btn"
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
@@ -1358,7 +1359,7 @@ export function ScreenPanel({
                 )}
                 <button
                   type="button"
-                  className="screen-button screen-button--call"
+                  className="btn btn--primary"
                   onClick={() => setCallBusyOpen(false)}
                 >
                   {t('screenPanel.close')}
@@ -1429,27 +1430,12 @@ export function ScreenPanel({
               <p>{t('screenPanel.yourMessagesStayInFront')}</p>
             </div>
           </div>
-          <div className="screen-message-favorites">
-            <span>{t('screenPanel.favouriteMessages')}</span>
-            <div>
-              {favoriteMessages().map((favorite) => (
-                <button
-                  key={favorite.label}
-                  type="button"
-                  onClick={() => setMessage(favorite.message)}
-                >
-                  <span aria-hidden="true">{favorite.emoji}</span>
-                  {favorite.label}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="screen-message-tabs" aria-label={t('screenPanel.messagesToDisplay')}>
             {messages.map((text, index) => (
               <button
                 key={index}
                 type="button"
-                className="screen-button screen-button--secondary"
+                className="btn"
                 aria-pressed={index === messageIndex}
                 onClick={() => setMessageIndex(index)}
               >
@@ -1459,7 +1445,7 @@ export function ScreenPanel({
             ))}
             <button
               type="button"
-              className="screen-button screen-button--secondary"
+              className="btn"
               disabled={messages.length >= 20 || busy}
               onClick={() => {
                 setMessages((current) => [...current, '']);
@@ -1489,6 +1475,7 @@ export function ScreenPanel({
           <label className="screen-message-input">
             <span>{t('screenPanel.messageNumber', { index: messageIndex + 1 })}</span>
             <textarea
+              className="field-input"
               maxLength={1000}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -1501,6 +1488,7 @@ export function ScreenPanel({
             <label>
               <span>{t('screenPanel.durationOfEachMessageSeconds')}</span>
               <input
+                className="field-input"
                 type="number"
                 min={5}
                 max={600}
@@ -1515,41 +1503,60 @@ export function ScreenPanel({
                 : t('screenPanel.addSeveralMessagesToTurn')}
             </small>
           </div>
-          <div className={`screen-schedule-control${messageScheduleAt ? ' is-active' : ''}`}>
-            <span className="screen-schedule-control__icon">
-              <CalendarClock aria-hidden="true" />
-            </span>
-            <label>
-              <span>{t('screenPanel.scheduleForLater')}</span>
-              <input
-                type="datetime-local"
-                value={messageScheduleAt}
-                onChange={(event) => setMessageScheduleAt(event.target.value)}
-              />
-            </label>
-            <p>
-              {messageScheduleAt
-                ? `${t('screenPanel.scheduledFor')} ${new Date(messageScheduleAt).toLocaleString(
-                    dateLocale(),
-                    {
+          <div className="screen-message-side">
+            <div className="screen-message-favorites">
+              <span>{t('screenPanel.favouriteMessages')}</span>
+              <div>
+                {favoriteMessages().map((favorite) => (
+                  <button
+                    key={favorite.label}
+                    type="button"
+                    onClick={() => setMessage(favorite.message)}
+                  >
+                    <span aria-hidden="true">{favorite.emoji}</span>
+                    {favorite.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={`screen-schedule-control${messageScheduleAt ? ' is-active' : ''}`}>
+              <span className="screen-schedule-control__icon">
+                <CalendarClock aria-hidden="true" />
+              </span>
+              <label>
+                <span>{t('screenPanel.scheduleForLater')}</span>
+                <input
+                  className="field-input"
+                  type="datetime-local"
+                  value={messageScheduleAt}
+                  onChange={(event) => setMessageScheduleAt(event.target.value)}
+                />
+              </label>
+              <p>
+                {messageScheduleAt
+                  ? `${t('screenPanel.scheduledFor')} ${fromHomeClock(
+                      messageScheduleAt,
+                      snapshot.timezone,
+                    ).toLocaleString(dateLocale(), {
+                      timeZone: snapshot.timezone,
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
                       hour: '2-digit',
                       minute: '2-digit',
-                    },
-                  )}`
-                : t('screenPanel.leaveEmptyToShowThe')}
-            </p>
-            {messageScheduleAt && (
-              <button
-                type="button"
-                className="screen-schedule-clear"
-                onClick={() => setMessageScheduleAt('')}
-              >
-                {t('screenPanel.now')}
-              </button>
-            )}
+                    })}`
+                  : t('screenPanel.leaveEmptyToShowThe')}
+              </p>
+              {messageScheduleAt && (
+                <button
+                  type="button"
+                  className="btn btn--quiet screen-schedule-clear"
+                  onClick={() => setMessageScheduleAt('')}
+                >
+                  {t('screenPanel.now')}
+                </button>
+              )}
+            </div>
           </div>
           <div className="screen-message-actions">
             <small>
@@ -1558,7 +1565,7 @@ export function ScreenPanel({
             {messages.length > 1 && (
               <button
                 type="button"
-                className="screen-button screen-button--ghost"
+                className="btn btn--quiet"
                 disabled={busy}
                 onClick={() => {
                   setMessages((current) => current.filter((_, index) => index !== messageIndex));
@@ -1570,7 +1577,7 @@ export function ScreenPanel({
             )}
             {state.message && (
               <button
-                className="screen-button screen-button--ghost"
+                className="btn btn--quiet"
                 onClick={() =>
                   void run(async () => {
                     await screenRequest('screen/message', { messages: [] }, 'PATCH');
@@ -1583,21 +1590,25 @@ export function ScreenPanel({
               </button>
             )}
             <button
-              className="screen-button screen-button--primary"
+              className="btn btn--primary"
               disabled={
                 busy ||
                 messages.some((text) => !text.trim()) ||
                 !Number.isInteger(messageIntervalSeconds) ||
                 messageIntervalSeconds < 5 ||
                 messageIntervalSeconds > 600 ||
-                (!!messageScheduleAt && new Date(messageScheduleAt).getTime() <= Date.now())
+                (!!messageScheduleAt &&
+                  fromHomeClock(messageScheduleAt, snapshot.timezone).getTime() <= Date.now())
               }
               onClick={() =>
                 void run(async () => {
                   if (messageScheduleAt) {
                     await screenRequest('screen/scheduled-content', {
                       kind: 'message',
-                      scheduledAt: new Date(messageScheduleAt).toISOString(),
+                      scheduledAt: fromHomeClock(
+                        messageScheduleAt,
+                        snapshot.timezone,
+                      ).toISOString(),
                       messages,
                       messageIntervalSeconds,
                     });
@@ -1650,6 +1661,7 @@ export function ScreenPanel({
                     <strong>{item.title}</strong>
                     <small>
                       {new Date(item.scheduledAt).toLocaleString(dateLocale(), {
+                        timeZone: snapshot.timezone,
                         weekday: 'long',
                         day: 'numeric',
                         month: 'long',
@@ -1663,7 +1675,7 @@ export function ScreenPanel({
                     </small>
                   </span>
                   <button
-                    className="screen-icon-button"
+                    className="icon-btn icon-btn--danger"
                     aria-label={t('screenPanel.cancelTheScheduleFor', { title: item.title })}
                     disabled={busy}
                     onClick={() =>
@@ -1899,7 +1911,7 @@ export function ScreenPanel({
                       <div className="screen-youtube-account__actions">
                         <button
                           type="button"
-                          className="screen-button screen-button--secondary"
+                          className="btn"
                           disabled={busy}
                           onClick={() =>
                             void refreshYoutube().catch((e) =>
@@ -1911,7 +1923,7 @@ export function ScreenPanel({
                         </button>
                         <button
                           type="button"
-                          className="screen-button screen-button--ghost"
+                          className="btn btn--quiet"
                           disabled={busy}
                           onClick={() =>
                             void run(async () => {
@@ -1932,7 +1944,7 @@ export function ScreenPanel({
                     ) : (
                       <button
                         type="button"
-                        className="screen-button screen-button--primary"
+                        className="btn btn--primary"
                         disabled={busy || youtubeAccount?.configured === false}
                         onClick={connectYouTube}
                       >
@@ -1976,7 +1988,7 @@ export function ScreenPanel({
                                 </div>
                                 <button
                                   type="button"
-                                  className="screen-button"
+                                  className="btn"
                                   disabled={
                                     busy || !snapshot.online || youtubePlaylistBusy === playlist.id
                                   }
@@ -2032,6 +2044,7 @@ export function ScreenPanel({
                       <label>
                         {t('screenPanel.playlistName')}
                         <input
+                          className="field-input"
                           value={playlistTitle}
                           maxLength={120}
                           required
@@ -2041,6 +2054,7 @@ export function ScreenPanel({
                       <label>
                         {t('screenPanel.youtubeLinks')}
                         <textarea
+                          className="field-input"
                           value={playlistLinks}
                           rows={5}
                           required
@@ -2049,7 +2063,7 @@ export function ScreenPanel({
                         />
                       </label>
                       <button
-                        className="screen-button"
+                        className="btn"
                         disabled={
                           busy || !grant.control || !playlistTitle.trim() || !playlistLinks.trim()
                         }
@@ -2071,14 +2085,14 @@ export function ScreenPanel({
                             </small>
                           </div>
                           <button
-                            className="screen-button"
+                            className="btn"
                             disabled={busy || !grant.control || !snapshot.online}
                             onClick={() => void command('play', { mediaId: media.id })}
                           >
                             <Play aria-hidden="true" /> {t('screenPanel.play')}
                           </button>
                           <button
-                            className="screen-button screen-button--secondary"
+                            className="btn"
                             disabled={busy || !grant.control}
                             aria-label={t('screenPanel.delete', { title: media.title })}
                             onClick={() =>
@@ -2124,6 +2138,7 @@ export function ScreenPanel({
                       <div>
                         <Search aria-hidden="true" />
                         <input
+                          className="field-input"
                           value={radioQuery}
                           maxLength={60}
                           placeholder="France Inter, RTL, Radio Classique…"
@@ -2132,7 +2147,7 @@ export function ScreenPanel({
                       </div>
                     </label>
                     <button
-                      className="screen-button screen-button--primary"
+                      className="btn btn--primary"
                       disabled={busy || radioQuery.trim().length < 2}
                     >
                       {t('screenPanel.search')}
@@ -2225,7 +2240,7 @@ export function ScreenPanel({
                                   onClick={() => void command('play', { mediaId: media.id })}
                                 />
                                 <button
-                                  className="screen-icon-button"
+                                  className="icon-btn icon-btn--danger"
                                   aria-label={t('screenPanel.remove', { title: media.title })}
                                   onClick={() =>
                                     void run(() =>
@@ -2269,6 +2284,7 @@ export function ScreenPanel({
                       <div>
                         <Search aria-hidden="true" />
                         <input
+                          className="field-input"
                           value={podcastQuery}
                           maxLength={80}
                           placeholder={t('screenPanel.bbcHistoryMusic')}
@@ -2278,7 +2294,7 @@ export function ScreenPanel({
                     </label>
                     <button
                       type="submit"
-                      className="screen-button screen-button--primary"
+                      className="btn btn--primary"
                       disabled={busy || podcastQuery.trim().length < 2}
                     >
                       {t('screenPanel.search')}
@@ -2321,7 +2337,7 @@ export function ScreenPanel({
                             <div className="screen-podcast-result-actions">
                               <button
                                 type="button"
-                                className="screen-button screen-button--secondary"
+                                className="btn"
                                 disabled={busy}
                                 onClick={() => openPodcastEpisodes(podcast)}
                               >
@@ -2329,7 +2345,7 @@ export function ScreenPanel({
                               </button>
                               <button
                                 type="button"
-                                className="screen-button screen-button--primary"
+                                className="btn btn--primary"
                                 disabled={busy || followed}
                                 onClick={() => void followPodcast(podcast)}
                               >
@@ -2381,7 +2397,7 @@ export function ScreenPanel({
                             </span>
                             <button
                               type="button"
-                              className="screen-button screen-button--secondary"
+                              className="btn"
                               disabled={busy}
                               onClick={() => openPodcastEpisodes(podcast)}
                             >
@@ -2389,7 +2405,7 @@ export function ScreenPanel({
                             </button>
                             <button
                               type="button"
-                              className="screen-icon-button"
+                              className="icon-btn icon-btn--danger"
                               aria-label={t('screenPanel.removeFromMyPodcasts', {
                                 title: podcast.title,
                               })}
@@ -2663,6 +2679,7 @@ export function ScreenPanel({
                     ))}
                   </div>
                   <textarea
+                    className="field-input"
                     maxLength={120}
                     value={photoCaption}
                     onChange={(event) => setPhotoCaption(event.target.value)}
@@ -2678,6 +2695,7 @@ export function ScreenPanel({
                 <label>
                   <span>{t('screenPanel.showThisPhotoLater')}</span>
                   <input
+                    className="field-input"
                     type="datetime-local"
                     value={photoScheduleAt}
                     onChange={(event) => setPhotoScheduleAt(event.target.value)}
@@ -2689,11 +2707,12 @@ export function ScreenPanel({
                     : t('screenPanel.leaveEmptyToSimplyAdd')}
                 </p>
                 <button
-                  className="screen-button screen-button--primary"
+                  className="btn btn--primary"
                   disabled={
                     !photo ||
                     busy ||
-                    (!!photoScheduleAt && new Date(photoScheduleAt).getTime() <= Date.now())
+                    (!!photoScheduleAt &&
+                      fromHomeClock(photoScheduleAt, snapshot.timezone).getTime() <= Date.now())
                   }
                   onClick={() =>
                     void run(async () => {
@@ -2715,7 +2734,10 @@ export function ScreenPanel({
                         await screenRequest('screen/scheduled-content', {
                           kind: 'photo',
                           mediaId: media.id,
-                          scheduledAt: new Date(photoScheduleAt).toISOString(),
+                          scheduledAt: fromHomeClock(
+                            photoScheduleAt,
+                            snapshot.timezone,
+                          ).toISOString(),
                         });
                       setPhoto(undefined);
                       setPhotoCaption('');
@@ -2741,6 +2763,7 @@ export function ScreenPanel({
                 <label>
                   <span>{t('screenPanel.timePerPhoto')}</span>
                   <select
+                    className="field-input"
                     value={settings.slideshowSeconds ?? 15}
                     onChange={(event) =>
                       setSettings({ ...settings, slideshowSeconds: Number(event.target.value) })
@@ -2755,7 +2778,7 @@ export function ScreenPanel({
                   </select>
                 </label>
                 <button
-                  className="screen-button screen-button--secondary"
+                  className="btn"
                   disabled={
                     busy ||
                     (settings.slideshowSeconds ?? 15) === (state.settings.slideshowSeconds ?? 15)
@@ -2782,14 +2805,14 @@ export function ScreenPanel({
                           <small>{t('screenPanel.albumPhoto')}</small>
                         </span>
                         <button
-                          className="screen-button screen-button--secondary"
+                          className="btn"
                           disabled={!snapshot.online}
                           onClick={() => void command('play', { mediaId: media.id })}
                         >
                           <Play /> {t('screenPanel.show')}
                         </button>
                         <button
-                          className="screen-icon-button"
+                          className="icon-btn icon-btn--danger"
                           aria-label={t('screenPanel.remove', { title: media.title })}
                           onClick={() =>
                             void run(() =>
@@ -2902,6 +2925,7 @@ export function ScreenPanel({
                           <small>
                             {item.actor ? `${item.actor} · ` : ''}
                             {new Date(item.createdAt).toLocaleString(dateLocale(), {
+                              timeZone: snapshot.timezone,
                               weekday: 'short',
                               day: 'numeric',
                               month: 'short',
