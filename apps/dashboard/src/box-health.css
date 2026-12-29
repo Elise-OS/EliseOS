@@ -46,14 +46,6 @@
   outline: 3px solid color-mix(in srgb, #247fa4 55%, transparent);
   outline-offset: 2px;
 }
-.box-health-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* Tones shared by the banner, the groups, the rows and the pills. */
 .box-health .is-ok {

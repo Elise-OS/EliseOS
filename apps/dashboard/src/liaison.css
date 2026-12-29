@@ -1035,7 +1035,6 @@ button.liaison-highlight-card:hover {
 }
 
 .liaison-empty,
-.liaison-loading,
 .liaison-readonly {
   position: relative;
   z-index: 1;
@@ -1200,7 +1199,6 @@ button.liaison-highlight-card:hover {
     height: 24px;
   }
   .liaison-empty,
-  .liaison-loading,
   .liaison-readonly,
   .liaison-load-more {
     margin-left: 28px;

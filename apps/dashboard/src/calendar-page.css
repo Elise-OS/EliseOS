@@ -204,10 +204,6 @@
   background: #e9f3ff;
   color: #214b85;
 }
-.calendar-event--visit {
-  background: #e8f5ed;
-  color: #286348;
-}
 .calendar-list {
   display: grid;
   gap: 10px;

@@ -564,154 +564,6 @@
 .equipment-onboarding > .equipment-guide {
   padding: 0;
 }
-.home-sensor-flow {
-  padding: 22px 28px 28px;
-}
-.home-sensor-flow-steps {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0 0 25px;
-  padding: 0;
-  list-style: none;
-}
-.home-sensor-flow-steps li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #7a8994;
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
-.home-sensor-flow-steps li::after {
-  content: '';
-  height: 2px;
-  flex: 1;
-  border-radius: 2px;
-  background: #e2e8ec;
-}
-.home-sensor-flow-steps li:last-child::after {
-  display: none;
-}
-.home-sensor-flow-steps li.is-active {
-  color: #245f81;
-}
-.home-sensor-flow-steps li > span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  border-radius: 50%;
-  background: #eef2f4;
-}
-.home-sensor-flow-steps li.is-active > span {
-  color: #fff;
-  background: #286d91;
-}
-.home-sensor-flow-steps svg {
-  width: 15px;
-  height: 15px;
-}
-.home-sensor-flow-intro {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 20px;
-}
-.home-sensor-flow-intro.is-compact {
-  margin: 5px 0 16px;
-}
-.home-sensor-flow-intro h3 {
-  margin: 0 0 4px;
-}
-.home-sensor-flow-intro p {
-  margin: 0;
-  color: #697d8d;
-  font-size: 0.875rem;
-}
-.home-sensor-flow-icon,
-.home-sensor-room-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  color: #316f91;
-  background: #eaf3f7;
-}
-.home-sensor-flow-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-}
-.home-sensor-flow-icon svg {
-  width: 23px;
-}
-.home-sensor-room-groups {
-  display: grid;
-  gap: 19px;
-}
-.home-sensor-room-groups section > h4 {
-  margin: 0 0 9px;
-  color: #667a89;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.home-sensor-room-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-.home-sensor-room-grid > button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 11px;
-  min-width: 0;
-  padding: 13px;
-  border: 1px solid #dde6eb;
-  border-radius: 14px;
-  color: #204763;
-  background: #fff;
-  text-align: left;
-}
-.home-sensor-room-grid > button:hover {
-  border-color: #85aec4;
-  background: #f8fbfd;
-}
-.home-sensor-room-grid > button > span:nth-child(2) {
-  min-width: 0;
-}
-.home-sensor-room-grid strong,
-.home-sensor-room-grid small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.home-sensor-room-grid strong {
-  font-size: 0.9375rem;
-}
-.home-sensor-room-grid small {
-  color: #718390;
-  font-size: 0.75rem;
-}
-.home-sensor-room-grid > button > svg {
-  width: 18px;
-  color: #5485a0;
-}
-.home-sensor-room-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  border: 1px solid rgb(68 91 106 / 18%);
-}
-.home-sensor-room-icon svg {
-  width: 18px;
-}
-.home-sensor-category-picker {
-  padding: 0;
-}
 .equipment-dialog h3 {
   margin: 16px 0 10px;
   font-size: 1.125rem;
@@ -1371,24 +1223,6 @@
   color: #34789c;
   margin-bottom: 18px;
 }
-.equipment-onboarding-product-photo {
-  display: grid;
-  place-items: center;
-  width: 132px;
-  height: 112px;
-  margin-bottom: 18px;
-  overflow: hidden;
-}
-.equipment-onboarding-product-photo > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.equipment-onboarding-product-photo > .equipment-product-image-fallback {
-  width: 100%;
-  height: 100%;
-}
 .equipment-onboarding-intro h3 {
   margin: 8px 0;
   font-size: 1.5rem;
@@ -1396,11 +1230,6 @@
 .equipment-onboarding-intro p {
   color: #6a7d8b;
   font-size: 0.9375rem;
-}
-.equipment-countdown {
-  font-size: 2.3rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
 }
 .equipment-guide-steps {
   list-style: none;
@@ -1461,21 +1290,6 @@
   border: 1px solid #cfe8dc;
   background: linear-gradient(145deg, #f1faf6, #e8f6ef);
 }
-.equipment-found-icon {
-  flex: 0 0 48px;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  color: #fff;
-  background: #348069;
-  box-shadow: 0 8px 20px rgb(52 128 105 / 20%);
-}
-.equipment-found-icon svg {
-  width: 25px;
-  height: 25px;
-}
 .equipment-found-hero h3 {
   margin: 3px 0 2px;
   color: #205f4c;
@@ -1485,31 +1299,6 @@
   margin: 0;
   color: #527465;
   font-size: 0.9rem;
-}
-.equipment-detected-functions {
-  display: grid;
-  gap: 9px;
-}
-.equipment-detected-functions > span {
-  color: #71818c;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-.equipment-detected-functions .equipment-capability-tags {
-  margin: 0;
-}
-.equipment-detected-functions .equipment-capability-tags span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #28664f;
-  background: #eaf6f0;
-}
-.equipment-detected-functions .equipment-capability-tags svg {
-  width: 14px;
-  height: 14px;
 }
 .equipment-install-warning {
   margin: 0;
@@ -1584,17 +1373,6 @@
   margin: 3px 0 0;
   color: #527465;
   font-size: 0.875rem;
-}
-.equipment-room-binding {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 15px;
-  border-radius: 12px;
-  background: #f0f5f8;
-}
-.equipment-room-binding svg {
-  width: 18px;
 }
 .equipment-guide-intro h3 {
   margin: 5px 0 9px;
@@ -1709,16 +1487,10 @@
 .equipment-test-warning {
   color: #9a583f;
 }
-.equipment-success svg {
-  width: 18px;
-}
 @keyframes equipment-pulse {
   50% {
     box-shadow: 0 0 0 18px #dcebf655;
   }
-}
-.equipment-pulse {
-  animation: equipment-pulse 2s ease-in-out infinite;
 }
 @media (max-width: 1150px) {
   .room-equipment-grid {
@@ -1823,12 +1595,6 @@
   .equipment-guide {
     padding: 18px;
   }
-  .home-sensor-flow {
-    padding: 18px;
-  }
-  .home-sensor-room-grid {
-    grid-template-columns: 1fr;
-  }
   .equipment-product-card {
     padding: 12px;
   }
@@ -1876,7 +1642,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .equipment-pulse,
   .equipment-dialog .is-spinning {
     animation: none;
   }
