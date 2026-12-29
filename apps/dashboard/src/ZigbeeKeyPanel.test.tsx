@@ -204,7 +204,7 @@ describe('searching for a Zigbee key', () => {
     const identify = Array.from(host.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Identifier la clé'),
     );
-    expect(identify?.className).toContain('zk-button');
+    expect(identify?.className).toContain('btn');
     expect(identify?.querySelector('svg')).toBeTruthy();
   });
 });

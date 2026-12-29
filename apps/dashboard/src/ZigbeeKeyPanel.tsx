@@ -55,6 +55,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { t } from './i18n';
 import { ZigbeeKeyArt } from './ZigbeeKeyArt';
 import './sensor-setup.css';
+import './zigbee-key.css';
 
 type LoadError = 'unavailable' | 'forbidden' | 'network';
 
@@ -207,13 +208,14 @@ export function ZigbeeKeyPanel() {
 
   if (!status) {
     return (
-      <section className="elise-card settings-section-card zigbee-key" data-testid="zigbee-key">
+      <section className="zigbee-key" data-testid="zigbee-key">
         {loadError ? (
           <ErrorBlock kind={loadError} onRetry={() => void refresh()} />
         ) : (
-          <p className="zigbee-key-loading" role="status">
-            <LoaderCircle className="is-spinning" /> {t('zigbeeKey.loading')}
-          </p>
+          <div className="settings-verdict is-waiting" role="status">
+            <LoaderCircle className="is-spinning" aria-hidden="true" />
+            <p>{t('zigbeeKey.loading')}</p>
+          </div>
         )}
       </section>
     );
@@ -232,11 +234,9 @@ export function ZigbeeKeyPanel() {
     ((searched && searchNotice === 'none') || status.state === 'NO_KEY');
 
   return (
-    <section className="elise-card settings-section-card zigbee-key" data-testid="zigbee-key">
-      <header className="settings-section-heading">
-        <span className="settings-section-icon settings-section-icon--blue">
-          <KeyRound />
-        </span>
+    <section className="zigbee-key" data-testid="zigbee-key">
+      <header className="settings-heading">
+        <KeyRound aria-hidden="true" />
         <div>
           <span className="eyebrow">{t('zigbeeKey.eyebrow')}</span>
           <h2>{t('zigbeeKey.title')}</h2>
@@ -365,22 +365,37 @@ function Notice({
 
 function ErrorBlock({ kind, onRetry }: { kind: LoadError; onRetry: () => void }) {
   return (
-    <div className="zigbee-key-error">
-      <span className="ss-hero-icon is-warning">
-        <CircleAlert aria-hidden="true" />
-      </span>
+    <div className={`settings-verdict ${kind === 'forbidden' ? '' : 'is-attention'}`}>
+      <CircleAlert aria-hidden="true" />
       <div>
         <h3>{kind === 'forbidden' ? t('zigbeeKey.title') : t('zigbeeKey.unavailableTitle')}</h3>
         <p>{kind === 'forbidden' ? t('zigbeeKey.managersOnly') : t('zigbeeKey.unavailableText')}</p>
       </div>
       {kind !== 'forbidden' && (
-        <button type="button" className="btn zk-button" onClick={onRetry}>
-          <RefreshCw aria-hidden="true" /> {t('zigbeeKey.retry')}
-        </button>
+        <div className="settings-verdict__actions">
+          <button type="button" className="btn" onClick={onRetry}>
+            <RefreshCw aria-hidden="true" /> {t('zigbeeKey.retry')}
+          </button>
+        </div>
       )}
     </div>
   );
 }
+
+/** A colour only when it says something: green when it works, amber when there is something to do. */
+const serviceClass = {
+  running: 'is-ok',
+  starting: 'is-attention',
+  stopped: 'is-attention',
+  unknown: '',
+} as const;
+const confidenceClass = { ok: 'is-ok', confirm: 'is-attention', unknown: '' } as const;
+const statusClass = {
+  recommended: 'is-ok',
+  supported: '',
+  experimental: 'is-attention',
+  discouraged: 'is-attention',
+} as const;
 
 function technologyLabel(technology: string) {
   return technologies.includes(technology as ZigbeeTechnology)
@@ -470,7 +485,7 @@ function KeyHero({
           <div className="zk-hero-eyebrow">
             {current && <span className="ss-eyebrow">{t('zigbeeKey.currentKey')}</span>}
             {service && (
-              <span className={`zk-pill zk-pill--${service}`}>
+              <span className={`zk-state ${serviceClass[service]}`}>
                 <span aria-hidden="true" />
                 {t(
                   (
@@ -490,7 +505,7 @@ function KeyHero({
         </div>
         <button
           type="button"
-          className={`btn ${primary ? 'btn--primary' : ''} zk-button zk-hero-search`}
+          className={`btn ${primary ? 'btn--primary' : ''} zk-hero-search`}
           onClick={onSearch}
           disabled={scanning}
         >
@@ -645,7 +660,7 @@ function EmptyState({ title, onSearch }: { title: string; onSearch: (() => void)
       </div>
       {onSearch && (
         <div className="zk-actions">
-          <button type="button" className="btn zk-button" onClick={onSearch}>
+          <button type="button" className="btn" onClick={onSearch}>
             <RefreshCw aria-hidden="true" /> {t('zigbeeKey.searchAgain')}
           </button>
         </div>
@@ -721,7 +736,7 @@ function InstallProgress({ install, onStop }: { install: ZigbeeInstall; onStop: 
           <span style={{ width: `${progress}%` }} />
         </div>
         <div className="zk-actions zk-actions--start">
-          <button type="button" className="btn zk-button" onClick={onStop}>
+          <button type="button" className="btn" onClick={onStop}>
             <X aria-hidden="true" /> {t('zigbeeKey.stop')}
           </button>
         </div>
@@ -820,16 +835,16 @@ function InstallResult({
       )}
       <div className="zk-actions zk-actions--center">
         {install.errorCode === 'NETWORK_MISMATCH' && retry && (
-          <button type="button" className="btn zk-button" onClick={() => setConfirmingNew(true)}>
+          <button type="button" className="btn" onClick={() => setConfirmingNew(true)}>
             {t('zigbeeKey.retryNewNetwork')}
           </button>
         )}
         {(install.errorCode === 'NO_ANSWER' || install.errorCode === 'WRONG_ADAPTER') && (
-          <button type="button" className="btn zk-button" onClick={onAdvanced}>
+          <button type="button" className="btn" onClick={onAdvanced}>
             <Settings2 aria-hidden="true" /> {t('zigbeeKey.openAdvanced')}
           </button>
         )}
-        <button type="button" className="btn btn--primary zk-button" onClick={onDismiss}>
+        <button type="button" className="btn btn--primary" onClick={onDismiss}>
           {succeeded && <Check aria-hidden="true" />}
           {succeeded ? t('zigbeeKey.done') : t('zigbeeKey.dismiss')}
         </button>
@@ -915,12 +930,12 @@ function InstallConfirm({
         </fieldset>
       )}
       <div className="zk-actions">
-        <button type="button" className="btn zk-button" onClick={onCancel}>
+        <button type="button" className="btn" onClick={onCancel}>
           {t('zigbeeKey.cancel')}
         </button>
         <button
           type="button"
-          className="btn btn--primary zk-button"
+          className="btn btn--primary"
           onClick={() => onConfirm(mode)}
           disabled={!ready}
         >
@@ -1002,7 +1017,7 @@ function CandidateCard({
       <div className="zk-candidate-copy">
         <div className="zk-candidate-title">
           <h4>{title}</h4>
-          <span className={`zk-pill zk-pill--${confidence}`}>
+          <span className={`zk-state ${confidenceClass[confidence]}`}>
             <span aria-hidden="true" />
             {confidence === 'ok'
               ? t('zigbeeKey.recognized')
@@ -1011,7 +1026,7 @@ function CandidateCard({
                 : t('zigbeeKey.unknownKey')}
           </span>
           {identity.status && identity.status !== 'supported' && (
-            <span className={`zk-pill zk-pill--${identity.status}`}>
+            <span className={`zk-state ${statusClass[identity.status]}`}>
               {t(statusLabelKey(identity.status))}
             </span>
           )}
@@ -1086,7 +1101,7 @@ function CandidateCard({
           {needsChoice && probeNotice !== 'silent' && (
             <button
               type="button"
-              className="btn btn--primary zk-button"
+              className="btn btn--primary"
               onClick={() => void identify()}
               disabled={probing}
             >
@@ -1099,14 +1114,14 @@ function CandidateCard({
             </button>
           )}
           {identity.confidence === 'unknown' && (
-            <button type="button" className="btn zk-button" onClick={onAdvanced}>
+            <button type="button" className="btn" onClick={onAdvanced}>
               <Settings2 aria-hidden="true" /> {t('zigbeeKey.openAdvanced')}
             </button>
           )}
           {proposal && !candidate.busy && (
             <button
               type="button"
-              className="btn btn--primary zk-button"
+              className="btn btn--primary"
               disabled={busy}
               onClick={() => setConfirming(proposal)}
             >
@@ -1231,17 +1246,13 @@ function AdvancedMode({
       open={open}
       onToggle={(event) => onToggle(event.currentTarget.open)}
     >
-      <summary>
-        <span className="settings-option-icon settings-option-icon--blue">
-          <Settings2 />
-        </span>
-        <span>
-          <strong>{t('zigbeeKey.advanced')}</strong>
-          <small>{t('zigbeeKey.advancedHint')}</small>
-        </span>
-        <span className="settings-disclosure-chevron" aria-hidden="true">
-          <ChevronRight />
-        </span>
+      <summary className="settings-heading is-minor">
+        <Settings2 aria-hidden="true" />
+        <div>
+          <h3>{t('zigbeeKey.advanced')}</h3>
+          <p>{t('zigbeeKey.advancedHint')}</p>
+        </div>
+        <ChevronRight className="settings-chevron" aria-hidden="true" />
       </summary>
       <div className="zk-advanced-body">
         <section className="zk-advanced-group">
@@ -1249,7 +1260,11 @@ function AdvancedMode({
           <div className="zk-fields">
             <label className="ss-field">
               <span className="ss-field-label">{t('zigbeeKey.advancedPort')}</span>
-              <select value={portChoice} onChange={(event) => setPortChoice(event.target.value)}>
+              <select
+                className="field-input"
+                value={portChoice}
+                onChange={(event) => setPortChoice(event.target.value)}
+              >
                 {candidates.map((candidate) => (
                   <option key={candidate.id} value={candidate.id}>
                     {zigbeeCandidateTitle(candidate) ?? candidate.port} — {candidate.port}
@@ -1262,6 +1277,7 @@ function AdvancedMode({
               <label className="ss-field">
                 <span className="ss-field-label">{t('zigbeeKey.advancedCustomPort')}</span>
                 <input
+                  className="field-input"
                   value={customPort}
                   onChange={(event) => setCustomPort(event.target.value)}
                   placeholder={t('zigbeeKey.advancedPortPlaceholder')}
@@ -1273,6 +1289,7 @@ function AdvancedMode({
             <label className="ss-field">
               <span className="ss-field-label">{t('zigbeeKey.advancedAdapter')}</span>
               <select
+                className="field-input"
                 value={adapter}
                 onChange={(event) => {
                   const next = event.target.value as ZigbeeTechnology;
@@ -1291,6 +1308,7 @@ function AdvancedMode({
             <label className="ss-field">
               <span className="ss-field-label">{t('zigbeeKey.advancedBaudrate')}</span>
               <select
+                className="field-input"
                 value={baudrate}
                 onChange={(event) => setBaudrate(Number(event.target.value))}
               >
@@ -1302,22 +1320,23 @@ function AdvancedMode({
               </select>
             </label>
             <label className="zk-checkbox">
-              <input
-                type="checkbox"
-                checked={rtscts}
-                onChange={(event) => setRtscts(event.target.checked)}
-              />
               <span>
                 <strong>{t('zigbeeKey.advancedRtscts')}</strong>
                 <small>{t('zigbeeKey.advancedRtsctsHint')}</small>
               </span>
+              <input
+                type="checkbox"
+                className="switch"
+                checked={rtscts}
+                onChange={(event) => setRtscts(event.target.checked)}
+              />
             </label>
           </div>
           {!confirming ? (
             <div className="zk-actions">
               <button
                 type="button"
-                className="btn btn--primary zk-button"
+                className="btn btn--primary"
                 disabled={!canInstall}
                 onClick={() => setConfirming(true)}
               >
@@ -1343,6 +1362,7 @@ function AdvancedMode({
             <label className="ss-field">
               <span className="ss-field-label">{t('zigbeeKey.networkAddress')}</span>
               <input
+                className="field-input"
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
                 placeholder={t('zigbeeKey.networkPlaceholder')}
@@ -1353,7 +1373,7 @@ function AdvancedMode({
             </label>
             <button
               type="button"
-              className="btn zk-button"
+              className="btn"
               disabled={!parsedAddress || testing}
               onClick={() => void test()}
             >
@@ -1376,7 +1396,11 @@ function AdvancedMode({
                 <li key={candidate.id}>
                   <Wifi aria-hidden="true" />
                   <code>{candidate.port}</code>
-                  <button type="button" onClick={() => void forget(candidate.id)}>
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={() => void forget(candidate.id)}
+                  >
                     {t('zigbeeKey.forget')}
                   </button>
                 </li>

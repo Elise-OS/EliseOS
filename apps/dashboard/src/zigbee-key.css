@@ -1,0 +1,740 @@
+/*
+ * Réglages, Clé Zigbee: the key in use, what a search finds, and what to do about it. The picture,
+ * the radar, the checklist and the notices come from the sensor setup (sensor-setup.css).
+ */
+:where(.zigbee-key) :is(h3, h4, p, dl, dd, ol, ul, fieldset) {
+  margin: 0;
+}
+.zk-body > :is(section, .zk-watching, details):not(.zk-hero) {
+  border-top: 1px solid var(--line);
+}
+.zk-body > .zk-notice {
+  margin-bottom: 20px;
+}
+.zk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.zk-actions--start {
+  justify-content: flex-start;
+}
+
+/* Where the key stands: a word with its dot */
+.zk-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.zk-state > span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-4);
+}
+.zk-state.is-ok {
+  color: var(--ok);
+}
+.zk-state.is-ok > span {
+  background: var(--ok-mid);
+}
+.zk-state.is-attention {
+  color: var(--warn);
+}
+.zk-state.is-attention > span {
+  background: var(--amber);
+}
+.zk-origin {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.zk-origin > svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--ink-3);
+}
+.zk-origin-address {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+/* Its picture */
+.zk-picture {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+.zk-picture .ss-found-photo > svg,
+.zk-result .ss-done-photo > svg {
+  width: 82%;
+  height: 82%;
+}
+.zk-picture--small {
+  width: 84px;
+  height: 84px;
+}
+.zk-picture--small .ss-found-photo {
+  border-radius: var(--r-l);
+}
+.zk-picture--muted .ss-found-photo > svg {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.zk-picture-badge--new {
+  background: var(--blue);
+}
+.zk-picture-badge--warn {
+  color: var(--night);
+  background: var(--amber);
+}
+
+/* The key in use */
+.zk-hero {
+  padding: 34px 0 36px;
+  border-top: 1px solid var(--line);
+}
+.zk-hero-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 36px;
+}
+.zk-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 4px;
+}
+.zigbee-key .ss-eyebrow {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.zk-hero h3,
+.zk-result h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.zk-hero-copy > p {
+  max-width: 62ch;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.zk-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 34px;
+}
+.zk-facts dt {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.zk-facts dd {
+  margin-top: 2px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.zk-facts .zk-origin {
+  color: inherit;
+  font: inherit;
+}
+.zk-tips {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.zk-hero > .zk-tips {
+  margin-top: 28px;
+}
+.zk-tips li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 78ch;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.zk-tips svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink-3);
+}
+
+/* The exact values, for the person who helps */
+.zk-hero > .zk-technical {
+  margin-top: 16px;
+}
+.zk-technical > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--blue);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.zk-technical > summary::-webkit-details-marker {
+  display: none;
+}
+.zk-technical > summary > svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 180ms var(--ease);
+}
+.zk-technical[open] > summary > .lucide-chevron-right {
+  transform: rotate(90deg);
+}
+.zk-technical > dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 48px;
+  margin-top: 8px;
+}
+.zk-technical > dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+.zk-technical dt {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.zk-technical :is(dd, code) {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.zk-technical > code {
+  display: block;
+  padding: 12px 14px;
+  border-radius: var(--r-s);
+  background: var(--fill);
+  text-align: left;
+}
+
+/* This screen keeps an eye on the box */
+.zigbee-key .zk-watching {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.zk-watching > span {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--blue);
+  animation: zk-watch 2.4s ease-in-out infinite;
+}
+@keyframes zk-watch {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.zk-notice a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  font-weight: 600;
+}
+.zk-notice a > svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Looking for a key, and installing one */
+.zk-search,
+.zk-install {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px 44px;
+  padding: 36px 0;
+}
+.zk-body > .zk-install:first-child {
+  padding-top: 24px;
+}
+.zk-radar {
+  width: 200px;
+  height: 200px;
+}
+.zk-radar .ss-radar-wave {
+  width: 114px;
+  height: 114px;
+}
+.zk-radar .ss-radar-core > svg {
+  width: 36px;
+  height: 36px;
+}
+.zk-install .ss-radar-core > svg {
+  width: 82px;
+  height: 82px;
+}
+:is(.zk-search-copy, .zk-install-copy, .zk-empty, .zk-found) h3 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+:is(.zk-search-copy, .zk-install-copy) > p,
+:is(.zk-empty, .zk-found) > header p {
+  max-width: 62ch;
+  margin-top: 6px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.zigbee-key .zk-checklist {
+  margin-top: 22px;
+}
+.zk-checklist .zk-checklist-icon {
+  color: var(--ink-3);
+}
+.zk-progress {
+  max-width: 460px;
+  height: 5px;
+  margin-top: 26px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--fill-2);
+}
+.zk-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--navy);
+  transition: width 1s linear;
+}
+.zk-install-copy .zk-actions {
+  margin-top: 24px;
+}
+
+/* Nothing found: the two places a key can be */
+.zk-empty {
+  padding: 34px 0 40px;
+}
+.zk-empty-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 64px;
+  margin-top: 28px;
+}
+.zk-empty-ways > article {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.zk-empty-ways .zk-origin {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.zk-empty-ways p {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.zk-empty .zk-actions {
+  margin-top: 28px;
+}
+
+/* The keys found, one per line */
+.zk-found {
+  padding: 34px 0 12px;
+}
+.zk-found > .zk-candidate:first-child {
+  padding-top: 0;
+}
+.zk-candidate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 28px;
+  padding: 26px 0;
+}
+.zk-candidate + .zk-candidate {
+  border-top: 1px solid var(--line);
+}
+.zk-candidate > .zk-picture {
+  align-self: start;
+}
+.zk-candidate-copy {
+  min-width: 0;
+}
+.zk-candidate-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 4px;
+}
+.zk-candidate h4 {
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.zigbee-key .zk-candidate-meta {
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.zigbee-key .zk-candidate-text {
+  max-width: 62ch;
+  margin-top: 10px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.zk-candidate-copy > :is(.zk-notice, .zk-choices) {
+  margin-top: 16px;
+}
+.zk-technical--tips {
+  margin-top: 4px;
+}
+.zk-technical--tips > .zk-tips {
+  margin-top: 6px;
+}
+.zk-candidate-action {
+  display: grid;
+  gap: 10px;
+}
+
+/* Before anything is written on the key */
+.zk-confirm {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 18px;
+  padding: 26px 28px 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  text-align: left;
+}
+.zigbee-key .zk-confirm h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.zk-confirm h4 > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  stroke-width: 1.75;
+}
+.zk-confirm > p {
+  max-width: 72ch;
+  margin-top: -10px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.zk-choices {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.zk-choices > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.zk-choices > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.zk-choices input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--navy);
+}
+.zk-choices strong {
+  display: block;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.zk-choices label.is-selected strong {
+  font-weight: 600;
+}
+.zk-choices small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.zk-choices > .zk-understood {
+  padding: 14px 18px;
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--warn-soft);
+  line-height: 1.5;
+}
+
+/* How it ended */
+.zk-result {
+  display: grid;
+  justify-items: center;
+  padding: 44px 0 48px;
+  text-align: center;
+}
+.zk-result-hero {
+  margin-bottom: 26px;
+}
+.zigbee-key .zk-result-text {
+  max-width: 56ch;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.zk-result > .zk-notice {
+  max-width: 620px;
+  margin-top: 22px;
+}
+.zigbee-key .zk-rollback {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  color: var(--ok);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.zk-rollback > svg {
+  width: 18px;
+  height: 18px;
+}
+.zk-result > .zk-technical {
+  max-width: 620px;
+  margin-top: 8px;
+}
+.zk-result > .zk-actions {
+  justify-content: center;
+  margin-top: 26px;
+}
+.zk-result > .zk-confirm {
+  width: min(620px, 100%);
+  margin-top: 28px;
+}
+
+/* Every setting by hand */
+.zk-advanced-group + .zk-advanced-group {
+  margin-top: 34px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+}
+.zk-advanced-group > h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.zk-advanced-group > h4 > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-3);
+}
+.zigbee-key .zk-advanced-hint {
+  max-width: 72ch;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.zk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 22px 28px;
+  margin-top: 18px;
+}
+.zigbee-key .ss-field {
+  min-width: 0;
+}
+.zk-checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.zk-checkbox strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.zk-checkbox small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.zk-advanced-group > :is(.zk-actions, .zk-confirm, .zk-notice) {
+  margin-top: 24px;
+}
+.zk-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  max-width: 640px;
+  margin-top: 18px;
+}
+.zk-address > .btn {
+  min-height: 48px;
+}
+.zk-remembered {
+  max-width: 640px;
+  margin-top: 20px;
+  padding: 0;
+  list-style: none;
+}
+.zk-remembered > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.zk-remembered > li > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ink-3);
+}
+.zk-remembered code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .zk-hero-main {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .zk-hero-search {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .zk-candidate {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .zk-candidate-action {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .zk-empty-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .zk-hero {
+    padding: 26px 0 28px;
+  }
+  .zk-hero-main,
+  .zk-search,
+  .zk-install {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .zk-candidate {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 20px 18px;
+  }
+  .zk-candidate > .zk-picture {
+    width: 72px;
+    height: 72px;
+  }
+  .zk-candidate-action {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  .zk-hero-main > .zk-picture {
+    width: 108px;
+    height: 108px;
+  }
+  .zk-hero-search {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+  .zk-facts,
+  .zk-fields,
+  .zk-technical > dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zk-facts {
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .zk-radar {
+    justify-self: center;
+  }
+  .zk-confirm {
+    padding: 22px 20px;
+  }
+  .zk-actions > .btn {
+    flex: 1 1 100%;
+  }
+  .zk-empty-ways > article {
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .zk-address {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zk-watching > span {
+    animation: none;
+  }
+}
