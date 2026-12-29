@@ -5,6 +5,7 @@ import {
   isRoomNameTaken,
   nextFloorNumber,
   roomSensorPlacements,
+  startFloors,
   uniqueRoomName,
   type HomePlan,
   type HomeSetup,
@@ -16,7 +17,7 @@ import { useAsk } from '../AskDialog';
 import { EquipmentDialog } from '../EquipmentDialog';
 import { t } from '../i18n';
 import { floorLabel, roomKindLabel } from './home-text';
-import { addKind, startFloors } from './plan-data';
+import { addKind, homeSetupWords } from './plan-data';
 import { RoomLinkChoices } from './RoomLinkChoices';
 
 /** One room of the home: its name, its floor, and the rooms it leads to. All saved together. */
@@ -44,7 +45,7 @@ export function RoomSettingsDialog({
   const { ask, dialog } = useAsk();
   const [problem, setProblem] = useState('');
   const [setup, setSetup] = useState<HomeSetup>(() => {
-    const saved = startFloors(homeSetupFromPlan(plan));
+    const saved = startFloors(homeSetupFromPlan(plan), homeSetupWords);
     if (openedRoomId) return saved;
     const ground = saved.floors.find(({ floor }) => floor === 0) ?? saved.floors[0]!;
     return addKind(saved, 'BEDROOM', ground.id);

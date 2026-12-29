@@ -3166,7 +3166,7 @@
     "startLearning": "Start learning",
     "startSetup": "Start setup",
     "step": "Step",
-    "steps": ["Welcome", "You", "Resident", "Learning", "Private access", "Done"],
+    "steps": ["Welcome", "You", "Resident", "Routines", "Private access", "Done"],
     "supportProfile": "Support profile",
     "supports": "Supports",
     "theAccountHomeAndPreferences": "The account, home and preferences will be saved together on this installation.",

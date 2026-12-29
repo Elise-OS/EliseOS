@@ -3231,7 +3231,7 @@
     "startLearning": "Iniciar el aprendizaje",
     "startSetup": "Iniciar la instalación",
     "step": "Paso",
-    "steps": ["Bienvenida", "Usted", "Residente", "Aprendizaje", "Acceso privado", "Terminado"],
+    "steps": ["Bienvenida", "Usted", "Residente", "Costumbres", "Acceso privado", "Terminado"],
     "supportProfile": "Perfil de acompañamiento",
     "supports": "Acompaña",
     "theAccountHomeAndPreferences": "La cuenta, la vivienda y las preferencias se guardarán juntas en esta instalación.",

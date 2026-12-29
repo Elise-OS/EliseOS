@@ -3,8 +3,10 @@ import {
   atHomeSetupStep,
   homeSetupFromPlan,
   homeSetupStep,
+  normalizeHomePlan,
   removeSetupRoom,
   roomSensorPlacements,
+  shouldRunHomeSetup,
   type EquipmentCoverage,
   type HomePlan,
   type HomeSetup,
@@ -23,13 +25,7 @@ import type { CameraItem } from '../app-types';
 import './home-config.css';
 import { HomeManagement } from './HomeManagement';
 import { HomeSetupFlow } from './HomeSetupFlow';
-import {
-  emptyCoverage,
-  migratePlanDevices,
-  normalizePlan,
-  previewSetupPlan,
-  shouldRunHomeSetup,
-} from './plan-data';
+import { emptyCoverage, migratePlanDevices, previewSetupPlan } from './plan-data';
 import { RoomSettingsDialog } from './RoomSettingsDialog';
 
 /**
@@ -110,7 +106,7 @@ export function HomeConfiguration({
         readDevices(),
       ]);
       if (!response.ok) throw new Error();
-      setPlan(migratePlanDevices(normalizePlan((await response.json()) as HomePlan), found));
+      setPlan(migratePlanDevices(normalizeHomePlan((await response.json()) as HomePlan), found));
     } catch {
       setCoverageLoading(false);
       setFailed(true);
@@ -150,7 +146,7 @@ export function HomeConfiguration({
         setError(typeof reason === 'string' ? reason : t('homeConfig.errors.save'));
         return false;
       }
-      setPlan(normalizePlan(result));
+      setPlan(normalizeHomePlan(result));
       onSaved();
       void refreshDevices();
       return true;
@@ -306,7 +302,7 @@ export function HomeConfiguration({
           onBack={closeRoom}
           onEditRoom={() => setEditing({ roomId })}
           onPlanSaved={(saved) => {
-            setPlan(normalizePlan(saved));
+            setPlan(normalizeHomePlan(saved));
             onSaved();
           }}
           onCameraAdded={onSaved}
@@ -316,7 +312,7 @@ export function HomeConfiguration({
               sensorRequest<SensorDevice[]>('/api/v1/sensor-devices'),
             ]);
             setPlan((current) =>
-              current && current.revision > fresh.revision ? current : normalizePlan(fresh),
+              current && current.revision > fresh.revision ? current : normalizeHomePlan(fresh),
             );
             setDevices(freshDevices);
             onSaved();

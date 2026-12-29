@@ -3228,7 +3228,7 @@
     "startLearning": "Commencer l’apprentissage",
     "startSetup": "Commencer l’installation",
     "step": "Étape",
-    "steps": ["Bienvenue", "Vous", "Résident", "Apprentissage", "Accès privé", "Terminé"],
+    "steps": ["Bienvenue", "Vous", "Résident", "Habitudes", "Accès privé", "Terminé"],
     "supportProfile": "Profil d’accompagnement",
     "supports": "Accompagne",
     "theAccountHomeAndPreferences": "Le compte, le logement et les préférences seront enregistrés ensemble sur cette installation.",

@@ -1,12 +1,17 @@
 import {
+  afterRoomsScreen,
   askedRoomIds,
   isRoomNameTaken,
   nextRoomToLink,
+  nextSetupScreen,
+  openingSetupScreen,
   reachedRoomIds,
   settleEntrance,
+  startHomeSetup,
   unreachedRooms,
   type HomePlan,
   type HomeSetup,
+  type HomeSetupScreen,
   type HomeSetupStep,
 } from '@elise/contracts';
 import { ArrowLeft, ArrowRight, Check, Plus, X } from 'lucide-react';
@@ -14,25 +19,10 @@ import { useEffect, useRef, useState } from 'react';
 import { roomIcon } from '../home-visuals';
 import { t } from '../i18n';
 import { fromRoom, roomKindLabel, theRoom } from './home-text';
-import { startHomeSetup } from './plan-data';
+import { homeSetupWords } from './plan-data';
 import { RoomLinkChoices } from './RoomLinkChoices';
 import { RoomList } from './RoomList';
 import { RoomPicker } from './RoomPicker';
-
-type Screen =
-  | { step: 'ROOMS' | 'ENTRANCE' | 'REVIEW' }
-  /** `correcting`: opened from the summary, which comes back right after. */
-  | { step: 'LINKS'; roomId: string; correcting?: boolean };
-
-/** Where the setup opens again: every answer already given is kept. */
-const openingScreen = (setup: HomeSetup, step: HomeSetupStep): Screen => {
-  if (step === 'ROOMS') return { step };
-  if (step === 'REVIEW') return { step };
-  const settled = settleEntrance(setup);
-  if (!settled.entranceRoomId && settled.rooms.length > 1) return { step: 'ENTRANCE' };
-  const roomId = nextRoomToLink(settled, askedRoomIds(settled));
-  return roomId ? { step: 'LINKS', roomId } : { step: 'REVIEW' };
-};
 
 /**
  * Describing a home without drawing it: its rooms, then where one can walk from each of them, then
@@ -54,8 +44,10 @@ export function HomeSetupFlow({
   onSave: (setup: HomeSetup, step: HomeSetupStep) => Promise<boolean>;
   onClose?: (() => void) | undefined;
 }) {
-  const [setup, setSetup] = useState(() => startHomeSetup(plan));
-  const [screen, setScreen] = useState<Screen>(() => openingScreen(setup, initialStep));
+  const [setup, setSetup] = useState(() => startHomeSetup(plan, homeSetupWords));
+  const [screen, setScreen] = useState<HomeSetupScreen>(() =>
+    openingSetupScreen(setup, initialStep),
+  );
   const [asked, setAsked] = useState<string[]>(() => askedRoomIds(settleEntrance(setup)));
   const [naming, setNaming] = useState(false);
   const [problem, setProblem] = useState('');
@@ -75,12 +67,8 @@ export function HomeSetupFlow({
     setProblem('');
     setSetup(next);
   };
-  const askFrom = (next: HomeSetup, alreadyAsked: string[]): Screen => {
-    const nextRoomId = nextRoomToLink(next, alreadyAsked);
-    return nextRoomId ? { step: 'LINKS', roomId: nextRoomId } : { step: 'REVIEW' };
-  };
   /** Saves the answers, then shows the next question. */
-  const go = async (next: HomeSetup, to: Screen, alreadyAsked = asked) => {
+  const go = async (next: HomeSetup, to: HomeSetupScreen, alreadyAsked = asked) => {
     if (!(await onSave(next, to.step === 'REVIEW' ? 'REVIEW' : 'LINKS'))) return;
     setSetup(next);
     setAsked(alreadyAsked);
@@ -96,24 +84,18 @@ export function HomeSetupFlow({
       setNaming(true);
       return setProblem(t('homeConfig.rooms.nameTaken'));
     }
-    const next = settleEntrance(setup);
-    if (next.rooms.length === 1) {
-      const only = { ...next, entranceRoomId: next.rooms[0]!.id };
-      return void go(only, { step: 'REVIEW' }, []);
-    }
-    if (!next.entranceRoomId) return void go(next, { step: 'ENTRANCE' }, []);
-    const known = askedRoomIds(next);
-    void go(next, askFrom(next, known), known);
+    const next = afterRoomsScreen(setup);
+    void go(next.setup, next.screen, next.asked);
   };
   const finishEntrance = () => {
     const known = askedRoomIds(setup);
-    void go(setup, askFrom(setup, known), known);
+    void go(setup, nextSetupScreen(setup, known), known);
   };
   const finishLinks = () => {
     if (screen.step !== 'LINKS') return;
     if (screen.correcting) return void go(setup, { step: 'REVIEW' });
     const known = [...asked, screen.roomId];
-    void go(setup, askFrom(setup, known), known);
+    void go(setup, nextSetupScreen(setup, known), known);
   };
   /** Back to the question before. Nothing is lost: the answers stay ticked. */
   const back = () => {
