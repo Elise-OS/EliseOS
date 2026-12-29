@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './theme.css';
 @import './shell.css';
+@import './controls.css';
 
 /* Zigbee key settings: built from the sensor setup pieces (sensor-setup.css, `.ss-scope`). */
 .zk-body {

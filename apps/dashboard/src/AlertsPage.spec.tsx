@@ -57,7 +57,7 @@ describe('page Alertes', () => {
       await Promise.resolve();
     });
 
-    expect(container.textContent).toContain('ALERTES DU DOMICILE');
+    expect(container.textContent).toContain('Alertes du domicile');
     expect(container.textContent).toContain('Situations récentes et en cours');
     expect(container.textContent).toContain('Règles des alertes');
     expect(container.textContent).toContain('État des urgences indisponible');

@@ -257,12 +257,13 @@ main {
   text-wrap: balance;
 }
 .page-hero .page-hero__text {
-  max-width: 62ch;
+  max-width: 76ch;
   margin: 10px 0 0;
   color: var(--ink-2);
   font-size: 1rem;
   font-weight: 400;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 .page-hero__actions {
   min-width: 0;

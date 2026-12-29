@@ -1,0 +1,75 @@
+/*
+ * The controls every page shares. A page lays them out; it never redraws them.
+ * Primary: the one thing to do here. Secondary: everything else. Both keep a 44 px target.
+ */
+:is(.alerts-primary, .alerts-outline) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+:is(.alerts-primary, .alerts-outline) > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+:is(.alerts-outline):hover:not(:disabled) {
+  border-color: var(--ink-4);
+  background: var(--fill);
+}
+:is(.alerts-primary) {
+  border-color: var(--navy);
+  color: #fff;
+  background: var(--navy);
+}
+:is(.alerts-primary):hover:not(:disabled) {
+  border-color: var(--navy-hover);
+  background: var(--navy-hover);
+}
+:is(.alerts-primary, .alerts-outline):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* One choice out of a few, side by side */
+:is(.alerts-tabs) {
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 13px;
+  background: var(--fill-2);
+}
+:is(.alerts-tabs) > button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink-2);
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:is(.alerts-tabs) > button:hover {
+  color: var(--ink);
+}
+:is(.alerts-tabs) > button:is([aria-pressed='true'], [aria-selected='true'], .is-active) {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-weight: 600;
+}
