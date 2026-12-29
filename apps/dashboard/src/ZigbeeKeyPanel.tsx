@@ -207,15 +207,12 @@ export function ZigbeeKeyPanel() {
 
   if (!status) {
     return (
-      <section
-        className="elise-card settings-section-card zigbee-key ss-scope"
-        data-testid="zigbee-key"
-      >
+      <section className="elise-card settings-section-card zigbee-key" data-testid="zigbee-key">
         {loadError ? (
           <ErrorBlock kind={loadError} onRetry={() => void refresh()} />
         ) : (
           <p className="zigbee-key-loading" role="status">
-            <LoaderCircle className="ss-spinner" /> {t('zigbeeKey.loading')}
+            <LoaderCircle className="is-spinning" /> {t('zigbeeKey.loading')}
           </p>
         )}
       </section>
@@ -235,10 +232,7 @@ export function ZigbeeKeyPanel() {
     ((searched && searchNotice === 'none') || status.state === 'NO_KEY');
 
   return (
-    <section
-      className="elise-card settings-section-card zigbee-key ss-scope"
-      data-testid="zigbee-key"
-    >
+    <section className="elise-card settings-section-card zigbee-key" data-testid="zigbee-key">
       <header className="settings-section-heading">
         <span className="settings-section-icon settings-section-icon--blue">
           <KeyRound />
@@ -380,7 +374,7 @@ function ErrorBlock({ kind, onRetry }: { kind: LoadError; onRetry: () => void })
         <p>{kind === 'forbidden' ? t('zigbeeKey.managersOnly') : t('zigbeeKey.unavailableText')}</p>
       </div>
       {kind !== 'forbidden' && (
-        <button type="button" className="ss-secondary zk-button" onClick={onRetry}>
+        <button type="button" className="btn zk-button" onClick={onRetry}>
           <RefreshCw aria-hidden="true" /> {t('zigbeeKey.retry')}
         </button>
       )}
@@ -496,12 +490,12 @@ function KeyHero({
         </div>
         <button
           type="button"
-          className={`${primary ? 'ss-primary' : 'ss-secondary'} zk-button zk-hero-search`}
+          className={`btn ${primary ? 'btn--primary' : ''} zk-button zk-hero-search`}
           onClick={onSearch}
           disabled={scanning}
         >
           {scanning ? (
-            <LoaderCircle className="ss-spinner" aria-hidden="true" />
+            <LoaderCircle className="is-spinning" aria-hidden="true" />
           ) : (
             <ScanSearch aria-hidden="true" />
           )}
@@ -651,7 +645,7 @@ function EmptyState({ title, onSearch }: { title: string; onSearch: (() => void)
       </div>
       {onSearch && (
         <div className="zk-actions">
-          <button type="button" className="ss-secondary zk-button" onClick={onSearch}>
+          <button type="button" className="btn zk-button" onClick={onSearch}>
             <RefreshCw aria-hidden="true" /> {t('zigbeeKey.searchAgain')}
           </button>
         </div>
@@ -727,7 +721,7 @@ function InstallProgress({ install, onStop }: { install: ZigbeeInstall; onStop: 
           <span style={{ width: `${progress}%` }} />
         </div>
         <div className="zk-actions zk-actions--start">
-          <button type="button" className="ss-secondary zk-button" onClick={onStop}>
+          <button type="button" className="btn zk-button" onClick={onStop}>
             <X aria-hidden="true" /> {t('zigbeeKey.stop')}
           </button>
         </div>
@@ -826,20 +820,16 @@ function InstallResult({
       )}
       <div className="zk-actions zk-actions--center">
         {install.errorCode === 'NETWORK_MISMATCH' && retry && (
-          <button
-            type="button"
-            className="ss-secondary zk-button"
-            onClick={() => setConfirmingNew(true)}
-          >
+          <button type="button" className="btn zk-button" onClick={() => setConfirmingNew(true)}>
             {t('zigbeeKey.retryNewNetwork')}
           </button>
         )}
         {(install.errorCode === 'NO_ANSWER' || install.errorCode === 'WRONG_ADAPTER') && (
-          <button type="button" className="ss-secondary zk-button" onClick={onAdvanced}>
+          <button type="button" className="btn zk-button" onClick={onAdvanced}>
             <Settings2 aria-hidden="true" /> {t('zigbeeKey.openAdvanced')}
           </button>
         )}
-        <button type="button" className="ss-primary zk-button" onClick={onDismiss}>
+        <button type="button" className="btn btn--primary zk-button" onClick={onDismiss}>
           {succeeded && <Check aria-hidden="true" />}
           {succeeded ? t('zigbeeKey.done') : t('zigbeeKey.dismiss')}
         </button>
@@ -925,12 +915,12 @@ function InstallConfirm({
         </fieldset>
       )}
       <div className="zk-actions">
-        <button type="button" className="ss-secondary zk-button" onClick={onCancel}>
+        <button type="button" className="btn zk-button" onClick={onCancel}>
           {t('zigbeeKey.cancel')}
         </button>
         <button
           type="button"
-          className="ss-primary zk-button"
+          className="btn btn--primary zk-button"
           onClick={() => onConfirm(mode)}
           disabled={!ready}
         >
@@ -1096,12 +1086,12 @@ function CandidateCard({
           {needsChoice && probeNotice !== 'silent' && (
             <button
               type="button"
-              className="ss-primary zk-button"
+              className="btn btn--primary zk-button"
               onClick={() => void identify()}
               disabled={probing}
             >
               {probing ? (
-                <LoaderCircle className="ss-spinner" aria-hidden="true" />
+                <LoaderCircle className="is-spinning" aria-hidden="true" />
               ) : (
                 <ScanSearch aria-hidden="true" />
               )}
@@ -1109,14 +1099,14 @@ function CandidateCard({
             </button>
           )}
           {identity.confidence === 'unknown' && (
-            <button type="button" className="ss-secondary zk-button" onClick={onAdvanced}>
+            <button type="button" className="btn zk-button" onClick={onAdvanced}>
               <Settings2 aria-hidden="true" /> {t('zigbeeKey.openAdvanced')}
             </button>
           )}
           {proposal && !candidate.busy && (
             <button
               type="button"
-              className="ss-primary zk-button"
+              className="btn btn--primary zk-button"
               disabled={busy}
               onClick={() => setConfirming(proposal)}
             >
@@ -1327,7 +1317,7 @@ function AdvancedMode({
             <div className="zk-actions">
               <button
                 type="button"
-                className="ss-primary zk-button"
+                className="btn btn--primary zk-button"
                 disabled={!canInstall}
                 onClick={() => setConfirming(true)}
               >
@@ -1363,12 +1353,12 @@ function AdvancedMode({
             </label>
             <button
               type="button"
-              className="ss-secondary zk-button"
+              className="btn zk-button"
               disabled={!parsedAddress || testing}
               onClick={() => void test()}
             >
               {testing ? (
-                <LoaderCircle className="ss-spinner" aria-hidden="true" />
+                <LoaderCircle className="is-spinning" aria-hidden="true" />
               ) : (
                 <Wifi aria-hidden="true" />
               )}

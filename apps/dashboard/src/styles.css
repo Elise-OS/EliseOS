@@ -3,12 +3,12 @@
 @import './shell.css';
 @import './controls.css';
 
-/* Zigbee key settings: built from the sensor setup pieces (sensor-setup.css, `.ss-scope`). */
+/* Zigbee key settings: built from the sensor setup pieces. */
 .zk-body {
   display: grid;
   gap: 16px;
   margin-top: 22px;
-  color: var(--ss-ink);
+  color: var(--ink);
 }
 .zk-body h3,
 .zk-body h4,
@@ -25,7 +25,7 @@
   justify-content: center;
   gap: 10px;
   min-height: 180px;
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
 }
 .zigbee-key-error {
   display: flex;
@@ -46,7 +46,7 @@
 }
 .zigbee-key-error p {
   margin: 5px 0 0;
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
 }
 
 /* Buttons: the setup buttons, a little more compact inside a card. */
@@ -88,8 +88,8 @@
   gap: 7px;
   padding: 4px 11px 4px 9px;
   border-radius: 999px;
-  background: var(--ss-fill);
-  color: var(--ss-ink-2);
+  background: var(--fill);
+  color: var(--ink-2);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.4;
@@ -104,7 +104,7 @@
 .zk-pill--running,
 .zk-pill--ok,
 .zk-pill--recommended {
-  background: var(--ss-success-soft);
+  background: var(--ok-soft);
   color: var(--ok);
 }
 .zk-pill--running > span {
@@ -114,13 +114,13 @@
 .zk-pill--confirm,
 .zk-pill--experimental,
 .zk-pill--discouraged {
-  background: var(--ss-warning-soft);
+  background: var(--warn-soft);
   color: var(--warn);
 }
 .zk-pill--stopped,
 .zk-pill--unknown {
-  background: var(--ss-fill);
-  color: var(--ss-ink-2);
+  background: var(--fill);
+  color: var(--ink-2);
 }
 .zk-pill--recommended {
   padding-left: 11px;
@@ -132,7 +132,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  color: var(--ss-accent);
+  color: var(--blue);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -147,8 +147,8 @@
 .zk-origin-address {
   padding: 1px 8px;
   border-radius: var(--r-s);
-  background: var(--ss-fill);
-  color: var(--ss-ink-2);
+  background: var(--fill);
+  color: var(--ink-2);
   font-family: var(--font-mono);
   font-size: 0.875rem;
   font-weight: 500;
@@ -191,7 +191,7 @@
   bottom: 0;
 }
 .zk-picture-badge--new {
-  background: var(--ss-accent);
+  background: var(--blue);
 }
 .zk-picture-badge--warn {
   background: var(--amber);
@@ -202,7 +202,7 @@
   display: grid;
   gap: 18px;
   padding: 22px 24px 18px;
-  border: 1px solid var(--ss-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: none;
@@ -245,7 +245,7 @@
   line-height: 1.15;
 }
 .zk-hero-copy > p {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 1rem;
 }
 .zk-hero-search {
@@ -255,7 +255,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 14px 0 0;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--line);
 }
 .zk-facts > div {
   display: grid;
@@ -267,16 +267,16 @@
   padding-left: 0;
 }
 .zk-facts > div + div {
-  border-left: 1px solid var(--ss-line);
+  border-left: 1px solid var(--line);
 }
 .zk-facts dt {
-  color: var(--ss-ink-3);
+  color: var(--ink-3);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 .zk-facts dd {
   overflow-wrap: anywhere;
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 1rem;
   font-weight: 600;
 }
@@ -288,14 +288,14 @@
   gap: 6px;
   padding: 12px 16px;
   border-radius: var(--r-l);
-  background: var(--ss-fill);
+  background: var(--fill);
   list-style: none;
 }
 .zk-tips li {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.45;
 }
@@ -314,7 +314,7 @@
   gap: 7px;
   padding: 4px 2px;
   border-radius: var(--r-s);
-  color: var(--ss-accent);
+  color: var(--blue);
   font-size: 0.9375rem;
   font-weight: 600;
   list-style: none;
@@ -343,7 +343,7 @@
   margin-top: 10px;
   padding: 6px 18px;
   border-radius: var(--r-l);
-  background: var(--ss-fill);
+  background: var(--fill);
 }
 .zk-technical > dl > div {
   display: grid;
@@ -351,15 +351,15 @@
   gap: 12px;
   align-items: baseline;
   padding: 9px 0;
-  border-bottom: 1px solid var(--ss-fill-2);
+  border-bottom: 1px solid var(--fill-2);
 }
 .zk-technical > dl dt {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.875rem;
 }
 .zk-technical > dl dd {
   overflow-wrap: anywhere;
-  color: var(--ss-ink);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 0.875rem;
 }
@@ -369,8 +369,8 @@
   padding: 12px 14px;
   overflow-wrap: anywhere;
   border-radius: var(--r-m);
-  background: var(--ss-fill);
-  color: var(--ss-ink-2);
+  background: var(--fill);
+  color: var(--ink-2);
   font-size: 0.8125rem;
   text-align: left;
 }
@@ -383,7 +383,7 @@
   align-items: center;
   gap: 10px;
   margin: -4px 4px 0;
-  color: var(--ss-ink-3);
+  color: var(--ink-3);
   font-size: 0.9375rem;
 }
 .zk-watching > span {
@@ -392,7 +392,7 @@
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: var(--ss-accent);
+  background: var(--blue);
 }
 .zk-watching > span::after {
   position: absolute;
@@ -435,7 +435,7 @@
   align-items: center;
   gap: 28px;
   padding: 22px 28px;
-  border: 1px solid var(--ss-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: var(--surface);
 }
@@ -476,7 +476,7 @@
 .zk-install-copy h3,
 .zk-empty h3,
 .zk-found h3 {
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 1.25rem;
   font-weight: 600;
 }
@@ -484,7 +484,7 @@
 .zk-install-copy > p,
 .zk-empty header p,
 .zk-found header p {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
 }
 .zk-install-copy .ss-eyebrow {
   margin: 0;
@@ -496,7 +496,7 @@
 .zk-checklist-icon {
   width: 17px !important;
   height: 17px !important;
-  color: var(--ss-ink-3);
+  color: var(--ink-3);
 }
 .zk-progress {
   height: 6px;
@@ -504,13 +504,13 @@
   margin-top: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--ss-fill-2);
+  background: var(--fill-2);
 }
 .zk-progress > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--ss-accent);
+  background: var(--blue);
   transition: width 1s linear;
 }
 .zk-install-copy .zk-actions {
@@ -522,7 +522,7 @@
   display: grid;
   gap: 16px;
   padding: 22px 24px;
-  border: 1px solid var(--ss-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: var(--surface);
 }
@@ -541,14 +541,14 @@
   gap: 16px;
   padding: 14px 16px;
   border-radius: var(--r-l);
-  background: var(--ss-fill);
+  background: var(--fill);
 }
 .zk-empty-ways article > div {
   display: grid;
   gap: 4px;
 }
 .zk-empty-ways p {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.45;
 }
@@ -572,7 +572,7 @@
   align-items: center;
   gap: 6px 18px;
   padding: 18px 20px;
-  border: 1px solid var(--ss-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: none;
@@ -593,17 +593,17 @@
   gap: 8px 10px;
 }
 .zk-candidate h4 {
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 1.125rem;
   font-weight: 600;
 }
 .zk-candidate-meta {
-  color: var(--ss-ink-3);
+  color: var(--ink-3);
   font-size: 0.875rem;
 }
 .zk-candidate-text {
   max-width: 560px;
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
@@ -627,28 +627,28 @@
   margin-top: 8px;
   padding: 18px 20px;
   border-radius: var(--r-l);
-  background: var(--ss-fill);
+  background: var(--fill);
   text-align: left;
 }
 .zk-confirm h4 {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 1.125rem;
   font-weight: 600;
 }
 .zk-confirm h4 svg {
   width: 20px;
   height: 20px;
-  color: var(--ss-success);
+  color: var(--ok);
 }
 .zk-confirm .ss-secondary {
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--ss-line);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .zk-confirm > p {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
@@ -662,7 +662,7 @@
 .zk-choices legend {
   margin-bottom: 8px;
   padding: 0;
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -671,7 +671,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 13px 15px;
-  border: 1.5px solid var(--ss-line);
+  border: 1.5px solid var(--line);
   border-radius: var(--r-l);
   background: var(--surface);
   cursor: pointer;
@@ -680,7 +680,7 @@
     box-shadow 160ms ease;
 }
 .zk-choices label.is-selected {
-  border-color: var(--ss-accent);
+  border-color: var(--blue);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .zk-choices input {
@@ -688,7 +688,7 @@
   height: 18px;
   flex: none;
   margin-top: 2px;
-  accent-color: var(--ss-primary);
+  accent-color: var(--navy);
 }
 .zk-choices label > span {
   display: grid;
@@ -698,13 +698,13 @@
   font-size: 1rem;
 }
 .zk-choices small {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.875rem;
   line-height: 1.45;
 }
 .zk-choices label.zk-understood {
   border-color: var(--warn-line);
-  background: var(--ss-warning-soft);
+  background: var(--warn-soft);
 }
 .zk-candidate .zk-choices {
   justify-self: stretch;
@@ -717,7 +717,7 @@
   justify-items: center;
   gap: 8px;
   padding: 28px 28px 24px;
-  border: 1px solid var(--ss-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background:
     radial-gradient(
@@ -754,13 +754,13 @@
   margin: 0;
 }
 .zk-result h3 {
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 1.5rem;
   font-weight: 600;
 }
 .zk-result-text {
   max-width: 520px;
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
 }
 .zk-result .ss-notice {
   max-width: 560px;
@@ -770,7 +770,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ss-success);
+  color: var(--ok);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -803,7 +803,7 @@
   gap: 3px;
 }
 .zigbee-advanced > summary small {
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   line-height: 1.45;
 }
 .zk-advanced-body {
@@ -816,24 +816,24 @@
   gap: 14px;
   padding: 18px 20px;
   border-radius: var(--r-l);
-  background: var(--ss-fill);
+  background: var(--fill);
 }
 .zk-advanced-group h4 {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 1rem;
   font-weight: 600;
 }
 .zk-advanced-group h4 svg {
   width: 18px;
   height: 18px;
-  color: var(--ss-accent);
+  color: var(--blue);
 }
 .zk-advanced-hint {
   margin-top: -8px !important;
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
   font-size: 0.9375rem;
 }
 .zk-fields {
@@ -848,7 +848,7 @@
   min-width: 0;
 }
 .zk-body .ss-field-label {
-  color: var(--ss-ink);
+  color: var(--ink);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -860,7 +860,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-m);
   background-color: var(--surface);
-  color: var(--ss-ink);
+  color: var(--ink);
   font: inherit;
   font-size: 1rem;
 }
@@ -868,11 +868,11 @@
   padding-right: 42px;
 }
 .zk-body .ss-field input::placeholder {
-  color: var(--ss-ink-3);
+  color: var(--ink-3);
 }
 .zk-body .ss-field input:focus,
 .zk-body .ss-field select:focus {
-  border-color: var(--ss-accent);
+  border-color: var(--blue);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
 }
@@ -891,7 +891,7 @@
   width: 18px;
   height: 18px;
   flex: none;
-  accent-color: var(--ss-primary);
+  accent-color: var(--navy);
 }
 .zk-checkbox > span {
   display: grid;
@@ -902,7 +902,7 @@
   font-weight: 600;
 }
 .zk-checkbox small {
-  color: var(--ss-ink-3);
+  color: var(--ink-3);
   font-size: 0.8125rem;
 }
 .zk-address {
@@ -929,12 +929,12 @@
   padding: 10px 14px;
   border-radius: var(--r-m);
   background: var(--surface);
-  color: var(--ss-ink-2);
+  color: var(--ink-2);
 }
 .zk-remembered svg {
   width: 16px;
   height: 16px;
-  color: var(--ss-accent);
+  color: var(--blue);
 }
 .zk-remembered code {
   flex: 1;
@@ -946,14 +946,14 @@
   border: 0;
   border-radius: var(--r-m);
   background: transparent;
-  color: var(--ss-danger);
+  color: var(--alert);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 .zk-remembered button:hover {
-  background: var(--ss-danger-soft);
+  background: var(--alert-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1008,7 +1008,7 @@
   }
   .zk-facts > div + div {
     padding-top: 10px;
-    border-top: 1px solid var(--ss-line);
+    border-top: 1px solid var(--line);
     border-left: 0;
   }
   .zk-facts dd {

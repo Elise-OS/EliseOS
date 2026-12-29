@@ -296,11 +296,11 @@ function HomeSensorFlow({
         footer={
           <button
             type="button"
-            className="ss-primary"
+            className="btn btn--primary"
             disabled={busy || !name.trim()}
             onClick={() => void assign()}
           >
-            {busy ? <LoaderCircle className="ss-spinner" aria-hidden /> : <Check aria-hidden />}
+            {busy ? <LoaderCircle className="is-spinning" aria-hidden /> : <Check aria-hidden />}
             {assigning.room?.id === roomId
               ? t('sensorSetup.save')
               : t('sensorSetup.assignTo', { name: selectedRoom?.name })}
@@ -318,6 +318,7 @@ function HomeSensorFlow({
         <div className="ss-form">
           <SetupField label={t('sensorSetup.name')}>
             <input
+              className="field-input"
               value={name}
               maxLength={120}
               autoComplete="off"
@@ -326,6 +327,7 @@ function HomeSensorFlow({
           </SetupField>
           <SetupField label={t('sensorSetup.locationOptional')}>
             <input
+              className="field-input"
               value={note}
               maxLength={500}
               autoComplete="off"
@@ -367,7 +369,7 @@ function HomeSensorFlow({
           </div>
         }
         footer={
-          <button type="button" className="ss-primary" onClick={() => go('PAIR')}>
+          <button type="button" className="btn btn--primary" onClick={() => go('PAIR')}>
             {t('sensorSetup.installThisSensor')}
             <ChevronRight aria-hidden />
           </button>
@@ -580,7 +582,6 @@ function HomeSensorFlow({
                     <SetupTile
                       key={id}
                       icon={<Icon aria-hidden />}
-                      tint={`var(--ss-group-${group.id}, var(--ss-fill))`}
                       title={sensorCategoryLabel(id)}
                       detail={sensorCategoryDescription(id)}
                       badge={
@@ -642,7 +643,6 @@ function HomeSensorFlow({
                   <SetupTile
                     key={room.id}
                     icon={<RoomIcon aria-hidden />}
-                    tint={room.geometry.color}
                     title={room.name}
                     detail={
                       [area, count ? t('sensorSetup.sensorCount', { count }) : null]

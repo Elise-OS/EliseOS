@@ -17,7 +17,7 @@ function demoPublicPaths(): Plugin {
     name: 'elise-demo-public-paths',
     enforce: 'pre',
     transform(code, id) {
-      if (!/\/src\/.*\.tsx?$/.test(id) || !pattern.test(code)) return null;
+      if (!/\/(src|contracts\/dist)\/.*\.(tsx?|js)$/.test(id) || !pattern.test(code)) return null;
       pattern.lastIndex = 0;
       return { code: code.replace(pattern, `$1${DEMO_BASE}$2`), map: null };
     },

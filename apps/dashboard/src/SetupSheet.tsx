@@ -6,7 +6,6 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type MutableRefObject,
   type ReactNode,
 } from 'react';
@@ -157,7 +156,12 @@ export function SetupPage({
       <header className="ss-header">
         <div className="ss-header-side">
           {onBack && (
-            <button type="button" className="ss-nav-button" onClick={onBack} disabled={sheet.busy}>
+            <button
+              type="button"
+              className="btn btn--quiet ss-back"
+              onClick={onBack}
+              disabled={sheet.busy}
+            >
               <ChevronLeft aria-hidden />
               <span>{backLabel ?? t('sensorSetup.back')}</span>
             </button>
@@ -172,7 +176,7 @@ export function SetupPage({
         <div className="ss-header-side is-end">
           <button
             type="button"
-            className="ss-close"
+            className="icon-btn"
             onClick={sheet.close}
             disabled={sheet.busy}
             aria-label={sheet.closeLabel}
@@ -237,7 +241,6 @@ export function SetupSection({
 /** A large tappable card: rooms, sensor kinds. */
 export function SetupTile({
   icon,
-  tint,
   title,
   detail,
   badge,
@@ -245,7 +248,6 @@ export function SetupTile({
   disabled,
 }: {
   icon: ReactNode;
-  tint?: string | undefined;
   title: ReactNode;
   detail?: ReactNode;
   badge?: ReactNode;
@@ -254,9 +256,7 @@ export function SetupTile({
 }) {
   return (
     <button type="button" className="ss-tile" onClick={onSelect} disabled={disabled}>
-      <span className="ss-tile-icon" style={tint ? { background: tint } : undefined}>
-        {icon}
-      </span>
+      <span className="ss-tile-icon">{icon}</span>
       <span className="ss-tile-text">
         <strong>
           {title}
@@ -324,18 +324,8 @@ export function SetupSegmented<T extends string>({
   options: Array<{ value: T; label: ReactNode }>;
   onChange: (value: T) => void;
 }) {
-  const index = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
-  );
   return (
-    <div
-      className="ss-segmented"
-      role="radiogroup"
-      aria-label={label}
-      style={{ '--ss-count': options.length, '--ss-index': index } as CSSProperties}
-    >
-      <span className="ss-segmented-thumb" aria-hidden />
+    <div className="segmented ss-segmented" role="radiogroup" aria-label={label}>
       {options.map((option) => (
         <button
           type="button"

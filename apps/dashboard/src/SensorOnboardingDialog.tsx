@@ -429,7 +429,7 @@ export function SensorPairingFlow({
         progress={step(1)}
         centered
         title={t('sensorSetup.preparing')}
-        hero={<LoaderCircle className="ss-spinner is-large" aria-hidden />}
+        hero={<LoaderCircle className="ss-loading is-spinning" aria-hidden />}
       />
     );
 
@@ -487,23 +487,18 @@ export function SensorPairingFlow({
         footer={
           <>
             {error && (
-              <button
-                type="button"
-                className="ss-secondary"
-                disabled={busy}
-                onClick={() => void start()}
-              >
+              <button type="button" className="btn" disabled={busy} onClick={() => void start()}>
                 <RefreshCw aria-hidden />
                 {t('sensorSetup.retrySearch')}
               </button>
             )}
             <button
               type="button"
-              className="ss-primary"
+              className="btn btn--primary"
               disabled={busy || !canFinish}
               onClick={() => void finish()}
             >
-              {busy ? <LoaderCircle className="ss-spinner" aria-hidden /> : <Check aria-hidden />}
+              {busy ? <LoaderCircle className="is-spinning" aria-hidden /> : <Check aria-hidden />}
               {busy
                 ? t('sensorSetup.installing')
                 : room
@@ -586,7 +581,11 @@ export function SensorPairingFlow({
               </SetupList>
             ) : (
               <SetupField label={t('sensorSetup.whichRoom')}>
-                <select value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+                <select
+                  className="field-input"
+                  value={roomId}
+                  onChange={(event) => setRoomId(event.target.value)}
+                >
                   <option value="">{t('sensorSetup.chooseARoom')}</option>
                   {[...rooms]
                     .sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0))
@@ -600,6 +599,7 @@ export function SensorPairingFlow({
             )}
             <SetupField label={t('sensorSetup.sensorName')}>
               <input
+                className="field-input"
                 autoComplete="off"
                 maxLength={120}
                 value={name}
@@ -695,12 +695,12 @@ export function SensorPairingFlow({
           footer={
             <button
               type="button"
-              className="ss-primary"
+              className="btn btn--primary"
               disabled={busy}
               onClick={() => void start()}
             >
               {busy ? (
-                <LoaderCircle className="ss-spinner" aria-hidden />
+                <LoaderCircle className="is-spinning" aria-hidden />
               ) : (
                 <RefreshCw aria-hidden />
               )}
@@ -763,12 +763,7 @@ export function SensorPairingFlow({
           </div>
         }
         footer={
-          <button
-            type="button"
-            className="ss-secondary"
-            disabled={busy}
-            onClick={() => void stopSearch()}
-          >
+          <button type="button" className="btn" disabled={busy} onClick={() => void stopSearch()}>
             {t('sensorSetup.stopSearch')}
           </button>
         }
@@ -831,8 +826,13 @@ export function SensorPairingFlow({
         )
       }
       footer={
-        <button type="button" className="ss-primary" disabled={busy} onClick={() => void start()}>
-          {busy ? <LoaderCircle className="ss-spinner" aria-hidden /> : <Radio aria-hidden />}
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={busy}
+          onClick={() => void start()}
+        >
+          {busy ? <LoaderCircle className="is-spinning" aria-hidden /> : <Radio aria-hidden />}
           {busy ? t('sensorSetup.starting') : t('sensorSetup.findMySensor')}
         </button>
       }
@@ -861,7 +861,11 @@ function CheckItem({
   return (
     <li className={`is-${state}`}>
       <span aria-hidden>
-        {state === 'done' ? <Check /> : state === 'active' ? <LoaderCircle /> : null}
+        {state === 'done' ? (
+          <Check />
+        ) : state === 'active' ? (
+          <LoaderCircle className="is-spinning" />
+        ) : null}
       </span>
       {children}
     </li>
@@ -939,11 +943,11 @@ export function SensorInstalledPage({
       footer={
         <>
           {onAddAnother && (
-            <button type="button" className="ss-secondary" onClick={onAddAnother}>
+            <button type="button" className="btn" onClick={onAddAnother}>
               {t('sensorSetup.addAnother')}
             </button>
           )}
-          <button type="button" className="ss-primary" onClick={onDone}>
+          <button type="button" className="btn btn--primary" onClick={onDone}>
             {t('sensorSetup.finish')}
           </button>
         </>
