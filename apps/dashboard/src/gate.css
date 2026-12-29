@@ -1,0 +1,363 @@
+/*
+ * Before the caregiver space opens: signing in, choosing a password, waiting, and Élise out of reach.
+ * One brand on the ground, one white sheet when there is something to fill in.
+ */
+:is(.login-screen, .boot-screen) {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 48px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--ground);
+}
+.gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gate-brand > img {
+  width: 48px;
+  height: 48px;
+}
+.gate-brand > span {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* Sign in */
+.login-card {
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  margin-top: 28px;
+  padding: 40px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.login-card > .eyebrow {
+  margin: 0;
+}
+.login-card > h1 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.login-card > p {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.login-card > form {
+  margin-top: 28px;
+  display: grid;
+  gap: 18px;
+}
+.login-card label {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.login-card form > .btn {
+  min-height: 52px;
+  margin-top: 6px;
+  font-size: 1rem;
+}
+.login-setup {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.login-setup > p {
+  margin: 0;
+  text-wrap: balance;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.login-setup > .btn {
+  width: 100%;
+  min-height: 52px;
+  margin: 14px 0 12px;
+  font-size: 1rem;
+}
+.login-setup > small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.login-privacy {
+  max-width: 460px;
+  margin: 24px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.login-privacy > svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+/* Out of reach */
+.boot-screen {
+  text-align: center;
+}
+.boot-screen > h1 {
+  max-width: 18em;
+  margin: 32px 0 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.boot-screen > p {
+  max-width: 34em;
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.boot-screen > .unavailable-retry {
+  max-width: 44em;
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+.unavailable-retry > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.boot-screen > .btn {
+  margin-top: 28px;
+}
+
+/* Waiting: the home, one room lighting up after the other */
+.data-loading-screen {
+  box-sizing: border-box;
+  min-height: min(720px, calc(100vh - 160px));
+  padding: 40px 20px;
+  display: grid;
+  place-items: center;
+}
+.data-loading-screen--full {
+  min-height: 100vh;
+  background: var(--ground);
+}
+.data-loading-content {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: data-loading-in 360ms 140ms var(--ease) both;
+}
+.data-loading-plan {
+  width: 208px;
+  height: auto;
+  margin: 36px 0 30px;
+  overflow: visible;
+}
+.data-loading-plan .walls {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.data-loading-plan .partitions {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.data-loading-plan .room {
+  fill: var(--blue-line);
+  opacity: 0;
+  animation: data-loading-room 3.2s ease-in-out infinite;
+}
+.data-loading-plan .room:nth-of-type(3) {
+  animation-delay: 0.8s;
+}
+.data-loading-plan .room:nth-of-type(4) {
+  animation-delay: 1.6s;
+}
+.data-loading-plan .room:nth-of-type(5) {
+  animation-delay: 2.4s;
+}
+.data-loading-eyebrow {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.data-loading-content > h1 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.data-loading-message {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+}
+.data-loading-progress {
+  width: 208px;
+  height: 4px;
+  margin: 28px 0 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.data-loading-progress > i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--navy);
+  animation: data-loading-progress 1.6s ease-in-out infinite;
+}
+.data-loading-reassurance {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+@keyframes data-loading-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes data-loading-room {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes data-loading-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* The box stopped answering while the page is open */
+.connection-banner {
+  margin: 4px 0 24px;
+  padding: 14px 14px 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: var(--r-l);
+  background: var(--warn-soft);
+}
+.connection-banner > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--warn);
+}
+.connection-banner > span {
+  flex: 1;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.connection-banner strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A page whose content has not come yet */
+.placeholder-view {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.placeholder-view > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--ink-3);
+}
+.placeholder-view > h2 {
+  margin: 16px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.placeholder-view > p {
+  max-width: 34em;
+  margin: 8px 0 24px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-loading-content,
+  .data-loading-plan .room {
+    animation: none;
+  }
+  .data-loading-plan .room:nth-of-type(3) {
+    opacity: 1;
+  }
+  .data-loading-progress > i {
+    width: 100%;
+    opacity: 0.35;
+    animation: none;
+  }
+}
+@media (max-width: 700px) {
+  :is(.login-screen, .boot-screen) {
+    padding: 32px 16px;
+  }
+  .login-card {
+    margin-top: 24px;
+    padding: 28px 22px;
+  }
+  :is(.login-card, .boot-screen) > h1 {
+    font-size: 1.75rem;
+  }
+  .connection-banner {
+    flex-wrap: wrap;
+  }
+  .connection-banner > span {
+    flex-basis: calc(100% - 40px);
+  }
+  .connection-banner > .btn {
+    margin-left: 36px;
+  }
+}

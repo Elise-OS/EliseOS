@@ -1,4 +1,5 @@
 import './settings-page.css';
+import './gate.css';
 import { LiaisonPage } from './LiaisonPage';
 import { WelcomePage } from './WelcomePage';
 import { AlertsPage, type SafetyCategory } from './AlertsPage';
@@ -225,6 +226,17 @@ export function SidebarBehaviorSetting({
   );
 }
 
+function GateBrand() {
+  return (
+    <div className="gate-brand">
+      <img src="/logo-transparent.png" alt="" />
+      <span>
+        élise<span className="brand-os">OS</span>
+      </span>
+    </div>
+  );
+}
+
 export function Login({
   onSuccess,
   onPasswordChangeRequired,
@@ -255,13 +267,8 @@ export function Login({
   };
   return (
     <main className="login-screen">
-      <div className="login-brand">
-        <div className="brand-mark">
-          <img src="/logo.png" alt="" />
-        </div>
-        <span>Élise</span>
-      </div>
-      <Card className="login-card">
+      <GateBrand />
+      <section className="login-card">
         <span className="eyebrow">{i18nT('app.familyAccess')}</span>
         <h1>{i18nT('app.welcomeBack')}</h1>
         <p>{i18nT('app.signInToAccessYour')}</p>
@@ -269,6 +276,7 @@ export function Login({
           <label>
             {i18nT('app.username')}
             <input
+              className="field-input"
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
               autoComplete="username"
@@ -277,6 +285,7 @@ export function Login({
           <label>
             {i18nT('app.password')}
             <input
+              className="field-input"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -284,16 +293,18 @@ export function Login({
             />
           </label>
           {error && <p className="form-error">{i18nT('app.incorrectCredentials')}</p>}
-          <Button type="submit">{i18nT('app.signIn')}</Button>
+          <button type="submit" className="btn btn--primary">
+            {i18nT('app.signIn')}
+          </button>
         </form>
         <div className="login-setup">
           <p>{i18nT('app.settingUpEliseForThe')}</p>
-          <Button type="button" className="login-setup-button" onClick={onOpenSetup}>
+          <button type="button" className="btn" onClick={onOpenSetup}>
             {i18nT('app.createAnEliseHome')}
-          </Button>
+          </button>
           <small>{i18nT('app.thisStepCreatesTheHome')}</small>
         </div>
-      </Card>
+      </section>
       <p className="login-privacy">
         <ShieldCheck /> {i18nT('app.yourDataNeverLeavesThe')}
       </p>
@@ -324,13 +335,8 @@ function ChangePassword({ onSuccess }: { locale: Locale; onSuccess: () => void }
   };
   return (
     <main className="login-screen">
-      <div className="login-brand">
-        <div className="brand-mark">
-          <img src="/logo.png" alt="" />
-        </div>
-        <span>Élise</span>
-      </div>
-      <Card className="login-card">
+      <GateBrand />
+      <section className="login-card">
         <span className="eyebrow">{i18nT('app.firstSignIn')}</span>
         <h1>{i18nT('app.chooseYourPassword')}</h1>
         <p>{i18nT('app.theTemporaryPasswordMustBe')}</p>
@@ -338,6 +344,7 @@ function ChangePassword({ onSuccess }: { locale: Locale; onSuccess: () => void }
           <label>
             {i18nT('app.newPassword')}
             <input
+              className="field-input"
               type="password"
               minLength={12}
               autoComplete="new-password"
@@ -348,6 +355,7 @@ function ChangePassword({ onSuccess }: { locale: Locale; onSuccess: () => void }
           <label>
             {i18nT('app.confirm')}
             <input
+              className="field-input"
               type="password"
               minLength={12}
               autoComplete="new-password"
@@ -356,9 +364,11 @@ function ChangePassword({ onSuccess }: { locale: Locale; onSuccess: () => void }
             />
           </label>
           {error && <p className="form-error">{error}</p>}
-          <Button type="submit">{i18nT('app.saveAndContinue')}</Button>
+          <button type="submit" className="btn btn--primary">
+            {i18nT('app.saveAndContinue')}
+          </button>
         </form>
-      </Card>
+      </section>
     </main>
   );
 }
@@ -1001,16 +1011,16 @@ export function App() {
   if (dataError && !overview) {
     return (
       <main className="boot-screen unavailable-screen">
-        <span className="boot-mark">
-          <img src="/logo.png" alt="" />
-        </span>
+        <GateBrand />
         <h1>{i18nT('app.eliseIsTemporarilyUnreachable')}</h1>
         <p>{i18nT('app.checkThatTheLocalService')}</p>
         <p className="unavailable-retry" role="status">
-          <LoaderCircle className="spin" aria-hidden="true" />
+          <LoaderCircle className="is-spinning" aria-hidden="true" />
           {i18nT('app.retryingAutomatically')}
         </p>
-        <Button onClick={() => void refresh()}>{i18nT('app.tryAgain')}</Button>
+        <button type="button" className="btn btn--primary" onClick={() => void refresh()}>
+          {i18nT('app.tryAgain')}
+        </button>
       </main>
     );
   }
@@ -1104,7 +1114,7 @@ export function App() {
               <strong>{i18nT('app.localConnectionInterrupted')}</strong>
               {i18nT('app.theLatestReceivedInformationRemains')}
             </span>
-            <button type="button" onClick={() => void refresh()}>
+            <button type="button" className="btn" onClick={() => void refresh()}>
               {i18nT('app.retry')}
             </button>
           </div>
@@ -1698,17 +1708,15 @@ export function App() {
             </section>
           ) : active !== 0 ? (
             <section className="placeholder-view">
-              <Card>
-                <div className="placeholder-icon">
-                  {(() => {
-                    const Icon = navIcons[active]!;
-                    return <Icon />;
-                  })()}
-                </div>
-                <h2>{t.nav[active]}</h2>
-                <p>{i18nT('app.thisSectionAlreadyUsesThe')}</p>
-                <Button onClick={() => setActive(0)}>{t.nav[0]}</Button>
-              </Card>
+              {(() => {
+                const Icon = navIcons[active]!;
+                return <Icon />;
+              })()}
+              <h2>{t.nav[active]}</h2>
+              <p>{i18nT('app.thisSectionAlreadyUsesThe')}</p>
+              <button type="button" className="btn btn--primary" onClick={() => setActive(0)}>
+                {t.nav[0]}
+              </button>
             </section>
           ) : (
             <WelcomePage

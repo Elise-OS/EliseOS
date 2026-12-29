@@ -33,6 +33,7 @@ import { FlagIcon } from './FlagIcons';
 import { dashboardLanguages, type Locale, t, textBlock } from './i18n';
 import { RemoteAccessCard } from './RemoteAccessCard';
 import { generateUsername, typedUsername } from './setup-username';
+import './setup.css';
 
 interface SetupProps {
   locale: Locale;
@@ -496,6 +497,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
             <div className="elise-fields two-cols">
               <Field label={t('setup.firstName')}>
                 <input
+                  className="field-input"
                   autoFocus
                   autoComplete="given-name"
                   value={draft.caregiver.firstName}
@@ -504,6 +506,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
               </Field>
               <Field label={t('setup.lastName')}>
                 <input
+                  className="field-input"
                   autoComplete="family-name"
                   value={draft.caregiver.lastName}
                   onChange={(e) => patchCaregiverName('lastName', e.target.value)}
@@ -511,6 +514,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
               </Field>
               <Field label={t('setup.username')} hint={t('setup.youWillUseItTo')}>
                 <input
+                  className="field-input"
                   autoComplete="username"
                   placeholder={t('setup.eGPaulBreton')}
                   value={draft.caregiver.username}
@@ -532,6 +536,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
               </Field>
               <Field label={t('setup.password')} hint={t('setup.n12CharactersMinimum')}>
                 <input
+                  className="field-input"
                   type="password"
                   autoComplete="new-password"
                   value={draft.caregiver.password}
@@ -545,6 +550,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
               </Field>
               <Field label={t('setup.confirmThePassword')}>
                 <input
+                  className="field-input"
                   type="password"
                   autoComplete="new-password"
                   value={draft.caregiver.confirmation}
@@ -586,6 +592,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                 <div className="elise-fields two-cols elise-resident-fields">
                   <Field label={t('setup.firstName')}>
                     <input
+                      className="field-input"
                       autoFocus
                       placeholder={t('setup.eGElise')}
                       value={draft.resident.firstName}
@@ -594,6 +601,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                   </Field>
                   <Field label={t('setup.lastName')}>
                     <input
+                      className="field-input"
                       placeholder={t('setup.eGMartin')}
                       value={draft.resident.lastName}
                       onChange={(e) => patchResident({ lastName: e.target.value })}
@@ -601,6 +609,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                   </Field>
                   <Field label={t('setup.nameUsedEveryDay')} hint={t('setup.theNameEliseWillUse')}>
                     <input
+                      className="field-input"
                       placeholder={t('setup.eGLily')}
                       value={draft.resident.dailyName}
                       onChange={(e) => patchResidentDailyName(e.target.value)}
@@ -1049,6 +1058,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                       <label>
                         <span>{t('setup.from')}</span>
                         <input
+                          className="field-input"
                           aria-label={`${t('setup.start')} ${label}`}
                           type="time"
                           value={value.from}
@@ -1065,6 +1075,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                       <label>
                         <span>{t('setup.until')}</span>
                         <input
+                          className="field-input"
                           aria-label={`${t('setup.end')} ${label}`}
                           type="time"
                           value={value.to}
@@ -1218,14 +1229,10 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
               <RemoteAccessCard locale={locale} compact />
             )}
             <div className="elise-remote-nav">
-              <button
-                className="elise-back"
-                type="button"
-                onClick={() => setStep(previewMode ? 8 : 11)}
-              >
+              <button className="btn" type="button" onClick={() => setStep(previewMode ? 8 : 11)}>
                 {previewMode ? t('setup.backToRoutines') : t('setup.setUpLater')}
               </button>
-              <button className="elise-primary" type="button" onClick={() => setStep(11)}>
+              <button className="btn btn--primary" type="button" onClick={() => setStep(11)}>
                 {previewMode ? t('setup.continuePreview') : t('setup.continue')} <ArrowRight />
               </button>
             </div>
@@ -1277,21 +1284,23 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                 <blockquote>{t('setup.letSTakeAMoment')}</blockquote>
               </div>
             )}
-            <button
-              className="elise-primary final"
-              type="button"
-              onClick={() => {
-                if (previewMode) {
-                  setPreviewMode(false);
-                  setStep(0);
-                } else {
-                  onCompleted();
-                }
-              }}
-            >
-              {previewMode ? t('setup.returnToTheBeginning') : t('setup.discoverElise')}
-              <ArrowRight />
-            </button>
+            <div className="elise-final">
+              <button
+                className="btn btn--primary"
+                type="button"
+                onClick={() => {
+                  if (previewMode) {
+                    setPreviewMode(false);
+                    setStep(0);
+                  } else {
+                    onCompleted();
+                  }
+                }}
+              >
+                {previewMode ? t('setup.returnToTheBeginning') : t('setup.discoverElise')}
+                <ArrowRight />
+              </button>
+            </div>
           </StepShell>
         );
     }
@@ -1314,7 +1323,12 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
             <CircleCheck /> {t('setup.draftSavedOnThisDevice')}
           </span>
           <div className="elise-language">
-            <button type="button" onClick={() => setLangOpen(!langOpen)} aria-expanded={langOpen}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setLangOpen(!langOpen)}
+              aria-expanded={langOpen}
+            >
               <FlagIcon language={locale} />
               <span>{dashboardLanguages.find(({ code }) => code === locale)?.name ?? locale}</span>
               <ChevronDown />
@@ -1354,7 +1368,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
           </strong>
         </div>
         <div className="elise-progress" role="progressbar" aria-valuenow={progress}>
-          <i style={{ width: `${progress}%` }} />
+          <i style={{ width: `${((visibleStep + 1) / stepLabels.length) * 100}%` }} />
         </div>
       </div>
       <section className="elise-stage" key={step}>
@@ -1368,7 +1382,7 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
           <nav className="elise-nav">
             <button
               type="button"
-              className="elise-back"
+              className="btn btn--quiet"
               onClick={() => {
                 setError('');
                 const currentIndex = setupFlow.indexOf(step as (typeof setupFlow)[number]);
@@ -1380,13 +1394,13 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
             <span>{t('setup.everythingCanBeChangedLater')}</span>
             <button
               type="button"
-              className="elise-primary"
+              className="btn btn--primary"
               onClick={() => void next()}
               disabled={submitting}
             >
               {submitting ? (
                 <>
-                  <LoaderCircle className="spin" /> {t('setup.creating')}
+                  <LoaderCircle className="is-spinning" /> {t('setup.creating')}
                 </>
               ) : (
                 <>
@@ -1469,7 +1483,7 @@ function Segmented({
   compact?: boolean;
 }) {
   return (
-    <div className={`elise-segmented ${compact ? 'compact' : ''}`} role="group">
+    <div className={`segmented elise-segmented${compact ? ' compact' : ''}`} role="group">
       {options.map((option) => {
         const item = typeof option === 'string' ? { value: option, label: option } : option;
         return (
@@ -1494,7 +1508,7 @@ function Welcome({ onStart }: { locale: Locale; onStart: () => void }) {
       <div className="elise-welcome-copy">
         <h1>{t('setup.setUpEliseForSomeone')}</h1>
         <p>{t('setup.inAFewStepsYou')}</p>
-        <button className="elise-primary welcome" type="button" onClick={onStart}>
+        <button className="btn btn--primary" type="button" onClick={onStart}>
           {t('setup.startSetup')} <ArrowRight />
         </button>
         <small>
@@ -1502,11 +1516,6 @@ function Welcome({ onStart }: { locale: Locale; onStart: () => void }) {
         </small>
       </div>
       <div className="elise-home-card">
-        <div className="elise-home-orbit one" />
-        <div className="elise-home-orbit two" />
-        <span className="elise-home-icon">
-          <img src="/logo-transparent.png" alt="" />
-        </span>
         <div className="elise-signal signal-one">
           <Radar />
           <span>{t('setup.observes')}</span>
@@ -1520,9 +1529,11 @@ function Welcome({ onStart }: { locale: Locale; onStart: () => void }) {
           <span>{t('setup.reassures')}</span>
         </div>
         <div className="elise-device">
-          <i />
-          <span>Élise OS</span>
-          <small>{t('setup.readyToSetUp')}</small>
+          <img src="/logo-transparent.png" alt="" />
+          <span>
+            <strong>Élise OS</strong>
+            <small>{t('setup.readyToSetUp')}</small>
+          </span>
         </div>
       </div>
       <div className="elise-pill-row">
