@@ -835,3 +835,12 @@
     padding: 18px;
   }
 }
+@media (max-width: 420px) {
+  .alerts-tabs {
+    gap: 0;
+  }
+  .alerts-tabs > button {
+    padding: 0 7px;
+    font-size: 0.8125rem;
+  }
+}
