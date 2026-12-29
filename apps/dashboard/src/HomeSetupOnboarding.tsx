@@ -33,6 +33,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { type Locale, t, textBlock } from './i18n';
 import { createId } from './lib/createId';
+import './home-setup.css';
 
 export type HomeSetupDetails = {
   name: string;
@@ -102,6 +103,60 @@ const floorName = (floor: number) =>
     : floor === 1
       ? t('common.levelName.first')
       : t('common.levelName.numbered', { floor });
+
+const PlanDots = ({ id }: { id: string }) => (
+  <>
+    <defs>
+      <pattern id={id} width="24" height="24" patternUnits="userSpaceOnUse">
+        <circle className="example-plan-dot" cx="12" cy="12" r="1.1" />
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill={`url(#${id})`} />
+  </>
+);
+
+// A finished floor, drawn like the editor draws it, with the room names of the current language.
+const exampleRooms = [
+  ['LIVING_ROOM', 24, 40, 50, 235, 170],
+  ['KITCHEN', 12, 350, 38, 170, 125],
+  ['HALLWAY', 7, 76, 270, 320, 70],
+  ['BEDROOM', 14, 486, 250, 198, 160],
+  ['BATHROOM', 6, 76, 386, 158, 84],
+  ['TOILET', 2, 296, 386, 112, 84],
+] as const;
+const exampleLinks = [
+  [275, 122, 'C312 122 313 104', 350, 104],
+  [170, 220, 'C170 245 200 245', 200, 270],
+  [396, 305, 'C441 305 441 330', 486, 330],
+  [140, 340, 'C140 363 150 363', 150, 386],
+  [336, 340, 'C336 363 352 363', 352, 386],
+] as const;
+
+function ExamplePlan({ label }: { label: string }) {
+  return (
+    <svg className="example-plan" viewBox="0 0 720 500" role="img" aria-label={label}>
+      <PlanDots id="example-plan-grid" />
+      {exampleRooms.map(([kind, area, x, y, width, height]) => (
+        <g key={kind}>
+          <rect className="example-plan-room" x={x} y={y} width={width} height={height} />
+          <text x={x + width / 2} y={y + height / 2 - 2}>
+            {roomKindName(kind)}
+          </text>
+          <text className="example-plan-area" x={x + width / 2} y={y + height / 2 + 19}>
+            {area} m²
+          </text>
+        </g>
+      ))}
+      {exampleLinks.map(([x1, y1, curve, x2, y2]) => (
+        <g className="example-plan-link" key={`${x1}-${y1}`}>
+          <path d={`M${x1} ${y1} ${curve} ${x2} ${y2}`} />
+          <circle cx={x1} cy={y1} r="5" />
+          <circle cx={x2} cy={y2} r="5" />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 function Progress({ stage }: { stage: HomeSetupStage; locale: Locale }) {
   const current = stage === 'DETAILS' ? 0 : stage === 'ROOMS' ? 1 : 2;
@@ -210,7 +265,7 @@ export function HomeSetupOnboarding({
           </span>
         </div>
         {preview && (
-          <button type="button" onClick={onClosePreview} className="home-setup-close">
+          <button type="button" onClick={onClosePreview} className="btn">
             <X /> {t('homeSetupOnboarding.exitPreview')}
           </button>
         )}
@@ -227,6 +282,7 @@ export function HomeSetupOnboarding({
               {t('homeSetupOnboarding.homeName')}
               <input
                 autoFocus
+                className="field-input"
                 value={details.name}
                 placeholder={t('homeSetupOnboarding.marieSHome')}
                 onChange={(event) =>
@@ -237,6 +293,7 @@ export function HomeSetupOnboarding({
             <label>
               {t('homeSetupOnboarding.homeType')}
               <select
+                className="field-input"
                 value={details.type}
                 onChange={(event) =>
                   setDetails((value) => ({ ...value, type: event.target.value }))
@@ -249,11 +306,11 @@ export function HomeSetupOnboarding({
             </label>
             <fieldset>
               <legend>{t('homeSetupOnboarding.numberOfFloors')}</legend>
-              <div className="home-setup-levels">
+              <div className="segmented home-setup-levels">
                 {[1, 2, 3, 4].map((count) => (
                   <button
                     type="button"
-                    className={details.levels === count ? 'is-active' : ''}
+                    aria-pressed={details.levels === count}
                     key={count}
                     onClick={() => setDetails((value) => ({ ...value, levels: count }))}
                   >
@@ -265,6 +322,7 @@ export function HomeSetupOnboarding({
             <label>
               {t('homeSetupOnboarding.addressOptional')}
               <input
+                className="field-input"
                 value={details.address}
                 onChange={(event) =>
                   setDetails((value) => ({ ...value, address: event.target.value }))
@@ -280,11 +338,13 @@ export function HomeSetupOnboarding({
             </span>
             <CircleCheck />
           </div>
-          {(localError || error) && <p className="home-setup-error">{localError || error}</p>}
+          {(localError || error) && (
+            <p className="form-error home-setup-error">{localError || error}</p>
+          )}
           <footer>
             <i />
             <button
-              className="home-setup-primary"
+              className="btn btn--primary"
               disabled={busy}
               onClick={() => void submitDetails()}
             >
@@ -323,9 +383,7 @@ export function HomeSetupOnboarding({
                     <Minus />
                   </button>
                   <span className="home-room-catalog-copy">
-                    <i>
-                      <Icon aria-hidden="true" />
-                    </i>
+                    <Icon aria-hidden="true" />
                     <strong>{roomKindName(kind)}</strong>
                     <small>{count}</small>
                   </span>
@@ -358,6 +416,7 @@ export function HomeSetupOnboarding({
                         <RoomIcon aria-hidden="true" />
                       </span>
                       <input
+                        className="field-input"
                         aria-label={t('homeSetupOnboarding.roomName')}
                         value={room.name}
                         onChange={(event) =>
@@ -369,6 +428,7 @@ export function HomeSetupOnboarding({
                         }
                       />
                       <select
+                        className="field-input"
                         aria-label={t('homeSetupOnboarding.floor')}
                         value={room.floor}
                         onChange={(event) =>
@@ -389,6 +449,7 @@ export function HomeSetupOnboarding({
                       </select>
                       <button
                         type="button"
+                        className="icon-btn icon-btn--danger"
                         aria-label={`${t('homeSetupOnboarding.delete')} ${room.name}`}
                         onClick={() =>
                           setRooms((current) => current.filter(({ id }) => id !== room.id))
@@ -402,17 +463,15 @@ export function HomeSetupOnboarding({
               </div>
             </div>
           )}
-          {(localError || error) && <p className="home-setup-error">{localError || error}</p>}
+          {(localError || error) && (
+            <p className="form-error home-setup-error">{localError || error}</p>
+          )}
           <footer>
-            <button className="home-setup-secondary" disabled={busy} onClick={() => void onBack()}>
+            <button className="btn" disabled={busy} onClick={() => void onBack()}>
               <ArrowLeft />
               {t('homeSetupOnboarding.back')}
             </button>
-            <button
-              className="home-setup-primary"
-              disabled={busy}
-              onClick={() => void submitRooms()}
-            >
+            <button className="btn btn--primary" disabled={busy} onClick={() => void submitRooms()}>
               {t('homeSetupOnboarding.seeHowToDraw')}
               <ArrowRight />
             </button>
@@ -442,19 +501,21 @@ export function HomeSetupOnboarding({
             </ul>
           </div>
           <figure className="home-example-image">
-            <img src="/craftlogement.png" alt={t('homeSetupOnboarding.exampleOfAnEliseFloor')} />
+            <ExamplePlan label={t('homeSetupOnboarding.exampleOfAnEliseFloor')} />
             <figcaption>{t('homeSetupOnboarding.exampleOfACompletedFloor')}</figcaption>
           </figure>
           <div className="home-drawing-demo" key={animationKey}>
             <header>
-              <span>
-                <Sparkles />
-              </span>
+              <Sparkles />
               <div>
                 <strong>{t('homeSetupOnboarding.watchTheGesture')}</strong>
                 <small>{t('homeSetupOnboarding.eliseDemonstratesNothingIsAdded')}</small>
               </div>
-              <button type="button" onClick={() => setAnimationKey((value) => value + 1)}>
+              <button
+                type="button"
+                className="btn btn--quiet"
+                onClick={() => setAnimationKey((value) => value + 1)}
+              >
                 <RotateCcw />
                 {t('homeSetupOnboarding.replay')}
               </button>
@@ -477,46 +538,38 @@ export function HomeSetupOnboarding({
                   {t('homeSetupOnboarding.connect')}
                 </span>
               </div>
-              <svg viewBox="0 0 720 310" role="img">
-                <defs>
-                  <pattern
-                    id={`setup-grid-${animationKey}`}
-                    width="18"
-                    height="18"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path d="M18 0H0V18" fill="none" stroke="#dbe4e7" />
-                  </pattern>
-                </defs>
-                <rect width="720" height="310" fill={`url(#setup-grid-${animationKey})`} />
+              <svg viewBox="0 0 720 280" role="img">
+                <PlanDots id={`setup-grid-${animationKey}`} />
+                <path className="demo-connection" d="M295 142 C362 142 363 155 430 155" />
                 <rect
                   className="demo-shape demo-shape-one"
                   x="75"
-                  y="78"
+                  y="70"
                   width="220"
                   height="145"
-                  rx="2"
                 />
-                <text className="demo-label demo-label-one" x="185" y="151">
+                <text className="demo-label demo-label-one" x="185" y="148">
                   {t('homeSetupOnboarding.livingRoom')}
                 </text>
                 <rect
                   className="demo-shape demo-shape-two"
                   x="430"
-                  y="102"
+                  y="95"
                   width="180"
                   height="120"
-                  rx="2"
                 />
-                <text className="demo-label demo-label-two" x="520" y="164">
+                <text className="demo-label demo-label-two" x="520" y="161">
                   {t('homeSetupOnboarding.kitchen')}
                 </text>
-                <path className="demo-connection" d="M295 151 C350 92 382 224 430 162" />
-                <circle className="demo-pointer-dot" cx="0" cy="0" r="10" />
+                <g className="demo-anchors">
+                  <circle cx="295" cy="142" r="6" />
+                  <circle cx="430" cy="155" r="6" />
+                </g>
+                <path
+                  className="demo-pointer"
+                  d="M0 0 L0 25 L6.5 19 L11 29 L15.5 27 L11 17.5 L19 17 Z"
+                />
               </svg>
-              <span className="home-demo-pointer">
-                <MousePointer2 />
-              </span>
               <ol>
                 <li>{t('homeSetupOnboarding.chooseRoom')}</li>
                 <li>{t('homeSetupOnboarding.dragOnTheGrid')}</li>
@@ -525,14 +578,14 @@ export function HomeSetupOnboarding({
               </ol>
             </div>
           </div>
-          {error && <p className="home-setup-error">{error}</p>}
+          {error && <p className="form-error home-setup-error">{error}</p>}
           <footer>
-            <button className="home-setup-secondary" disabled={busy} onClick={() => void onBack()}>
+            <button className="btn" disabled={busy} onClick={() => void onBack()}>
               <ArrowLeft />
               {t('homeSetupOnboarding.back')}
             </button>
             <button
-              className="home-setup-primary"
+              className="btn btn--primary"
               disabled={busy}
               onClick={() => void onBeginDrawing()}
             >
@@ -577,9 +630,7 @@ export function DrawingSetupPanel({
   return (
     <aside className="drawing-setup-panel" aria-label={t('homeSetupOnboarding.planCreationGuide')}>
       <div className="drawing-coach">
-        <span>
-          <Sparkles />
-        </span>
+        <Sparkles />
         <div>
           <small>{t('homeSetupOnboarding.yourTurn')}</small>
           <strong>{t('homeSetupOnboarding.chooseARoomThenDraw')}</strong>
@@ -641,19 +692,19 @@ export function DrawingSetupPanel({
         })}
       </div>
       <div className="drawing-setup-actions">
-        <button type="button" onClick={onShowExample}>
+        <button type="button" className="btn" onClick={onShowExample}>
           <Eye />
           {t('homeSetupOnboarding.viewExample')}
         </button>
         {preview && (
-          <button type="button" onClick={onClosePreview}>
+          <button type="button" className="btn" onClick={onClosePreview}>
             <X />
             {t('homeSetupOnboarding.exit')}
           </button>
         )}
         <button
           type="button"
-          className="drawing-confirm"
+          className="btn btn--primary"
           disabled={!roomCount || busy}
           onClick={onConfirm}
         >
@@ -666,7 +717,7 @@ export function DrawingSetupPanel({
           {t('homeSetupOnboarding.roomSCanBeDrawn', { remaining })}
         </small>
       )}
-      {error && <p className="home-setup-error">{error}</p>}
+      {error && <p className="form-error home-setup-error">{error}</p>}
     </aside>
   );
 }
@@ -679,12 +730,14 @@ export function ExampleOverlay({ onClose }: { locale: Locale; onClose: () => voi
       aria-modal="true"
       aria-label={t('homeSetupOnboarding.planExample')}
     >
-      <button type="button" onClick={onClose}>
-        <X />
-        <span className="sr-only">{t('homeSetupOnboarding.close')}</span>
-      </button>
-      <img src="/craftlogement.png" alt={t('homeSetupOnboarding.exampleFloorWithSeparatedAnd')} />
-      <p>{t('homeSetupOnboarding.roomsRemainSeparateLinksShow')}</p>
+      <figure>
+        <button type="button" className="icon-btn" onClick={onClose}>
+          <X />
+          <span className="sr-only">{t('homeSetupOnboarding.close')}</span>
+        </button>
+        <ExamplePlan label={t('homeSetupOnboarding.exampleFloorWithSeparatedAnd')} />
+        <figcaption>{t('homeSetupOnboarding.roomsRemainSeparateLinksShow')}</figcaption>
+      </figure>
     </div>
   );
 }

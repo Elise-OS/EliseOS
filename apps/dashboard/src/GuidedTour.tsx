@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { type Locale, t } from './i18n';
+import './guided-tour.css';
 
 export type GuidedTourMode = 'initial' | 'replay';
 
@@ -120,8 +121,8 @@ export function GuidedTour({
   const padding = 8;
   const viewportWidth = typeof window === 'undefined' ? 1440 : window.innerWidth;
   const viewportHeight = typeof window === 'undefined' ? 900 : window.innerHeight;
-  const cardLeft = target ? Math.min(target.right + 24, viewportWidth - 420) : 290;
-  const cardTop = target ? Math.max(24, Math.min(target.top - 12, viewportHeight - 330)) : 80;
+  const cardLeft = target ? Math.min(target.right + 24, viewportWidth - 460) : 290;
+  const cardTop = target ? Math.max(24, Math.min(target.top - 12, viewportHeight - 370)) : 80;
   const style = {
     '--tour-left': `${Math.max(20, cardLeft)}px`,
     '--tour-top': `${cardTop}px`,
@@ -175,7 +176,7 @@ export function GuidedTour({
       >
         <button
           type="button"
-          className="guided-tour-close"
+          className="icon-btn guided-tour-close"
           onClick={onSkip}
           aria-label={t('guidedTour.skipTheTour')}
         >
@@ -194,13 +195,13 @@ export function GuidedTour({
           ))}
         </div>
         <footer className="guided-tour-actions">
-          <button type="button" className="guided-tour-skip" onClick={onSkip}>
+          <button type="button" className="btn btn--quiet guided-tour-skip" onClick={onSkip}>
             {t('guidedTour.skipTour')}
           </button>
           <div>
             <button
               type="button"
-              className="guided-tour-back"
+              className="btn"
               onClick={() => setIndex((current) => Math.max(0, current - 1))}
               disabled={index === 0}
             >
@@ -208,7 +209,7 @@ export function GuidedTour({
             </button>
             <button
               type="button"
-              className="guided-tour-next"
+              className="btn btn--primary"
               onClick={() =>
                 index === guidedTourSteps.length - 1
                   ? onComplete()

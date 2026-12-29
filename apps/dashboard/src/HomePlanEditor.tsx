@@ -2655,26 +2655,31 @@ export function HomePlanEditor({
         <ExampleOverlay locale={locale} onClose={() => setShowSetupExample(false)} />
       )}
       {setupConfirmOpen && (
-        <div className="setup-confirm-backdrop" role="dialog" aria-modal="true">
-          <div className="setup-confirm-card">
-            <span>
+        <div className="ask-backdrop">
+          <div
+            className="ask-sheet"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="setup-confirm-title"
+          >
+            <span className="ask-icon attention" aria-hidden="true">
               <AlertTriangle />
             </span>
-            <h2>{t('homePlanEditor.confirmThisFirstPlan')}</h2>
+            <h3 id="setup-confirm-title">{t('homePlanEditor.confirmThisFirstPlan')}</h3>
             <p>{t('homePlanEditor.roomSFromYourList', { requestedRemaining })}</p>
-            <div>
-              <button type="button" onClick={() => setSetupConfirmOpen(false)}>
+            <footer>
+              <button type="button" className="btn" onClick={() => setSetupConfirmOpen(false)}>
                 {t('homePlanEditor.keepDrawing')}
               </button>
               <button
                 type="button"
-                className="home-setup-primary"
+                className="btn btn--primary"
                 disabled={setupBusy}
                 onClick={() => void showSetupRecommendations()}
               >
                 {t('homePlanEditor.confirmMyPlan')} <ArrowRight />
               </button>
-            </div>
+            </footer>
           </div>
         </div>
       )}

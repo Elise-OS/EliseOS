@@ -51,7 +51,7 @@ describe('home creation onboarding', () => {
     const html = renderToStaticMarkup(
       <HomeSetupOnboarding locale="fr" stage="EXAMPLE" {...shared} />,
     );
-    expect(html).toContain('/craftlogement.png');
+    expect(html).toContain('class="example-plan"');
     expect(html).toContain('Regardez le geste');
     expect(html).toContain('Glisser sur la grille');
     expect(html).toContain('Relier si nécessaire');
@@ -89,9 +89,9 @@ describe('home creation onboarding', () => {
         onConfirm={() => undefined}
       />,
     );
-    expect(empty).toMatch(/class="drawing-confirm" disabled=""/);
+    expect(empty).toMatch(/class="btn btn--primary" disabled=""/);
     expect(empty).toContain('Choisissez une pièce');
     expect(ready).toContain('Confirmer mon plan');
-    expect(ready).toMatch(/class="drawing-confirm">Confirmer mon plan/);
+    expect(ready).toMatch(/class="btn btn--primary">Confirmer mon plan/);
   });
 });

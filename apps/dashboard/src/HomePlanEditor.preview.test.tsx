@@ -66,7 +66,7 @@ describe('home setup preview', () => {
       await Promise.resolve();
     });
     expect(container.textContent).toContain('Regardez le geste');
-    expect(container.querySelector('img[src="/craftlogement.png"]')).toBeTruthy();
+    expect(container.querySelector('svg.example-plan')).toBeTruthy();
 
     const beginDrawing = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
       (button) => button.textContent?.includes('À moi de dessiner'),
