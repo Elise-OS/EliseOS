@@ -278,6 +278,7 @@
   font: inherit;
 }
 .home-overview-legend button {
+  min-height: 44px;
   color: var(--ink);
   font-weight: 600;
   cursor: pointer;

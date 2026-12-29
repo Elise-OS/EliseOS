@@ -395,6 +395,16 @@
   align-self: flex-start;
   margin-top: auto;
 }
+.welcome-day-activity,
+.welcome-see-all {
+  position: relative;
+}
+.welcome-day-activity::after,
+.welcome-see-all::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
 .welcome-day-activity:hover,
 .welcome-see-all:hover {
   color: var(--navy-hover);
@@ -725,9 +735,11 @@
 }
 @media (max-width: 480px) {
   .welcome-context {
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
   .welcome-weather {
+    max-width: 210px;
     gap: 9px;
   }
   .welcome-weather > span {

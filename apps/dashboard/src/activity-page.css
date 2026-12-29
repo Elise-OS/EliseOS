@@ -254,6 +254,7 @@
 .activity-moment-stat {
   display: grid;
   grid-template-columns: auto 1fr;
+  align-content: start;
   align-items: center;
   gap: 6px 8px;
   padding: 2px 44px;
@@ -534,8 +535,9 @@
     padding: 0 12px;
   }
   .activity-moments-date span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
   }
   .activity-moments-date svg:last-child {
     margin-left: auto;

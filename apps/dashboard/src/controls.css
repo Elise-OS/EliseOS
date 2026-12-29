@@ -98,12 +98,14 @@
 
 .segmented {
   display: inline-flex;
+  max-width: 100%;
   padding: 4px;
   gap: 2px;
   border-radius: 13px;
   background: var(--fill-2);
 }
 .segmented > button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -118,6 +120,12 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+}
+/* The finger may land on the frame too: 46 px in all. */
+.segmented > button::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 .segmented > button:hover {
   color: var(--ink);
@@ -259,6 +267,12 @@ select.field-input {
   transition: transform 160ms var(--ease);
   content: '';
 }
+/* A finger needs more room than the drawing. */
+.switch::before {
+  position: absolute;
+  inset: -9px 0;
+  content: '';
+}
 :is(input:checked, [aria-checked='true']).switch {
   background: var(--navy);
 }
@@ -327,6 +341,17 @@ input.range::-moz-range-thumb {
 @keyframes turn {
   to {
     transform: rotate(360deg);
+  }
+}
+@media (max-width: 480px) {
+  .segmented {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented > button {
+    min-width: 44px;
+    padding: 0 9px;
+    font-size: 0.875rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

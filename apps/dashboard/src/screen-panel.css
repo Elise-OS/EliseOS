@@ -257,11 +257,13 @@
   white-space: nowrap;
 }
 .screen-playback-now__copy strong {
+  display: -webkit-box;
   overflow: hidden;
   font-size: 1rem;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .screen-playback-now__controls {
   display: flex;
@@ -504,8 +506,8 @@
 .screen-emoji-picker button {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: var(--r-m);
