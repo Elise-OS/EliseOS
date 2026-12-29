@@ -1065,8 +1065,10 @@
     "familyNotebook": "Caderno de ligação",
     "list": "Lista",
     "month": "Mês",
+    "nextMonth": "Mês seguinte",
     "noUpcomingEvent": "Nenhum compromisso previsto",
     "preparingTheSharedCalendar": "A preparar o calendário partilhado…",
+    "previousMonth": "Mês anterior",
     "save": "Guardar",
     "sharedCalendar": "Calendário partilhado",
     "theCalendarIsUnavailable": "O calendário não está acessível."

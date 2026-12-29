@@ -1065,8 +1065,10 @@
     "familyNotebook": "Cuaderno de seguimiento",
     "list": "Lista",
     "month": "Mes",
+    "nextMonth": "Mes siguiente",
     "noUpcomingEvent": "No hay citas previstas",
     "preparingTheSharedCalendar": "Preparando el calendario compartido…",
+    "previousMonth": "Mes anterior",
     "save": "Guardar",
     "sharedCalendar": "Calendario compartido",
     "theCalendarIsUnavailable": "El calendario no está disponible."

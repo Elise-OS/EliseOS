@@ -1034,8 +1034,10 @@
     "familyNotebook": "Family notebook",
     "list": "List",
     "month": "Month",
+    "nextMonth": "Next month",
     "noUpcomingEvent": "No upcoming event",
     "preparingTheSharedCalendar": "Preparing the shared calendar…",
+    "previousMonth": "Previous month",
     "save": "Save",
     "sharedCalendar": "Shared calendar",
     "theCalendarIsUnavailable": "The calendar is unavailable."

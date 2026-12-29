@@ -1,8 +1,10 @@
 /*
- * The controls every page shares. A page lays them out; it never redraws them.
- * Primary: the one thing to do here. Secondary: everything else. Both keep a 44 px target.
+ * The controls every page shares. A page places them; it never redraws them.
+ * .btn: any action. .btn--primary: the one thing to do here. .btn--danger: what cannot be undone.
+ * .icon-btn: an action shown by its icon alone. .segmented: one choice out of a few, side by side.
+ * Every target is at least 44 px high.
  */
-:is(.alerts-primary, .alerts-outline) {
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16,43 +18,96 @@
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.25;
+  text-decoration: none;
   cursor: pointer;
   transition:
     border-color 140ms ease,
     background 140ms ease;
 }
-:is(.alerts-primary, .alerts-outline) > svg {
+.btn > svg {
   width: 18px;
   height: 18px;
   flex: none;
 }
-:is(.alerts-outline):hover:not(:disabled) {
+.btn:hover:not(:disabled) {
   border-color: var(--ink-4);
   background: var(--fill);
 }
-:is(.alerts-primary) {
+.btn--primary {
   border-color: var(--navy);
   color: #fff;
   background: var(--navy);
 }
-:is(.alerts-primary):hover:not(:disabled) {
+.btn--primary:hover:not(:disabled) {
   border-color: var(--navy-hover);
   background: var(--navy-hover);
 }
-:is(.alerts-primary, .alerts-outline):disabled {
+.btn--danger {
+  border-color: var(--alert-line);
+  color: var(--alert);
+}
+.btn--danger:hover:not(:disabled) {
+  border-color: var(--alert);
+  background: var(--alert-soft);
+}
+.btn--quiet {
+  border-color: transparent;
+  color: var(--blue);
+  background: transparent;
+}
+.btn--quiet:hover:not(:disabled) {
+  border-color: transparent;
+}
+.btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-/* One choice out of a few, side by side */
-:is(.alerts-tabs) {
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink-2);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background 140ms ease;
+}
+.icon-btn > svg {
+  width: 20px;
+  height: 20px;
+}
+.icon-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--fill-2);
+}
+.icon-btn--danger:hover:not(:disabled) {
+  color: var(--alert);
+  background: var(--alert-soft);
+}
+.icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.segmented {
   display: inline-flex;
   padding: 4px;
   gap: 2px;
   border-radius: 13px;
   background: var(--fill-2);
 }
-:is(.alerts-tabs) > button {
+.segmented > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 38px;
   padding: 0 12px;
   border: 0;
@@ -64,12 +119,48 @@
   white-space: nowrap;
   cursor: pointer;
 }
-:is(.alerts-tabs) > button:hover {
+.segmented > button:hover {
   color: var(--ink);
 }
-:is(.alerts-tabs) > button:is([aria-pressed='true'], [aria-selected='true'], .is-active) {
+.segmented > button:is([aria-pressed='true'], [aria-selected='true'], .is-active) {
   color: var(--ink);
   background: var(--surface);
   box-shadow: var(--shadow-1);
   font-weight: 600;
+}
+.segmented > button > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* What you type in or choose from */
+.field-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+textarea.field-input {
+  resize: vertical;
+}
+.field-input::placeholder {
+  color: var(--ink-3);
+}
+.field-input:hover:not(:disabled) {
+  border-color: var(--ink-4);
+}
+.field-input:disabled {
+  color: var(--ink-3);
+  background: var(--fill);
+}
+.field-input[aria-invalid='true'] {
+  border-color: var(--alert);
 }

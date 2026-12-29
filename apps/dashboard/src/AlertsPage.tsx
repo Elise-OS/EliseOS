@@ -554,7 +554,7 @@ export function AlertsPage({
           <p className="page-hero__text">{t('alertsPage.forEachSituationWhatWas')}</p>
         </div>
         <div className="page-hero__actions">
-          <button className="alerts-outline alerts-settings" type="button" onClick={onSettings}>
+          <button className="btn alerts-outline alerts-settings" type="button" onClick={onSettings}>
             <Settings /> {t('alertsPage.alertRules')}
           </button>
         </div>
@@ -665,7 +665,7 @@ export function AlertsPage({
             </div>
             <div className="alerts-list-controls">
               <div
-                className="alerts-tabs"
+                className="segmented alerts-tabs"
                 role="group"
                 aria-label={t('alertsPage.filterSituations')}
               >
@@ -689,7 +689,7 @@ export function AlertsPage({
                 ))}
               </div>
               <button
-                className="alerts-outline alerts-filter-button"
+                className="btn alerts-outline alerts-filter-button"
                 type="button"
                 aria-expanded={filtersOpen}
                 onClick={() => setFiltersOpen(!filtersOpen)}
@@ -977,7 +977,7 @@ export function AlertsPage({
                 <div className="alerts-guidance-actions">
                   {canManage && selected.status === 'OPEN' && (
                     <button
-                      className="alerts-primary"
+                      className="btn btn--primary alerts-primary"
                       type="button"
                       disabled={busy}
                       onClick={() => void transition('ACKNOWLEDGED')}
@@ -987,7 +987,7 @@ export function AlertsPage({
                     </button>
                   )}
                   <button
-                    className="alerts-outline"
+                    className="btn alerts-outline"
                     type="button"
                     disabled={busy}
                     onClick={() => callConfirmationRef.current?.showModal()}
@@ -1029,7 +1029,7 @@ export function AlertsPage({
               {canManage && ['OPEN', 'ACKNOWLEDGED'].includes(selected.status) && (
                 <div className="alerts-detail-footer">
                   <button
-                    className="alerts-outline"
+                    className="btn alerts-outline"
                     type="button"
                     disabled={busy}
                     onClick={() => void transition('RESOLVED')}
@@ -1039,7 +1039,7 @@ export function AlertsPage({
                   </button>
                   <div className="alerts-menu-wrap">
                     <button
-                      className="alerts-outline alerts-menu-trigger"
+                      className="btn alerts-outline alerts-menu-trigger"
                       type="button"
                       aria-label={t('alertsPage.moreActions')}
                       aria-expanded={menuOpen}
@@ -1083,14 +1083,14 @@ export function AlertsPage({
                   <div>
                     <button
                       type="button"
-                      className="alerts-outline"
+                      className="btn alerts-outline"
                       onClick={() => setDismissOpen(false)}
                     >
                       {t('alertsPage.cancel')}
                     </button>
                     <button
                       type="submit"
-                      className="alerts-primary"
+                      className="btn btn--primary alerts-primary"
                       disabled={busy || !dismissReason.trim()}
                     >
                       <Check />
@@ -1114,14 +1114,14 @@ export function AlertsPage({
           <p id="alerts-call-dialog-description">{t('alertsPage.aCallRequestWillBe')}</p>
           <div className="alerts-call-dialog-actions">
             <button
-              className="alerts-outline"
+              className="btn alerts-outline"
               type="button"
               onClick={() => callConfirmationRef.current?.close()}
             >
               {t('alertsPage.cancel')}
             </button>
             <button
-              className="alerts-primary"
+              className="btn btn--primary alerts-primary"
               type="button"
               disabled={busy}
               onClick={() => {

@@ -163,7 +163,7 @@ export function JournalPage({
         </div>
         <div className="page-hero__actions house-journal-hero-actions">
           {onBack ? (
-            <button className="house-journal-back" type="button" onClick={onBack}>
+            <button className="btn house-journal-back" type="button" onClick={onBack}>
               <ChevronLeft size={20} aria-hidden="true" />
               {t('journalPage.backToNotebook')}
             </button>
@@ -247,7 +247,7 @@ export function JournalPage({
               <h3>{t('journalPage.theJournalStartsHere')}</h3>
               <p>{t('journalPage.dailySummariesAndNotesShared')}</p>
               {onBack ? (
-                <button className="house-journal-empty-action" type="button" onClick={onBack}>
+                <button className="btn house-journal-empty-action" type="button" onClick={onBack}>
                   <PenLine size={18} aria-hidden="true" />
                   {t('journalPage.writeTheFirstNote')}
                 </button>

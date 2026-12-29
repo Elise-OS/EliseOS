@@ -389,7 +389,7 @@ export function WeeklyDigestDialog({
           </nav>
           <button
             type="button"
-            className="wd-export"
+            className="btn btn--primary wd-export"
             disabled={exporting}
             onClick={() => void exportPdf()}
           >
@@ -399,7 +399,7 @@ export function WeeklyDigestDialog({
           <button
             ref={closeRef}
             type="button"
-            className="wd-close"
+            className="icon-btn wd-close"
             aria-label={t('weeklyDigest.close')}
             onClick={onClose}
           >

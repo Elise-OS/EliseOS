@@ -1065,8 +1065,10 @@
     "familyNotebook": "Quaderno di collegamento",
     "list": "Elenco",
     "month": "Mese",
+    "nextMonth": "Mese successivo",
     "noUpcomingEvent": "Nessun appuntamento in programma",
     "preparingTheSharedCalendar": "Preparazione del calendario condiviso…",
+    "previousMonth": "Mese precedente",
     "save": "Salva",
     "sharedCalendar": "Calendario condiviso",
     "theCalendarIsUnavailable": "Il calendario non è raggiungibile."

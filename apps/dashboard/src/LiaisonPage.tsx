@@ -431,14 +431,14 @@ export function LiaisonPage({
         </time>
         <div className="page-hero__actions liaison-hero-actions">
           {onCalendar && (
-            <button className="liaison-calendar-button" type="button" onClick={onCalendar}>
+            <button className="btn liaison-calendar-button" type="button" onClick={onCalendar}>
               <CalendarDays aria-hidden="true" />
               {t('liaisonPage.calendar')}
             </button>
           )}
           {data?.canWrite && (
             <button
-              className="liaison-add-note"
+              className="btn btn--primary liaison-add-note"
               type="button"
               onClick={() => composerRef.current?.focus()}
             >
@@ -537,7 +537,7 @@ export function LiaisonPage({
               )}
               {data.nextCursor && (
                 <button
-                  className="liaison-load-more"
+                  className="btn liaison-load-more"
                   disabled={loading}
                   onClick={() => void load(data.nextCursor!)}
                 >
@@ -581,7 +581,7 @@ export function LiaisonPage({
                     </div>
                     {data.canWrite && (visit.completedAt || new Date(visit.startsAt) <= now) && (
                       <button
-                        className="liaison-entry-action"
+                        className="btn liaison-entry-action"
                         disabled={busy}
                         onClick={() =>
                           void mutate(
@@ -620,6 +620,7 @@ export function LiaisonPage({
                   {t('liaisonPage.writeANote')}
                 </label>
                 <textarea
+                  className="field-input"
                   id="liaison-note-body"
                   ref={composerRef}
                   required
@@ -634,7 +635,7 @@ export function LiaisonPage({
                   <button
                     ref={moodTriggerRef}
                     type="button"
-                    className="liaison-mood-trigger"
+                    className="btn liaison-mood-trigger"
                     disabled={busy}
                     onClick={() => setMoodOpen(true)}
                   >
@@ -642,7 +643,11 @@ export function LiaisonPage({
                     {t('liaisonPage.addAMood')}
                   </button>
                   <div className="liaison-compose-actions">
-                    <button className="liaison-send" type="submit" disabled={busy || !body.trim()}>
+                    <button
+                      className="btn btn--primary liaison-send"
+                      type="submit"
+                      disabled={busy || !body.trim()}
+                    >
                       <Send aria-hidden="true" />
                       {busy ? t('liaisonPage.sending') : t('liaisonPage.send')}
                     </button>
@@ -674,7 +679,7 @@ export function LiaisonPage({
                   </div>
                   <button
                     type="button"
-                    className="liaison-mood-close"
+                    className="icon-btn liaison-mood-close"
                     aria-label={t('liaisonPage.close')}
                     onClick={() => {
                       setMoodOpen(false);
@@ -739,7 +744,7 @@ export function LiaisonPage({
                   </div>
                   <button
                     type="button"
-                    className="liaison-mood-close"
+                    className="icon-btn liaison-mood-close"
                     aria-label={t('liaisonPage.close')}
                     disabled={busy}
                     onClick={() => setEditingEntry(null)}
@@ -780,6 +785,7 @@ export function LiaisonPage({
                   <form onSubmit={(event) => void saveEntry(event)}>
                     <label htmlFor="liaison-edit-body">{t('liaisonPage.message')}</label>
                     <textarea
+                      className="field-input"
                       id="liaison-edit-body"
                       autoFocus
                       maxLength={3000}
@@ -790,14 +796,14 @@ export function LiaisonPage({
                     <div className="liaison-entry-dialog__actions">
                       <button
                         type="button"
-                        className="liaison-entry-dialog__cancel"
+                        className="btn liaison-entry-dialog__cancel"
                         disabled={busy}
                         onClick={() => setEditingEntry(null)}
                       >
                         {t('liaisonPage.cancel')}
                       </button>
                       <button
-                        className="liaison-send"
+                        className="btn btn--primary liaison-send"
                         type="submit"
                         disabled={busy || !entryDraft.trim()}
                       >
@@ -832,7 +838,7 @@ export function LiaisonPage({
                   </div>
                   <button
                     type="button"
-                    className="liaison-mood-close"
+                    className="icon-btn liaison-mood-close"
                     aria-label={t('liaisonPage.close')}
                     disabled={busy}
                     onClick={() => setDeletingEntry(null)}
@@ -844,7 +850,7 @@ export function LiaisonPage({
                 <div className="liaison-entry-dialog__actions">
                   <button
                     type="button"
-                    className="liaison-entry-dialog__cancel"
+                    className="btn liaison-entry-dialog__cancel"
                     disabled={busy}
                     onClick={() => setDeletingEntry(null)}
                   >
@@ -852,7 +858,7 @@ export function LiaisonPage({
                   </button>
                   <button
                     type="button"
-                    className="liaison-entry-dialog__delete"
+                    className="btn btn--danger liaison-entry-dialog__delete"
                     disabled={busy}
                     onClick={() => void confirmDelete()}
                   >

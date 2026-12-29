@@ -17,18 +17,12 @@ import {
 } from '@elise/contracts';
 import { dateLocale, type Locale, t } from './i18n';
 import { DataLoadingScreen } from './DataLoadingScreen';
+import { fromHomeClock, toHomeClock } from './home-time';
 import './calendar-page.css';
 import { subscribeRealtime } from './realtime';
 
-const isoLocal = (value: Date) => {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}`;
-};
-const formDate = (value: string) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : isoLocal(date);
-};
-const dayKey = (value: Date) => `${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`;
+const dayKey = (value: Date) =>
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
 
 // Monday first, three letters: « Lun », « Mon »… in the current language.
 function weekdayShortNames() {
@@ -82,11 +76,13 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
     void load();
     return subscribeRealtime(() => void load());
   }, [load]);
-  const events = data?.items ?? [];
-  const monthEvents = events.filter((event) => {
-    const date = new Date(event.startsAt);
-    return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
-  });
+  const timeZone = data?.timezone;
+  // Days and hours are those of the home, not of the phone or computer showing the page.
+  const homeDay = (value: Date | string) => toHomeClock(value, timeZone).slice(0, 10);
+  const today = homeDay(new Date());
+  const monthEvents = (data?.items ?? []).filter((event) =>
+    homeDay(event.startsAt).startsWith(dayKey(month).slice(0, 7)),
+  );
   const days = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
     const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -98,12 +94,11 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
     );
   }, [month]);
   const reset = (selectedDay?: Date) => {
-    const startsAt = selectedDay
-      ? new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate(), 9, 0)
-      : new Date(Date.now() + 3600000);
     setForm({
       title: '',
-      startsAt: isoLocal(startsAt),
+      startsAt: selectedDay
+        ? `${dayKey(selectedDay)}T09:00`
+        : toHomeClock(new Date(Date.now() + 3600000), timeZone),
       location: '',
       notes: '',
     });
@@ -114,7 +109,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
     setEditing(event);
     setForm({
       title: event.title,
-      startsAt: formDate(event.startsAt),
+      startsAt: toHomeClock(event.startsAt, timeZone),
       location: event.detail ?? '',
       notes: event.notes ?? '',
     });
@@ -125,7 +120,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
     if (busy || !data?.canWrite) return;
     setBusy(true);
     setError('');
-    const startsAt = new Date(form.startsAt);
+    const startsAt = fromHomeClock(form.startsAt, timeZone);
     if (Number.isNaN(startsAt.getTime())) {
       setError(t('calendarPage.enterValidEventDates'));
       setBusy(false);
@@ -193,7 +188,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
     new Date(value).toLocaleString(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: data?.timezone,
+      timeZone,
     });
 
   if (loading && !data)
@@ -214,11 +209,11 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
           <p className="page-hero__text">{t('calendarPage.appointmentsForTheHomeAll')}</p>
         </div>
         <div className="page-hero__actions calendar-hero-actions">
-          <button className="calendar-back" onClick={onBack}>
+          <button className="btn calendar-back" onClick={onBack}>
             <ChevronLeft /> {t('calendarPage.backToNotebook')}
           </button>
           {data?.canWrite && (
-            <button className="calendar-primary" onClick={() => reset()}>
+            <button className="btn btn--primary calendar-primary" onClick={() => reset()}>
               <Plus /> {t('calendarPage.addEvent')}
             </button>
           )}
@@ -235,18 +230,26 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
         </p>
       )}
       <section className="calendar-toolbar">
-        <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+        <button
+          className="icon-btn"
+          aria-label={t('calendarPage.previousMonth')}
+          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+        >
           <ChevronLeft />
         </button>
         <h2>{month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</h2>
-        <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+        <button
+          className="icon-btn"
+          aria-label={t('calendarPage.nextMonth')}
+          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+        >
           <ChevronRight />
         </button>
-        <div className="calendar-view-switch">
-          <button className={view === 'month' ? 'active' : ''} onClick={() => setView('month')}>
+        <div className="segmented calendar-view-switch">
+          <button className={view === 'month' ? 'is-active' : ''} onClick={() => setView('month')}>
             {t('calendarPage.month')}
           </button>
-          <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>
+          <button className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')}>
             {t('calendarPage.list')}
           </button>
         </div>
@@ -261,15 +264,11 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
           <div className="calendar-grid">
             {days.map((day, index) => (
               <div
-                className={`calendar-day ${day && dayKey(day) === dayKey(new Date()) ? 'today' : ''} ${day && data?.canWrite ? 'is-clickable' : ''}`}
+                className={`calendar-day ${day && dayKey(day) === today ? 'today' : ''} ${day && data?.canWrite ? 'is-clickable' : ''}`}
                 key={day ? day.toISOString() : `blank-${index}`}
                 role={day && data?.canWrite ? 'button' : undefined}
                 tabIndex={day && data?.canWrite ? 0 : undefined}
-                data-calendar-day={
-                  day
-                    ? `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
-                    : undefined
-                }
+                data-calendar-day={day ? dayKey(day) : undefined}
                 aria-label={
                   day && data?.canWrite
                     ? t('calendarPage.addAnAppointmentOn', {
@@ -293,7 +292,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
                   <>
                     <strong>{day.getDate()}</strong>
                     {monthEvents
-                      .filter((event) => dayKey(new Date(event.startsAt)) === dayKey(day))
+                      .filter((event) => homeDay(event.startsAt) === dayKey(day))
                       .map((event) => (
                         <button
                           key={event.id}
@@ -307,6 +306,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
                             {new Date(event.startsAt).toLocaleTimeString(locale, {
                               hour: '2-digit',
                               minute: '2-digit',
+                              timeZone,
                             })}
                           </span>{' '}
                           {event.title}
@@ -340,10 +340,15 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
                 </div>
                 {data?.canWrite && (
                   <div className="calendar-list-actions">
-                    <button onClick={() => edit(event)} aria-label={t('calendarPage.edit')}>
+                    <button
+                      className="icon-btn"
+                      onClick={() => edit(event)}
+                      aria-label={t('calendarPage.edit')}
+                    >
                       <Pencil />
                     </button>
                     <button
+                      className="icon-btn icon-btn--danger"
                       onClick={() => void remove(event)}
                       aria-label={t('calendarPage.delete')}
                     >
@@ -369,13 +374,19 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
               <h2>
                 {editing ? t('calendarPage.editAppointment') : t('calendarPage.addAnAppointment')}
               </h2>
-              <button type="button" onClick={() => setOpen(false)}>
+              <button
+                type="button"
+                className="icon-btn calendar-close"
+                aria-label={t('calendarPage.cancel')}
+                onClick={() => setOpen(false)}
+              >
                 <X />
               </button>
             </header>
             <label>
               {t('calendarPage.appointment')}
               <input
+                className="field-input"
                 required
                 value={form.title}
                 onChange={(event) => setForm({ ...form, title: event.target.value })}
@@ -384,6 +395,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
             <label>
               {t('calendarPage.dateAndTime')}
               <input
+                className="field-input"
                 required
                 type="datetime-local"
                 value={form.startsAt}
@@ -394,17 +406,17 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
               {editing && (
                 <button
                   type="button"
-                  className="calendar-delete"
+                  className="btn btn--danger calendar-delete"
                   disabled={busy}
                   onClick={() => void remove(editing)}
                 >
                   <Trash2 /> {t('calendarPage.delete')}
                 </button>
               )}
-              <button type="button" className="calendar-cancel" onClick={() => setOpen(false)}>
+              <button type="button" className="btn calendar-cancel" onClick={() => setOpen(false)}>
                 {t('calendarPage.cancel')}
               </button>
-              <button className="calendar-primary" disabled={busy} type="submit">
+              <button className="btn btn--primary calendar-primary" disabled={busy} type="submit">
                 {busy ? '…' : t('calendarPage.save')}
               </button>
             </footer>
