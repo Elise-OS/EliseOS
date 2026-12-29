@@ -201,10 +201,16 @@ async function captureLanding(language) {
   await selectNavigation(page, 0);
   await assertFictionalDemo(page, `landing ${language}/accueil`);
   await webpPair(page, path.join(outputDir, 'accueil'), () => mainClip(910));
-  await page.addStyleTag({ content: '.welcome-sensors { padding: 34px 40px !important; }' });
-  await webpPair(page, path.join(outputDir, 'reperes'), () =>
-    page.locator('.welcome-sensors').screenshot({ type: 'png', animations: 'disabled' }),
+  // This block is small on screen and shown large on the site: it needs twice the pixels.
+  const markers = await newPage(language, { width: 1720, height: 1000 }, 4);
+  await settle(markers.page);
+  await markers.page.addStyleTag({
+    content: '.welcome-sensors { padding: 34px 40px !important; }',
+  });
+  await webpPair(markers.page, path.join(outputDir, 'reperes'), () =>
+    markers.page.locator('.welcome-sensors').screenshot({ type: 'png', animations: 'disabled' }),
   );
+  await markers.context.close();
 
   await selectNavigation(page, 3);
   await assertFictionalDemo(page, `landing ${language}/logement-config`);
