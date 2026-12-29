@@ -3,32 +3,23 @@
    Readable from the sofa (3 m), never alarming: no red, no blinking, gentle motion only. */
 .tv-heatwave-banner {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
-  gap: clamp(16px, 1.5vw, 30px);
-  padding: clamp(12px, 1.1vw, 22px) clamp(18px, 2vw, 40px) clamp(12px, 1.1vw, 22px)
-    clamp(12px, 1.1vw, 22px);
-  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
-  border-radius: clamp(20px, 1.8vw, 34px);
-  background: var(--warn-soft);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
-  color: var(--warn);
-  animation: tv-heatwave-in 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  flex-shrink: 0;
+  gap: clamp(18px, 1.6vw, 34px);
+  padding: clamp(14px, 1.2vw, 26px) clamp(24px, 2.7vw, 56px);
+  border-radius: var(--tv-radius);
+  color: var(--ink);
+  background: #f6d9ae;
+  animation: tv-heatwave-in 800ms var(--ease) both;
 }
 .tv-heatwave-banner__icon {
   display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: clamp(56px, 4.6vw, 92px);
-  height: clamp(56px, 4.6vw, 92px);
-  border-radius: 50%;
-  background: var(--warn-soft);
-  box-shadow: 0 0 0 clamp(5px, 0.5vw, 10px) color-mix(in srgb, var(--warn-line) 35%, transparent);
-  color: var(--warn);
+  flex: none;
 }
 .tv-heatwave-banner__icon svg {
-  width: 58%;
-  height: 58%;
+  width: clamp(48px, 4vw, 78px);
+  height: clamp(48px, 4vw, 78px);
+  stroke-width: 1.6;
 }
 .tv-heatwave-banner__copy {
   display: grid;
@@ -36,17 +27,16 @@
   min-width: 0;
 }
 .tv-heatwave-banner p {
+  color: inherit;
   margin: 0;
-  color: var(--warn);
-  font-size: clamp(26px, 2.15vw, 42px);
+  font-size: clamp(28px, 2.25vw, 44px);
   font-weight: 600;
   line-height: 1.15;
 }
 .tv-heatwave-banner small {
-  color: var(--warn);
-  font-size: clamp(20px, 1.5vw, 30px);
-  font-weight: 500;
-  line-height: 1.25;
+  font-size: clamp(21px, 1.55vw, 31px);
+  font-weight: 400;
+  line-height: 1.3;
 }
 @keyframes tv-heatwave-in {
   from {
@@ -57,22 +47,22 @@
 
 .tv-hydration {
   position: fixed;
-  left: 50%;
-  top: 50%;
   z-index: 40;
+  top: 50%;
+  left: 50%;
   display: grid;
   justify-items: center;
-  gap: clamp(8px, 0.8vw, 16px);
-  width: min(900px, 88vw);
-  padding: clamp(30px, 3vw, 58px) clamp(28px, 3vw, 64px) clamp(26px, 2.6vw, 50px);
-  border: 1px solid color-mix(in srgb, var(--navy) 16%, transparent);
-  border-radius: clamp(28px, 2.6vw, 48px);
-  background: var(--surface);
-  box-shadow: none;
+  gap: clamp(10px, 0.9vw, 18px);
+  width: min(960px, 88vw);
+  padding: clamp(32px, 3vw, 60px) clamp(28px, 3vw, 64px);
+  border-radius: clamp(28px, 2.4vw, 46px);
   color: var(--ink);
+  background: var(--surface);
+  /* The rest of the screen steps back while the message is there. */
+  box-shadow: 0 0 0 100vmax rgb(7 24 43 / 62%);
   text-align: center;
   transform: translate(-50%, -50%);
-  animation: tv-hydration-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: tv-hydration-in 700ms var(--ease) both;
   /* A message only: it never takes the focus nor catches a click or a key. */
   pointer-events: none;
 }
@@ -99,10 +89,10 @@
   stroke-width: 5;
 }
 .tv-hydration__ring-track {
-  stroke: var(--on-dark-soft);
+  stroke: var(--line);
 }
 .tv-hydration__ring-time {
-  stroke: var(--ink-3);
+  stroke: var(--blue);
   stroke-linecap: round;
   animation-name: tv-hydration-time;
   animation-timing-function: linear;
@@ -111,7 +101,6 @@
 .tv-hydration__glass {
   width: 58%;
   height: 58%;
-  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--blue) 18%, transparent));
 }
 .tv-hydration__water {
   animation: tv-hydration-wave 4s ease-in-out infinite alternate;
@@ -119,27 +108,29 @@
 .tv-hydration__eyebrow {
   margin: 0;
   color: var(--ink-2);
-  font-size: clamp(20px, 1.5vw, 30px);
-  font-weight: 600;
+  font-size: clamp(21px, 1.6vw, 32px);
+  font-weight: 500;
 }
 .tv-hydration h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(40px, 3.4vw, 68px);
+  font-size: clamp(44px, 3.7vw, 74px);
   font-weight: 600;
-  line-height: 1.1;
-  color: var(--ink);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 .tv-hydration__text {
   margin: 0;
   color: var(--ink-2);
-  font-size: clamp(24px, 1.8vw, 36px);
-  line-height: 1.3;
+  font-size: clamp(25px, 1.85vw, 37px);
+  line-height: 1.35;
+  text-wrap: balance;
 }
 .tv-hydration__fades {
-  margin: clamp(4px, 0.5vw, 10px) 0 0;
-  color: var(--ink-2);
-  font-size: clamp(18px, 1.25vw, 24px);
+  margin: clamp(6px, 0.6vw, 12px) 0 0;
+  color: var(--ink-3);
+  font-size: clamp(19px, 1.3vw, 25px);
 }
 
 @keyframes tv-hydration-in {

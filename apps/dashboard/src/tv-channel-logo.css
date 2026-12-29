@@ -8,7 +8,7 @@ span.tv-channel-logo {
   box-sizing: border-box;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #e1e9ed;
+  border: 1px solid var(--line);
   background: #fff;
 }
 

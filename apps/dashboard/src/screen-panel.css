@@ -119,7 +119,7 @@
 /* The television itself: a dark strip, on the light page */
 .screen-live-status {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
   margin-top: 32px;
   border-radius: 18px;
   color: #fff;
@@ -250,8 +250,11 @@
   overflow: hidden;
 }
 .screen-playback-now__copy small {
+  overflow: hidden;
   color: var(--on-dark-soft);
   font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .screen-playback-now__copy strong {
   overflow: hidden;
@@ -307,7 +310,7 @@
 .screen-playback-now__volume input {
   --range-track: rgb(255 255 255 / 22%);
   --range-fill: #fff;
-  width: 124px;
+  width: 100px;
 }
 .screen-playback-now__volume output {
   min-width: 44px;

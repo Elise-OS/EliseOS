@@ -89,10 +89,6 @@ function GlassIllustration() {
   return (
     <svg className="tv-hydration__glass" viewBox="0 0 120 140" aria-hidden="true">
       <defs>
-        <linearGradient id="tv-hydration-water" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#9fd0e6" />
-          <stop offset="1" stopColor="#5aa3c4" />
-        </linearGradient>
         <clipPath id="tv-hydration-inside">
           <path d="M26 22h68l-8 100a8 8 0 0 1-8 7H42a8 8 0 0 1-8-7z" />
         </clipPath>
@@ -101,7 +97,7 @@ function GlassIllustration() {
         <path
           className="tv-hydration__water"
           d="M0 62c14-7 26-7 40 0s26 7 40 0 26-7 40 0v80H0z"
-          fill="url(#tv-hydration-water)"
+          fill="#8cc4e8"
         />
         <circle cx="52" cy="96" r="4" fill="#fff" opacity="0.55" />
         <circle cx="68" cy="108" r="3" fill="#fff" opacity="0.45" />
@@ -110,11 +106,10 @@ function GlassIllustration() {
       <path
         d="M26 22h68l-8 100a8 8 0 0 1-8 7H42a8 8 0 0 1-8-7z"
         fill="none"
-        stroke="#376884"
+        stroke="#1e6199"
         strokeWidth="5"
         strokeLinejoin="round"
       />
-      <path d="M38 34l4 74" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
     </svg>
   );
 }

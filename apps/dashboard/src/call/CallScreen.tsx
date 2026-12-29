@@ -138,7 +138,6 @@ function Veil({
   const busy = phase === 'loading' || phase === 'connecting' || phase === 'waiting';
   return (
     <div className={`call-veil call-veil--${phase}`} role="status" aria-live="polite">
-      <div className="call-veil__glow" aria-hidden="true" />
       <div className="call-veil__content">
         {phase === 'reconnecting' || phase === 'failed' ? (
           <span className="call-veil__icon" aria-hidden="true">

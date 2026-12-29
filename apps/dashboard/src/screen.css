@@ -1,134 +1,182 @@
+/*
+ * The television of the person who lives here: read from the sofa, three metres away, and never
+ * touched. Large type, plain surfaces, the photo as the centre of attention.
+ */
 .resident-display button,
 .resident-pair button {
   font: inherit;
 }
-@keyframes screen-radio-wave {
-  from {
-    height: 25%;
-  }
-  to {
-    height: 100%;
-  }
-}
 .resident-pair {
-  min-height: 100vh;
   display: grid;
   place-content: center;
-  text-align: center;
-  background: var(--fill);
-  color: var(--ink);
+  gap: 16px;
+  min-height: 100vh;
   padding: 12vh 10vw;
-  font-size: clamp(24px, 2.2vw, 42px);
+  color: var(--ink);
+  background: var(--ground);
+  font-size: clamp(24px, 2vw, 40px);
+  line-height: 1.4;
+  text-align: center;
+}
+.resident-pair h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 4.4vw, 88px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.resident-pair p {
+  margin: 0;
+  color: var(--ink-2);
 }
 .resident-display {
-  /* Override the family dashboard's global main width limit on the TV. */
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  height: 100vh;
-  height: 100dvh;
+  /* The width limit of the family dashboard does not apply to the TV. */
+  --tv-gap: clamp(9px, 0.85vw, 18px);
+  --tv-radius: clamp(20px, 1.7vw, 34px);
   display: flex;
   flex-direction: column;
-  gap: clamp(9px, 0.8vw, 16px);
-  padding: clamp(10px, 1vw, 20px);
+  gap: var(--tv-gap);
   box-sizing: border-box;
-  background: var(--fill);
-  color: var(--ink);
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: clamp(10px, 1.05vw, 22px);
   overflow: hidden;
+  color: var(--ink);
+  background: var(--ground);
   font-size: clamp(18px, 1.45vw, 30px);
 }
+.resident-sleep {
+  padding: 0;
+  background: #000;
+}
+
+/* A word from the family */
 .tv-family-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: clamp(10px, 1vw, 20px);
+  box-sizing: border-box;
   height: clamp(200px, 25vh, 320px);
   min-height: clamp(200px, 25vh, 320px);
   max-height: 32vh;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: clamp(10px, 1vw, 18px);
-  padding: 20px clamp(20px, 2.2vw, 42px);
-  border: 1px solid color-mix(in srgb, var(--navy) 13%, transparent);
-  border-radius: clamp(22px, 2vw, 34px);
-  background: var(--fill);
-  box-shadow: none;
-  color: var(--ink);
-  flex-shrink: 0;
+  padding: 20px clamp(24px, 2.7vw, 56px);
+  border-radius: var(--tv-radius);
+  color: #fff;
+  background: var(--navy);
 }
 .tv-family-message p {
   width: 100%;
+  min-height: 0;
+  max-height: none;
   margin: 0;
+  overflow: visible;
+  color: inherit;
+  font-family: var(--font-display);
   font-size: clamp(28px, 2.4vw, 46px);
   font-weight: 600;
-  line-height: 1.12;
+  letter-spacing: -0.012em;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
   text-align: left;
   text-wrap: pretty;
   white-space: pre-wrap;
-  min-height: 0;
-  max-height: none;
+}
+.tv-family-message-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+  color: var(--on-dark-soft);
+  font-size: clamp(19px, 1.35vw, 28px);
+}
+.tv-family-message-meta span {
+  min-width: 0;
   overflow-wrap: anywhere;
-  overflow: visible;
 }
-.tv-family-message span {
-  color: var(--ink-2);
-  font-size: clamp(18px, 1.25vw, 25px);
-  white-space: nowrap;
+.tv-family-message-meta small {
+  flex: none;
+  margin-left: auto;
+  font-size: clamp(16px, 1.05vw, 22px);
 }
+
 .resident-program {
   flex: 1;
-  min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(9px, 0.8vw, 16px);
+  gap: var(--tv-gap);
+  min-height: 0;
 }
 .resident-program.has-radio {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
+
+/* The time, the weather and the day: one white sheet, three parts */
 .tv-information-grid {
   display: grid;
   grid-template-columns: 1.05fr 1fr 1.15fr;
-  gap: clamp(9px, 0.8vw, 16px);
   min-height: 0;
+  border-radius: var(--tv-radius);
+  background: var(--surface);
 }
 .tv-card {
-  min-height: clamp(96px, 11.5vh, 126px);
+  position: relative;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 12%, transparent);
-  border-radius: clamp(22px, 1.8vw, 32px);
-  background: var(--surface);
-  box-shadow: none;
+  min-height: clamp(110px, 12.5vh, 140px);
+}
+.tv-card + .tv-card::before {
+  position: absolute;
+  top: 17%;
+  bottom: 17%;
+  left: 0;
+  width: 1px;
+  background: var(--line-strong);
+  content: '';
 }
 .tv-clock {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 22px 12px;
+  padding: clamp(12px, 1vw, 20px) 22px clamp(14px, 1.2vw, 24px);
 }
 .tv-clock strong {
-  font-size: clamp(52px, 5vw, 92px);
+  font-family: var(--font-display);
+  font-size: clamp(60px, 6vw, 116px);
   font-weight: 600;
-  line-height: 0.92;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 .tv-clock span {
-  margin-top: 7px;
-  font-size: clamp(19px, 1.35vw, 27px);
-  font-weight: 600;
-  text-transform: capitalize;
+  margin-top: 4px;
+  font-size: clamp(21px, 1.5vw, 30px);
+  font-weight: 500;
   text-align: center;
+}
+.tv-clock span::first-letter {
+  text-transform: uppercase;
 }
 .tv-weather {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 2.5vw, 48px);
+  gap: clamp(18px, 1.9vw, 38px);
   padding: 12px 26px;
-  background: var(--surface);
 }
 .tv-weather > svg {
-  width: clamp(48px, 4.4vw, 78px);
-  height: clamp(48px, 4.4vw, 78px);
+  flex: none;
+  width: clamp(54px, 4.9vw, 94px);
+  height: clamp(54px, 4.9vw, 94px);
   color: var(--amber);
+  stroke-width: 1.6;
 }
 .tv-weather-current,
 .tv-weather-range {
@@ -139,44 +187,51 @@
 .tv-weather-current b,
 .tv-weather-range span {
   color: var(--ink-2);
-  font-size: clamp(18px, 1.3vw, 26px);
+  font-size: clamp(19px, 1.35vw, 27px);
+  line-height: 1.3;
 }
 .tv-weather-current b {
   color: var(--ink);
   font-weight: 600;
 }
 .tv-weather-current strong {
-  font-size: clamp(45px, 4vw, 72px);
-  line-height: 1;
+  margin-bottom: 4px;
+  font-family: var(--font-display);
+  font-size: clamp(46px, 4.1vw, 78px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 .tv-weather--empty .tv-weather-current strong {
   font-size: clamp(28px, 2.2vw, 42px);
+  letter-spacing: -0.01em;
 }
 .tv-weather-range {
-  gap: 8px;
-  padding-left: clamp(18px, 2vw, 34px);
-  border-left: 1px solid color-mix(in srgb, var(--navy) 26%, transparent);
+  gap: 6px;
   white-space: nowrap;
 }
 .tv-agenda {
-  padding: clamp(14px, 1.3vw, 24px);
-  background: color-mix(in srgb, var(--fill) 90%, transparent);
+  padding: clamp(16px, 1.45vw, 28px) clamp(20px, 1.9vw, 38px);
 }
 .tv-agenda h2 {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 0 0 8px;
-  font-size: clamp(22px, 1.55vw, 31px);
+  margin: 0 0 clamp(8px, 0.7vw, 14px);
+  color: var(--ink-2);
+  font-size: clamp(20px, 1.35vw, 27px);
+  font-weight: 500;
+  line-height: 1.2;
 }
 .tv-agenda h2 svg {
-  color: var(--ink-3);
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
 }
 .tv-agenda ul {
   display: grid;
-  gap: 6px;
+  gap: clamp(8px, 0.65vw, 13px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -186,13 +241,14 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  font-size: clamp(18px, 1.2vw, 24px);
+  font-size: clamp(20px, 1.4vw, 28px);
   font-weight: 600;
+  line-height: 1.2;
 }
 .tv-agenda li > span {
   display: flex;
-  min-width: 0;
   flex-direction: column;
+  min-width: 0;
 }
 .tv-agenda li strong {
   overflow: hidden;
@@ -203,58 +259,49 @@
 .tv-agenda li small {
   color: var(--ink-2);
   font-size: 0.75em;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-.tv-agenda-empty {
-  margin: 14px 0 0;
-  color: var(--ink-3);
-  font-size: clamp(17px, 1.1vw, 22px);
-  font-weight: 600;
+  font-weight: 400;
 }
 .tv-agenda li svg {
-  width: 1.15em;
-  color: var(--ink);
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--ink-2);
 }
 .tv-agenda time {
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.resident-content {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: clamp(18px, 1.5vw, 28px);
-  background: var(--fill);
-  box-shadow: none;
+.tv-agenda li > .tv-agenda-pictogram {
+  flex: 0 0 auto;
+  font-size: clamp(26px, 2vw, 40px);
+  line-height: 1;
 }
+.tv-agenda-empty {
+  margin: 0;
+  font-size: clamp(20px, 1.4vw, 28px);
+  font-weight: 600;
+}
+
+/* The radio or the podcast that plays */
 .resident-radio-banner {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(12px, 1.1vw, 20px);
-  min-height: clamp(58px, 6.8vh, 76px);
+  gap: clamp(14px, 1.3vw, 26px);
   box-sizing: border-box;
-  padding: 8px clamp(16px, 1.6vw, 30px);
-  border: 1px solid color-mix(in srgb, var(--navy) 16%, transparent);
-  border-radius: clamp(16px, 1.2vw, 22px);
+  min-height: clamp(64px, 7.6vh, 86px);
+  padding: 10px clamp(18px, 1.9vw, 38px) 10px clamp(12px, 0.9vw, 18px);
+  border-radius: var(--tv-radius);
   color: var(--ink);
-  background: var(--fill);
-  box-shadow: none;
+  background: var(--surface);
 }
 .resident-radio-banner__logo {
   position: relative;
   display: grid;
   place-items: center;
+  width: clamp(46px, 3.7vw, 66px);
+  height: clamp(46px, 3.7vw, 66px);
   overflow: hidden;
-  width: clamp(42px, 3.8vw, 60px);
-  height: clamp(42px, 3.8vw, 60px);
-  border-radius: 14px;
-  color: var(--ink-3);
+  border-radius: clamp(12px, 0.9vw, 18px);
+  color: var(--ink-2);
   background: var(--fill-2);
 }
 .resident-radio-banner__logo svg {
@@ -266,14 +313,14 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
   background: var(--surface);
+  object-fit: contain;
 }
 .resident-radio-banner__wave {
   display: flex;
   align-items: center;
-  gap: 3px;
-  height: 28px;
+  gap: 4px;
+  height: 30px;
 }
 .resident-radio-banner__wave i {
   width: 4px;
@@ -303,74 +350,78 @@
 }
 .resident-radio-banner__text {
   display: grid;
-  min-width: 0;
   gap: 1px;
+  min-width: 0;
 }
-.resident-radio-banner__text span {
-  color: var(--ink-3);
-  font-size: clamp(13px, 0.85vw, 17px);
-  font-weight: 600;
+.resident-radio-banner__text span,
+.resident-radio-banner__text small {
+  color: var(--ink-2);
+  font-size: clamp(16px, 1vw, 21px);
+  font-weight: 400;
 }
-.resident-radio-banner__text strong {
+.resident-radio-banner__text strong,
+.resident-radio-banner__text small {
   overflow: hidden;
-  font-size: clamp(20px, 1.45vw, 28px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.resident-radio-banner__text strong {
+  font-size: clamp(22px, 1.6vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+}
 .resident-radio-banner > b {
-  padding: 7px 13px;
-  border-radius: 999px;
   color: var(--ink-2);
-  background: var(--fill-2);
-  font-size: clamp(13px, 0.8vw, 16px);
+  font-size: clamp(17px, 1.1vw, 23px);
+  font-weight: 500;
 }
 .resident-radio-banner > b.is-error {
   color: var(--alert);
-  background: var(--alert-soft);
+}
+
+/* The photo, on a white mat like a framed print */
+.resident-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--tv-radius);
+  background: var(--surface);
 }
 .tv-photo-frame {
   position: relative;
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   width: 100%;
   height: 100%;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
-  background: var(--surface);
+  overflow: hidden;
 }
 .tv-photo-stage {
-  position: relative;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
   min-height: 0;
-  place-items: center;
-  overflow: hidden;
-  background: var(--fill);
+  padding: var(--tv-gap) var(--tv-gap) 0;
 }
-.tv-photo-backdrop {
-  position: absolute;
-  inset: -44px;
-  width: calc(100% + 88px);
-  height: calc(100% + 88px);
-  object-fit: cover;
-  filter: blur(34px) saturate(0.72) brightness(0.82);
-  opacity: 0.82;
-  transform: scale(1.08);
+.tv-photo-stage:last-child {
+  padding-bottom: var(--tv-gap);
 }
 .tv-photo-stage > .tv-photo {
   position: relative;
-  z-index: 1;
   display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
+  width: auto;
   max-width: 100%;
-  max-height: 100%;
-  object-fit: contain !important;
-  object-position: center center;
-  background: transparent;
-  filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--night) 22%, transparent));
+  height: 100%;
+  min-height: 0;
+  border-radius: calc(var(--tv-radius) - var(--tv-gap) + 4px);
+  object-fit: contain;
 }
 .tv-photo {
   animation: tv-photo-reveal 900ms ease both;
@@ -378,45 +429,41 @@
 @keyframes tv-photo-reveal {
   from {
     opacity: 0;
-    transform: scale(1.015);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 .tv-photo-caption {
-  min-height: clamp(56px, 6.2vh, 72px);
+  position: relative;
   box-sizing: border-box;
   margin: 0;
-  padding: clamp(11px, 1.1vh, 17px) clamp(30px, 3vw, 58px);
+  padding: clamp(10px, 1.1vh, 16px) clamp(30px, 3vw, 58px) clamp(14px, 1.5vh, 22px);
   color: var(--ink);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  font-size: clamp(24px, 1.75vw, 34px);
+  font-size: clamp(25px, 1.8vw, 36px);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
+  text-wrap: balance;
 }
 .tv-photo-nav {
   position: absolute;
+  z-index: 2;
   top: 50%;
-  width: clamp(62px, 5vw, 88px);
-  height: clamp(62px, 5vw, 88px);
   display: grid;
   place-items: center;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 50% !important;
-  color: #fff !important;
-  background: rgb(7 24 43 / 52%) !important;
+  width: clamp(62px, 5vw, 88px);
+  height: clamp(62px, 5vw, 88px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--fill-2);
   transform: translateY(-50%);
-  backdrop-filter: blur(8px);
-  z-index: 2;
 }
 .tv-photo-nav svg {
-  width: 60%;
-  height: 60%;
+  width: 56%;
+  height: 56%;
 }
 .tv-photo-nav--previous {
   left: 28px;
@@ -426,166 +473,169 @@
 }
 .tv-photo-pagination {
   position: absolute;
+  z-index: 2;
+  bottom: clamp(76px, 8vh, 98px);
   left: 50%;
-  bottom: clamp(68px, 7vh, 86px);
   display: flex;
   gap: 12px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgb(7 24 43 / 62%);
   transform: translateX(-50%);
-  z-index: 2;
 }
 .tv-photo-pagination i {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 50%);
-  box-shadow: none;
+  background: rgb(255 255 255 / 48%);
 }
 .tv-photo-pagination i.is-current {
-  background: var(--surface);
-  transform: scale(1.18);
+  background: #fff;
 }
 .tv-photo-empty {
   display: grid;
   place-items: center;
   gap: 10px;
   padding: 40px;
-  text-align: center;
   color: var(--ink-2);
+  text-align: center;
 }
 .tv-photo-empty svg {
-  width: clamp(62px, 5vw, 96px);
-  height: clamp(62px, 5vw, 96px);
+  width: clamp(56px, 4.4vw, 84px);
+  height: clamp(56px, 4.4vw, 84px);
   color: var(--ink-4);
+  stroke-width: 1.4;
 }
 .tv-photo-empty h1 {
   margin: 0;
   color: var(--ink);
+  font-family: var(--font-display);
   font-size: clamp(38px, 3.2vw, 64px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .tv-photo-empty p {
   margin: 0;
   font-size: clamp(20px, 1.4vw, 28px);
 }
+
+/* A notice over the whole screen */
 .tv-notification {
   position: fixed;
-  inset: 0;
   z-index: 100;
+  inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 24px;
-  padding: 8vw;
   box-sizing: border-box;
-  text-align: center;
+  padding: 8vw;
   color: #fff;
   background: var(--night);
+  text-align: center;
 }
 .tv-notification--urgent {
   background: var(--alert);
 }
 .tv-notification-icon {
-  width: clamp(100px, 10vw, 180px);
-  height: clamp(100px, 10vw, 180px);
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--ink);
-  background: var(--surface);
+  width: clamp(90px, 8vw, 150px);
+  height: clamp(90px, 8vw, 150px);
 }
 .tv-notification-icon svg {
-  width: 52%;
-  height: 52%;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.5;
 }
 .tv-notification h1 {
   margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
   font-size: clamp(58px, 6vw, 116px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
 }
 .tv-notification p {
   margin: 0;
+  color: inherit;
   font-size: clamp(28px, 2.5vw, 50px);
+  line-height: 1.3;
 }
+
+/* Somebody calls */
 .incoming-call-screen {
   position: fixed;
-  inset: 0;
   z-index: 110;
+  inset: 0;
   display: grid;
   place-items: center;
   box-sizing: border-box;
   min-height: 100vh;
-  overflow: hidden;
   padding: clamp(36px, 6vh, 84px) clamp(42px, 7vw, 130px);
-  color: var(--ink);
+  overflow: hidden;
+  color: #fff;
+  background: var(--night);
   text-align: center;
-  background: var(--fill);
   isolation: isolate;
-}
-.incoming-call-screen__glow {
-  position: absolute;
-  width: min(72vw, 980px);
-  aspect-ratio: 1;
-  border: 2px solid color-mix(in srgb, var(--navy) 12%, transparent);
-  border-radius: 50%;
-  box-shadow: none;
-  animation: incoming-call-breathe 3.6s ease-in-out infinite;
-  z-index: -1;
 }
 .incoming-call-screen__content {
   display: grid;
   justify-items: center;
-  width: min(100%, 1200px);
+  width: min(100%, 1400px);
 }
 .incoming-call-screen__eyebrow {
-  margin: 0 0 clamp(20px, 3vh, 36px);
-  padding: 10px 22px;
-  border: 1px solid color-mix(in srgb, var(--navy) 20%, transparent);
-  border-radius: 999px;
-  color: var(--ink-2);
-  background: var(--surface);
-  font-size: clamp(20px, 1.65vw, 31px);
-  font-weight: 600;
+  margin: 0 0 clamp(24px, 3.6vh, 44px);
+  color: var(--on-dark-soft);
+  font-size: clamp(24px, 1.9vw, 38px);
+  font-weight: 500;
 }
 .incoming-call-screen__identity {
+  position: relative;
   display: grid;
   place-items: center;
-  width: clamp(145px, 14vw, 245px);
-  height: clamp(145px, 14vw, 245px);
-  border: clamp(7px, 0.65vw, 12px) solid rgb(255 255 255 / 86%);
+  width: clamp(140px, 13vw, 240px);
+  height: clamp(140px, 13vw, 240px);
   border-radius: 50%;
-  color: #fff;
   background: var(--blue);
-  box-shadow: 0 0 0 16px color-mix(in srgb, var(--line-strong) 10%, transparent);
+}
+.incoming-call-screen__identity::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  animation: incoming-call-breathe 2.6s ease-out infinite;
+  content: '';
 }
 .incoming-call-screen__identity span {
   font-family: var(--font-display);
-  font-size: clamp(60px, 6vw, 108px);
+  font-size: clamp(56px, 5.4vw, 100px);
   font-weight: 600;
 }
 .incoming-call-screen h1 {
+  color: inherit;
   display: grid;
-  gap: 4px;
-  margin: clamp(24px, 3.5vh, 44px) 0 0;
-  line-height: 0.98;
+  gap: 10px;
+  margin: clamp(26px, 4vh, 50px) 0 0;
+  line-height: 1.02;
 }
 .incoming-call-screen h1 strong {
-  color: var(--ink);
   font-family: var(--font-display);
   font-size: clamp(72px, 7.7vw, 146px);
   font-weight: 600;
+  letter-spacing: -0.03em;
 }
 .incoming-call-screen h1 span {
-  color: var(--ink-2);
-  font-size: clamp(42px, 4.2vw, 78px);
-  font-weight: 600;
+  color: var(--on-dark-soft);
+  font-size: clamp(38px, 3.6vw, 68px);
+  font-weight: 500;
 }
 .incoming-call-screen__instruction {
-  margin: clamp(24px, 3.6vh, 44px) 0 0;
-  padding: 16px 30px;
-  border-radius: 20px;
-  color: var(--ink-2);
-  background: var(--surface);
-  box-shadow: none;
+  color: inherit;
+  margin: clamp(26px, 4vh, 48px) 0 0;
   font-size: clamp(27px, 2.3vw, 46px);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.3;
 }
 .incoming-call-screen__sound {
   display: flex;
@@ -595,10 +645,10 @@
   margin-top: clamp(20px, 3vh, 38px);
 }
 .incoming-call-screen__sound i {
-  width: clamp(7px, 0.55vw, 11px);
+  width: clamp(6px, 0.45vw, 9px);
   height: 22%;
   border-radius: 999px;
-  background: var(--blue);
+  background: #fff;
   animation: incoming-call-sound 1.8s ease-in-out infinite;
 }
 .incoming-call-screen__sound i:nth-child(2),
@@ -609,25 +659,99 @@
   animation-delay: 360ms;
 }
 @keyframes incoming-call-breathe {
-  50% {
-    opacity: 0.7;
-    transform: scale(1.045);
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
   }
 }
 @keyframes incoming-call-sound {
   0%,
   100% {
     height: 22%;
-    opacity: 0.42;
+    opacity: 0.45;
   }
   50% {
     height: 82%;
     opacity: 1;
   }
 }
-.resident-sleep {
-  padding: 0;
-  background: var(--night);
+
+/* A video or a live channel, edge to edge */
+.resident-video {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: #000;
+}
+.resident-video video,
+.resident-youtube,
+.resident-youtube iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.resident-video-error {
+  position: absolute;
+  z-index: 6;
+  right: clamp(16px, 2.2vw, 40px);
+  bottom: clamp(16px, 2.2vw, 40px);
+  left: clamp(16px, 2.2vw, 40px);
+  margin: 0;
+  padding: clamp(16px, 1.4vw, 28px) clamp(20px, 1.8vw, 36px);
+  border-radius: var(--tv-radius);
+  color: var(--ink);
+  background: var(--surface);
+  font-size: clamp(22px, 1.7vw, 34px);
+  font-weight: 500;
+}
+.resident-video-sound {
+  position: absolute;
+  z-index: 7;
+  right: 24px;
+  bottom: 70px;
+  padding: 14px 22px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.resident-tv-channel {
+  position: absolute;
+  z-index: 6;
+  top: clamp(16px, 2.2vw, 40px);
+  left: clamp(16px, 2.2vw, 40px);
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.3vw, 26px);
+  padding: clamp(8px, 0.7vw, 13px) clamp(20px, 1.8vw, 34px) clamp(8px, 0.7vw, 13px)
+    clamp(8px, 0.7vw, 13px);
+  border-radius: clamp(18px, 1.5vw, 30px);
+  color: #fff;
+  background: rgb(7 24 43 / 82%);
+  font-size: clamp(22px, 1.9vw, 38px);
+  pointer-events: none;
+}
+.resident-tv-channel strong {
+  font-weight: 600;
+}
+.resident-tv-channel__logo {
+  display: grid;
+  place-items: center;
+  width: clamp(112px, 9vw, 176px);
+  height: clamp(60px, 4.9vw, 96px);
+  border-radius: clamp(11px, 0.9vw, 18px);
+  font-size: clamp(20px, 1.8vw, 34px);
+  font-weight: 600;
+}
+.resident-tv-channel__logo.tv-channel-logo {
+  --tv-logo-inset: clamp(8px, 0.7vw, 13px) clamp(10px, 0.9vw, 16px);
+  border: 0;
 }
 
 @media (max-aspect-ratio: 4 / 3), (max-width: 900px) {
@@ -640,102 +764,20 @@
   .tv-card {
     min-height: 150px;
   }
+  .tv-card + .tv-card::before {
+    top: 0;
+    right: 8%;
+    bottom: auto;
+    left: 8%;
+    width: auto;
+    height: 1px;
+  }
   .tv-clock strong {
     font-size: clamp(72px, 18vw, 130px);
   }
   .resident-content {
     min-height: 46vh;
   }
-  .tv-family-message p,
-  .tv-family-message-meta {
-    width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tv-photo,
-  .incoming-call-screen__glow,
-  .incoming-call-screen__sound i {
-    animation: none;
-  }
-}
-.resident-video {
-  position: absolute;
-  inset: 0;
-  background: var(--night);
-  z-index: 5;
-}
-.resident-video video,
-.resident-youtube,
-.resident-youtube iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.resident-video-error {
-  position: absolute;
-  bottom: 20px;
-  left: 20px;
-  right: 20px;
-  z-index: 6;
-  padding: 16px;
-  color: #fff;
-  background: var(--alert);
-  border-radius: 10px;
-}
-
-.resident-tv-channel {
-  position: absolute;
-  top: clamp(16px, 2.2vw, 40px);
-  left: clamp(16px, 2.2vw, 40px);
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1vw, 18px);
-  padding: clamp(8px, 0.7vw, 12px) clamp(16px, 1.5vw, 26px) clamp(8px, 0.7vw, 12px)
-    clamp(8px, 0.7vw, 12px);
-  border-radius: clamp(14px, 1.2vw, 22px);
-  color: #fff;
-  background: rgb(7 24 43 / 78%);
-  font-size: clamp(18px, 1.6vw, 30px);
-  pointer-events: none;
-}
-
-.resident-tv-channel__logo {
-  display: grid;
-  width: clamp(112px, 10vw, 190px);
-  height: clamp(60px, 5.4vw, 102px);
-  place-items: center;
-  border-radius: clamp(var(--r-m), 0.9vw, var(--r-l));
-  font-size: clamp(20px, 1.8vw, 34px);
-  font-weight: 600;
-}
-
-.resident-tv-channel__logo.tv-channel-logo {
-  --tv-logo-inset: clamp(8px, 0.7vw, 13px) clamp(10px, 0.9vw, 16px);
-  border: 0;
-}
-
-.tv-family-message-meta {
-  width: 100%;
-  display: flex;
-  min-width: 0;
-  justify-content: space-between;
-  gap: 16px;
-  color: var(--ink-2);
-}
-.tv-family-message-meta span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.tv-family-message-meta small {
-  font-size: clamp(16px, 1vw, 22px);
-}
-.tv-agenda li > .tv-agenda-pictogram {
-  flex: 0 0 auto;
-  font-size: clamp(26px, 2vw, 40px);
-  line-height: 1;
 }
 @media (max-width: 900px) {
   .tv-family-message {
@@ -743,76 +785,14 @@
     max-height: none;
   }
 }
-.resident-video-sound {
-  position: absolute;
-  right: 24px;
-  bottom: 70px;
-  z-index: 7;
-  padding: 14px 22px;
-  border-radius: 12px;
-  border: 0;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Affichage resident — meme langage visuel que « Mon logement » */
-
-/* Affichage TV — composition éditoriale inspirée de la maquette de référence. */
-
-/* Écran et appels : état compact, trois espaces de travail et utilitaires partagés. */
-
-/* Onglets de l’écran : repères clairs pour les espaces de contenu et l’activité. */
-
-.resident-radio-banner--podcast {
-  border-color: color-mix(in srgb, var(--blue) 20%, transparent);
-  background: var(--fill);
-}
-
-.resident-radio-banner--podcast .resident-radio-banner__logo {
-  color: var(--ink-2);
-  background: var(--blue-soft);
-}
-
-.resident-radio-banner--podcast .resident-radio-banner__text span,
-.resident-radio-banner__text small {
-  color: var(--ink-3);
-}
-
-.resident-radio-banner__text small {
-  overflow: hidden;
-  font-size: clamp(12px, 0.78vw, 15px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@keyframes screen-media-playback-bars {
-  from {
-    transform: scaleY(0.55);
+@media (prefers-reduced-motion: reduce) {
+  .tv-photo,
+  .resident-radio-banner__wave i,
+  .incoming-call-screen__identity::before,
+  .incoming-call-screen__sound i {
+    animation: none;
   }
-  to {
-    transform: scaleY(1.75);
+  .resident-radio-banner__wave i:nth-child(2n) {
+    height: 70%;
   }
 }
-
-@keyframes screen-media-playback-halo {
-  0%,
-  100% {
-    opacity: 0;
-    transform: scale(0.99);
-  }
-  45% {
-    opacity: 0.8;
-    transform: scale(1.025);
-  }
-}
-
-@keyframes screen-media-playback-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Radio and TV programs: the TV turns on for the program, then goes back home. */

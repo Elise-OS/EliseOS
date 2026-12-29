@@ -197,7 +197,6 @@ export function IncomingCallOverlay({
       aria-live="assertive"
       aria-label={t('residentScreen.isCallingYou', { callerName })}
     >
-      <div className="incoming-call-screen__glow" aria-hidden="true" />
       <div className="incoming-call-screen__content">
         <p className="incoming-call-screen__eyebrow">{t('residentScreen.incomingCall')}</p>
         <div className="incoming-call-screen__identity" aria-hidden="true">
@@ -928,7 +927,6 @@ export function ResidentScreen() {
           {source && media ? (
             <div className="tv-photo-frame">
               <div className="tv-photo-stage">
-                <img className="tv-photo-backdrop" src={source} alt="" aria-hidden="true" />
                 <img
                   key={media.id}
                   className="tv-photo"
