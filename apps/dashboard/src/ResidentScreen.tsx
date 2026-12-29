@@ -243,7 +243,8 @@ function FamilyMessageBanner({ state, now }: { state: ScreenSnapshot['state']; n
       );
       const maximum = Math.min(
         message.length <= 55 ? 62 : message.length <= 160 ? 50 : 40,
-        banner.clientWidth * (message.length <= 55 ? 0.04 : 0.03),
+        // Never below 26 px to start with, for the TV view opened on a phone.
+        Math.max(26, banner.clientWidth * (message.length <= 55 ? 0.04 : 0.03)),
       );
       // Start from the largest comfortable size and keep reducing it until the
       // complete message fits. Messages may contain up to 1,000 characters, so

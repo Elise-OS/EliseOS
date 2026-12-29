@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFile } from 'node:child_process';
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
@@ -89,6 +89,8 @@ async function newPage(language, viewport, deviceScaleFactor = 1, view = 'aidant
 }
 
 async function settle(page) {
+  // The first page to need the household shows the waiting screen until its data is there.
+  await page.locator('.data-loading-content').waitFor({ state: 'detached' });
   await page.evaluate(() => {
     window.scrollTo(0, 0);
     for (const element of document.querySelectorAll('[open]')) element.removeAttribute('open');
@@ -179,7 +181,7 @@ async function captureReadme(language) {
 async function captureLanding(language) {
   const outputDir = path.join(landingDir, 'public', 'screenshots', language);
   await mkdir(outputDir, { recursive: true });
-  const { context, page } = await newPage(language, { width: 2000, height: 1000 }, 2);
+  const { context, page } = await newPage(language, { width: 1720, height: 1000 }, 2);
   await page.locator('.sidebar-navigation').waitFor();
 
   const mainClip = async (height) => {
@@ -188,13 +190,18 @@ async function captureLanding(language) {
     return page.screenshot({
       type: 'png',
       animations: 'disabled',
-      clip: { x: main.x, y: 0, width: Math.min(1600, main.width), height },
+      clip: { x: main.x, y: main.y, width: main.width, height },
     });
   };
+  // The site frames each view itself: the sheet is captured edge to edge, without its corners.
+  await page.addStyleTag({
+    content: 'main, main > * { border-radius: 0 !important; }',
+  });
 
   await selectNavigation(page, 0);
   await assertFictionalDemo(page, `landing ${language}/accueil`);
   await webpPair(page, path.join(outputDir, 'accueil'), () => mainClip(910));
+  await page.addStyleTag({ content: '.welcome-sensors { padding: 34px 40px !important; }' });
   await webpPair(page, path.join(outputDir, 'reperes'), () =>
     page.locator('.welcome-sensors').screenshot({ type: 'png', animations: 'disabled' }),
   );
@@ -202,7 +209,14 @@ async function captureLanding(language) {
   await selectNavigation(page, 3);
   await assertFictionalDemo(page, `landing ${language}/logement-config`);
   await webpPair(page, path.join(outputDir, 'logement-config'), () => mainClip(912));
-  await page.locator('.add-sensor').click();
+  await page
+    .locator('main button')
+    .filter({
+      hasText:
+        /Ajouter un capteur|Add a sensor|Añadir un sensor|Aggiungi un sensore|Adicionar um sensor/,
+    })
+    .first()
+    .click();
   const dialog = page.locator('[role="dialog"]');
   await dialog.waitFor();
   const room = dialog
@@ -256,6 +270,9 @@ try {
     await captureReadme(language);
     await captureLanding(language);
   }
+  const provenancePath = path.join(landingDir, 'public', 'screenshots', 'provenance.json');
+  // The mobile captures come from the simulators: their part of the file is kept as it is.
+  const { mobile } = JSON.parse(await readFile(provenancePath, 'utf8'));
   const provenance = {
     product: 'Élise OS',
     sourceCommit,
@@ -271,11 +288,9 @@ try {
       'Actual application screens captured with Playwright from demo mode. No UI reconstruction or retouching.',
     antiIdentifiers:
       'Every view is checked for known credentials, addresses, stream URLs, tokens and passwords before it is written.',
+    mobile,
   };
-  await writeFile(
-    path.join(landingDir, 'public', 'screenshots', 'provenance.json'),
-    `${JSON.stringify(provenance, null, 2)}\n`,
-  );
+  await writeFile(provenancePath, `${JSON.stringify(provenance, null, 2)}\n`);
 } finally {
   await browser.close();
 }
