@@ -1,7 +1,7 @@
 .house-journal-page {
-  --journal-ink: #17345f;
-  --journal-copy: #516889;
-  --journal-line: #dce7e8;
+  --journal-ink: var(--ink);
+  --journal-copy: var(--ink-2);
+  --journal-line: var(--line);
   width: 100%;
   padding-top: 18px;
   color: var(--journal-ink);
@@ -13,27 +13,27 @@
 }
 
 .house-journal-page button:focus-visible {
-  outline: 3px solid #4d87bd;
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 
 .house-journal-hero-copy > strong {
   display: block;
   margin-top: 10px;
-  color: #4d6388;
-  font:
-    600 clamp(24px, 2.1vw, 32px) / 1.05 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.1vw, 32px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .house-journal-hero-copy > p {
   margin: 7px 0 0;
-  color: #52698d;
-  font:
-    500 clamp(16px, 1.4vw, 21px) / 1.3 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: clamp(16px, 1.4vw, 21px);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .house-journal-hero-actions {
@@ -45,22 +45,22 @@
 .house-journal-hero-actions time {
   display: grid;
   justify-items: end;
-  color: #50678d;
+  color: var(--ink-2);
   text-align: right;
 }
 
 .house-journal-hero-actions time span {
   text-transform: capitalize;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .house-journal-hero-actions time strong {
   margin-top: 4px;
-  color: #17396d;
-  font:
-    600 34px/1 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .house-journal-back,
@@ -71,11 +71,11 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border: 1px solid #b9cde1;
-  border-radius: 13px;
-  color: #1b477e;
-  background: rgb(255 255 255 / 72%);
-  font-weight: 750;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--blue);
+  background: var(--surface);
+  font-weight: 600;
 }
 
 .house-journal-layout {
@@ -90,21 +90,19 @@
 .house-journal-aside {
   min-width: 0;
   border: 1px solid var(--journal-line);
-  border-radius: 22px;
+  border-radius: var(--r-xl);
 }
 
 .house-journal-feed {
   min-height: 600px;
   padding: clamp(22px, 2.4vw, 32px);
-  background:
-    radial-gradient(circle at 100% 100%, rgb(224 245 238 / 42%), transparent 44%),
-    linear-gradient(135deg, #faffff, #f5fcf9);
+  background: var(--surface);
 }
 
 .house-journal-aside {
   padding: clamp(22px, 2.4vw, 30px);
-  background: linear-gradient(150deg, #fffefd, #fffbf6);
-  border-color: #ebe3d7;
+  background: var(--surface);
+  border-color: var(--line);
 }
 
 .house-journal-section-heading,
@@ -130,21 +128,21 @@
 .house-journal-aside-heading h2 {
   margin: 0;
   color: var(--journal-ink);
-  font:
-    600 clamp(25px, 2.2vw, 33px) / 1 'Source Serif 4',
-    Georgia,
-    serif;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 2.2vw, 33px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .house-journal-section-heading p {
   margin: 6px 0 0;
   color: var(--journal-copy);
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .house-journal-count {
-  color: #5c6e8c;
-  font-size: 14px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 
@@ -158,11 +156,11 @@
 }
 
 .house-journal-dot--blue {
-  background: #4f91c9;
+  background: var(--line-strong);
 }
 
 .house-journal-dot--amber {
-  background: #f2a12e;
+  background: var(--warn-line);
 }
 
 .house-journal-timeline {
@@ -179,15 +177,15 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  color: #24466f;
-  font-size: 15px;
-  font-weight: 800;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
   text-transform: capitalize;
 }
 
 .house-journal-day-heading small {
-  color: #6f8099;
-  font-size: 11px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: none;
 }
@@ -205,7 +203,7 @@
   bottom: 16px;
   left: 21px;
   width: 1px;
-  background: #c8dadd;
+  background: var(--line);
 }
 
 .house-journal-entry {
@@ -216,10 +214,10 @@
   align-items: center;
   gap: 13px;
   padding: 15px 17px 15px 9px;
-  border: 1px solid #d9e7e6;
-  border-radius: 15px;
-  background: rgb(255 255 255 / 82%);
-  box-shadow: 0 5px 15px rgb(33 76 83 / 3%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .house-journal-entry-icon {
@@ -232,18 +230,18 @@
 }
 
 .house-journal-entry-icon--blue {
-  color: #28659a;
-  background: #e5f1ff;
+  color: var(--blue);
+  background: var(--blue-soft);
 }
 
 .house-journal-entry-icon--green {
-  color: #26714e;
-  background: #e1f3e8;
+  color: var(--ok);
+  background: var(--ok-soft);
 }
 
 .house-journal-entry-icon--amber {
-  color: #a7681c;
-  background: #fff0d7;
+  color: var(--warn);
+  background: var(--warn-soft);
 }
 
 .house-journal-entry-meta {
@@ -251,32 +249,32 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  color: #6a7e9d;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
 }
 
 .house-journal-entry-meta span {
   padding: 4px 9px;
   border-radius: 999px;
-  background: #eef4f4;
-  color: #466b75;
-  font-size: 11px;
-  font-weight: 700;
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .house-journal-entry h3 {
   margin: 7px 0 0;
-  color: #1d3c68;
-  font:
-    600 20px/1.1 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .house-journal-entry p {
   margin: 5px 0 0;
-  color: #526987;
-  font-size: 13px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -285,7 +283,7 @@
 }
 
 .house-journal-entry-chevron {
-  color: #607795;
+  color: var(--ink-3);
 }
 
 .house-journal-empty {
@@ -303,31 +301,31 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #2e699d;
-  background: #e6f2ff;
-  box-shadow: 0 0 0 10px rgb(230 242 255 / 44%);
+  color: var(--blue);
+  background: var(--blue-soft);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--line) 44%, transparent);
 }
 
 .house-journal-empty h3 {
   margin: 27px 0 0;
-  color: #1d3c68;
-  font:
-    600 29px/1.05 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .house-journal-empty p {
   max-width: 430px;
   margin: 10px 0 22px;
-  color: #607491;
-  font-size: 14px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
 .house-journal-empty-action {
-  background: #e9f1fb;
-  border-color: #c5d8ec;
+  background: var(--fill);
+  border-color: var(--line);
 }
 
 .house-journal-aside-heading {
@@ -351,7 +349,7 @@
   display: grid;
   align-content: space-between;
   border: 1px solid transparent;
-  border-radius: 15px;
+  border-radius: var(--r-l);
 }
 
 .house-journal-stat svg {
@@ -360,27 +358,27 @@
 
 .house-journal-stat strong {
   margin-top: 8px;
-  font:
-    600 34px/1 'Source Serif 4',
-    Georgia,
-    serif;
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .house-journal-stat span {
-  color: #57708e;
-  font-size: 11px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
 }
 
 .house-journal-stat--blue {
-  border-color: #cde0f4;
-  color: #245f96;
-  background: #eff7ff;
+  border-color: var(--line);
+  color: var(--blue);
+  background: var(--fill);
 }
 
 .house-journal-stat--green {
-  border-color: #cde5d5;
-  color: #2d7755;
-  background: #effaf3;
+  border-color: var(--ok-line);
+  color: var(--ok);
+  background: var(--fill);
 }
 
 .house-journal-info-card {
@@ -389,27 +387,27 @@
   display: flex;
   align-items: flex-start;
   gap: 13px;
-  border: 1px solid #d4e3f0;
-  border-radius: 15px;
-  color: #2c6496;
-  background: #f1f8ff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--blue);
+  background: var(--fill);
 }
 
 .house-journal-info-card--soft {
-  border-color: #d9e8dc;
-  color: #397255;
-  background: #f3faf4;
+  border-color: var(--line);
+  color: var(--ok);
+  background: var(--fill);
 }
 
 .house-journal-info-card strong {
-  color: #234b77;
-  font-size: 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
 }
 
 .house-journal-info-card p {
   margin: 5px 0 0;
-  color: #637894;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -418,16 +416,16 @@
   padding: 16px;
   display: flex;
   gap: 11px;
-  border: 1px solid #e5d9c5;
-  border-radius: 14px;
-  color: #a56b2a;
-  background: #fff8eb;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--warn);
+  background: var(--fill);
 }
 
 .house-journal-tip p {
   margin: 0;
-  color: #765d3d;
-  font-size: 12px;
+  color: var(--warn);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -481,7 +479,7 @@
   .house-journal-feed,
   .house-journal-aside {
     padding: 20px 16px;
-    border-radius: 18px;
+    border-radius: var(--r-l);
   }
 
   .house-journal-section-heading,
@@ -491,15 +489,15 @@
 
   .house-journal-section-heading h2,
   .house-journal-aside-heading h2 {
-    font-size: 27px;
+    font-size: 1.75rem;
   }
 
   .house-journal-section-heading p {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 
   .house-journal-count {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 
   .house-journal-entry {
@@ -518,11 +516,11 @@
   }
 
   .house-journal-entry h3 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 
   .house-journal-entry p {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 
   .house-journal-aside {

@@ -7,7 +7,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(12 30 46 / 0.38);
+  background: rgb(7 24 43 / 38%);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   animation: ss-fade 220ms ease-out;
@@ -16,28 +16,28 @@
 /* The setup tokens; `.ss-scope` lends them to screens built from the same pieces (Zigbee key). */
 .ss-sheet,
 .ss-scope {
-  --ss-ink: #102e49;
-  --ss-ink-2: #4f677a;
-  --ss-ink-3: #8597a6;
-  --ss-bg: #ffffff;
-  --ss-fill: #f2f5f7;
-  --ss-fill-2: #e8eef2;
-  --ss-line: #e2e9ee;
-  --ss-primary: #17364f;
-  --ss-primary-hover: #0f2a40;
-  --ss-accent: #247fa4;
-  --ss-accent-soft: #e5f2f8;
-  --ss-success: #1f9467;
-  --ss-success-soft: #e3f5ec;
-  --ss-warning: #a86512;
-  --ss-warning-soft: #fdf2df;
-  --ss-danger: #b93a33;
-  --ss-danger-soft: #fbebea;
-  --ss-group-activity: #e6edfb;
-  --ss-group-openings: #f3eafa;
-  --ss-group-safety: #fdece6;
-  --ss-group-comfort: #e2f4f0;
-  --ss-group-other: #eef2f5;
+  --ss-ink: var(--ink);
+  --ss-ink-2: var(--ink-2);
+  --ss-ink-3: var(--ink-3);
+  --ss-bg: var(--surface);
+  --ss-fill: var(--fill);
+  --ss-fill-2: var(--fill);
+  --ss-line: var(--line);
+  --ss-primary: var(--ink);
+  --ss-primary-hover: var(--ink);
+  --ss-accent: var(--blue);
+  --ss-accent-soft: var(--fill);
+  --ss-success: var(--ok);
+  --ss-success-soft: var(--ok-soft);
+  --ss-warning: var(--warn);
+  --ss-warning-soft: var(--fill);
+  --ss-danger: var(--alert);
+  --ss-danger-soft: var(--fill);
+  --ss-group-activity: var(--blue-soft);
+  --ss-group-openings: var(--blue-soft);
+  --ss-group-safety: var(--alert-soft);
+  --ss-group-comfort: var(--fill);
+  --ss-group-other: var(--fill);
   --ss-radius: 18px;
   --ss-ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -49,19 +49,12 @@
   width: min(680px, 100%);
   height: min(780px, calc(100dvh - 48px));
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--r-xl);
   background: var(--ss-bg);
   color: var(--ss-ink);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.6) inset,
-    0 30px 80px rgb(8 28 44 / 0.28),
-    0 8px 24px rgb(8 28 44 / 0.12);
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    sans-serif;
+    0 1px 0 rgb(255 255 255 / 60%) inset,
+    var(--shadow-3);
   font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -110,9 +103,8 @@
 }
 .ss-header-step {
   color: var(--ss-ink-3);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -188,7 +180,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2f93bb, var(--ss-accent));
+  background: var(--line-strong);
   transform-origin: left center;
   transition: transform 520ms var(--ss-ease);
 }
@@ -237,9 +229,8 @@
 .ss-titles h2 {
   margin: 0;
   font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   outline: none;
 }
@@ -255,10 +246,8 @@
   align-items: center;
   gap: 8px;
   color: var(--ss-accent);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .is-centered .ss-eyebrow {
   justify-content: center;
@@ -271,9 +260,8 @@
   border-radius: 999px;
   background: var(--ss-fill);
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0;
   text-transform: none;
 }
 .ss-place svg {
@@ -290,7 +278,7 @@
   gap: 10px;
   padding: 14px 24px calc(18px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--ss-line);
-  background: rgb(255 255 255 / 0.86);
+  background: var(--surface);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
@@ -304,10 +292,9 @@
   min-height: 52px;
   padding: 0 22px;
   border: 0;
-  border-radius: 16px;
-  font-size: 1.0625rem !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.01em;
+  border-radius: var(--r-l);
+  font-size: 1.125rem !important;
+  font-weight: 600 !important;
   transition:
     background 160ms ease,
     transform 160ms ease,
@@ -317,7 +304,7 @@
   max-width: 420px;
   background: var(--ss-primary);
   color: #fff !important;
-  box-shadow: 0 6px 18px rgb(23 54 79 / 0.22);
+  box-shadow: none;
 }
 .ss-primary:hover:not(:disabled) {
   background: var(--ss-primary-hover);
@@ -335,7 +322,7 @@
   transform: scale(0.98);
 }
 .ss-primary:disabled {
-  background: #c9d4dc;
+  background: var(--line);
   box-shadow: none;
 }
 .ss-secondary:disabled {
@@ -364,14 +351,12 @@
 .ss-section h3 {
   margin: 0;
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .ss-section > header > span {
   color: var(--ss-ink-3);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .ss-tiles {
@@ -390,7 +375,7 @@
   border-radius: var(--ss-radius);
   background: var(--ss-bg);
   text-align: left;
-  box-shadow: 0 1px 2px rgb(16 46 73 / 0.04);
+  box-shadow: none;
   transition:
     border-color 180ms ease,
     box-shadow 220ms ease,
@@ -398,7 +383,7 @@
 }
 .ss-tile:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--ss-accent) 35%, var(--ss-line));
-  box-shadow: 0 10px 26px rgb(16 46 73 / 0.09);
+  box-shadow: var(--shadow-1);
   transform: translateY(-1px);
 }
 .ss-tile:active:not(:disabled) {
@@ -410,10 +395,10 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--ss-fill);
   color: var(--ss-ink);
-  box-shadow: inset 0 0 0 1px rgb(16 46 73 / 0.05);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--navy) 5%, transparent);
 }
 .ss-tile-icon svg {
   width: 22px;
@@ -427,14 +412,14 @@
 }
 .ss-tile-text strong {
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
 }
 .ss-tile-text small {
   display: -webkit-box;
   overflow: hidden;
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -448,8 +433,8 @@
   border-radius: 999px;
   background: var(--ss-success-soft);
   color: var(--ss-success);
-  font-size: 0.6875rem;
-  font-weight: 700;
+  font-size: 0.8125rem;
+  font-weight: 600;
   vertical-align: 2px;
   white-space: nowrap;
 }
@@ -504,7 +489,7 @@ a.ss-row:hover {
   width: 38px;
   height: 38px;
   overflow: hidden;
-  border-radius: 11px;
+  border-radius: var(--r-m);
   background: var(--ss-bg);
   color: var(--ss-accent);
 }
@@ -531,7 +516,7 @@ a.ss-row:hover {
 }
 .ss-row-text small {
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .ss-row-chevron {
@@ -549,7 +534,7 @@ a.ss-row:hover {
   background: var(--ss-accent-soft);
 }
 .ss-row.is-accent:hover {
-  background: color-mix(in srgb, var(--ss-accent-soft) 70%, #cfe6f1);
+  background: color-mix(in srgb, var(--ss-accent-soft) 70%, var(--fill-2));
 }
 .ss-row.is-accent .ss-row-text strong {
   color: var(--ss-accent);
@@ -562,7 +547,7 @@ a.ss-row:hover {
   display: grid;
   grid-template-columns: repeat(var(--ss-count), 1fr);
   padding: 3px;
-  border-radius: 13px;
+  border-radius: var(--r-m);
   background: var(--ss-fill-2);
 }
 .ss-segmented-thumb {
@@ -571,11 +556,9 @@ a.ss-row:hover {
   bottom: 3px;
   left: 3px;
   width: calc((100% - 6px) / var(--ss-count));
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--ss-bg);
-  box-shadow:
-    0 3px 8px rgb(16 46 73 / 0.12),
-    0 0 0 0.5px rgb(16 46 73 / 0.06);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--navy) 6%, transparent);
   transform: translateX(calc(100% * var(--ss-index)));
   transition: transform 320ms var(--ss-ease);
 }
@@ -589,10 +572,10 @@ a.ss-row:hover {
   min-height: 38px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: transparent;
   color: var(--ss-ink-2);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.2;
   transition: color 200ms ease;
@@ -606,7 +589,7 @@ a.ss-row:hover {
   border-radius: 999px;
   background: var(--ss-fill);
   color: var(--ss-ink-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -625,9 +608,9 @@ a.ss-row:hover {
   gap: 8px;
   padding: 14px 8px 12px;
   border: 1.5px solid var(--ss-line);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--ss-bg);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-align: center;
   transition:
@@ -651,7 +634,7 @@ a.ss-row:hover {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--ss-fill);
 }
 .ss-choices button[aria-checked='true'] .ss-choice-icon {
@@ -691,13 +674,13 @@ a.ss-row:hover {
 .ss-field-label {
   padding: 0 4px;
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .ss-field > small {
   padding: 0 4px;
   color: var(--ss-ink-3);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .ss-field input,
 .ss-field select {
@@ -705,7 +688,7 @@ a.ss-row:hover {
   min-height: 50px;
   padding: 0 16px;
   border: 1.5px solid transparent;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--ss-fill);
   font-size: 1rem;
   transition:
@@ -743,7 +726,7 @@ a.ss-row:hover {
   border-radius: 999px;
   background: var(--ss-bg);
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   transition:
     background 160ms ease,
@@ -767,7 +750,7 @@ a.ss-row:hover {
   align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--ss-accent-soft);
   color: color-mix(in srgb, var(--ss-accent) 70%, var(--ss-ink));
   text-align: left;
@@ -785,7 +768,7 @@ a.ss-row:hover {
 }
 .ss-notice p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 .ss-notice.is-warning {
@@ -817,7 +800,7 @@ a.ss-row:hover {
   border-radius: 999px;
   background: var(--ss-fill);
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .ss-tags span.is-accent {
@@ -844,7 +827,7 @@ a.ss-row:hover {
   gap: 14px;
   padding: 10px 40px 10px 10px;
   border: 1px solid var(--ss-line);
-  border-radius: 20px;
+  border-radius: var(--r-xl);
   background: var(--ss-bg);
   text-align: left;
   transition:
@@ -854,7 +837,7 @@ a.ss-row:hover {
 }
 .ss-product:hover {
   border-color: color-mix(in srgb, var(--ss-accent) 35%, var(--ss-line));
-  box-shadow: 0 12px 28px rgb(16 46 73 / 0.1);
+  box-shadow: var(--shadow-1);
   transform: translateY(-1px);
 }
 .ss-product:active {
@@ -867,8 +850,8 @@ a.ss-row:hover {
   width: 84px;
   height: 84px;
   overflow: hidden;
-  border-radius: 14px;
-  background: radial-gradient(circle at 50% 35%, #ffffff, var(--ss-fill) 75%);
+  border-radius: var(--r-l);
+  background: var(--surface);
 }
 .ss-product-photo img,
 .ss-product-hero img,
@@ -891,19 +874,17 @@ a.ss-row:hover {
 }
 .ss-product-text small {
   color: var(--ss-accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .ss-product-text strong {
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
 }
 .ss-product-text span {
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 .ss-product-chevron {
@@ -917,8 +898,8 @@ a.ss-row:hover {
   display: grid;
   place-items: center;
   gap: 4px;
-  color: var(--ss-ink-3, #8597a6);
-  font-size: 0.6875rem;
+  color: var(--ss-ink-3, var(--ink-3));
+  font-size: 0.8125rem;
 }
 
 .ss-product-hero {
@@ -927,10 +908,8 @@ a.ss-row:hover {
   height: 220px;
   margin: -6px 0 0;
   overflow: hidden;
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 50% 30%, #ffffff 0, transparent 60%),
-    linear-gradient(160deg, #eef4f7, #e3ecf1);
+  border-radius: var(--r-xl);
+  background: var(--fill);
 }
 .ss-product-hero img {
   width: 200px;
@@ -951,8 +930,8 @@ a.ss-row:hover {
   width: 88px;
   height: 88px;
   margin: 8px auto 0;
-  border-radius: 28px;
-  background: linear-gradient(150deg, #e7f3f9, #d4e9f3);
+  border-radius: var(--r-xl);
+  background: var(--blue-soft);
   color: var(--ss-accent);
   animation: ss-pop 420ms var(--ss-ease);
 }
@@ -964,7 +943,7 @@ a.ss-row:hover {
   height: 40px;
 }
 .ss-hero-icon.is-warning {
-  background: linear-gradient(150deg, #fdf4e4, #f9e6c6);
+  background: var(--warn-soft);
   color: var(--ss-warning);
 }
 
@@ -984,7 +963,7 @@ a.ss-row:hover {
   align-items: flex-start;
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   background: var(--ss-fill);
 }
 .ss-steps li > span {
@@ -996,8 +975,8 @@ a.ss-row:hover {
   border-radius: 50%;
   background: var(--ss-primary);
   color: #fff;
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 .ss-steps li p {
   margin: 3px 0 0;
@@ -1013,7 +992,7 @@ a.ss-row:hover {
   height: 24px;
   background: var(--ss-fill-2);
   color: var(--ss-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .ss-steps.is-compact li p {
   margin-top: 1px;
@@ -1035,7 +1014,11 @@ a.ss-row:hover {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(36 127 164 / 0.32), rgb(36 127 164 / 0.06) 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--blue) 32%, transparent),
+    color-mix(in srgb, var(--blue) 6%, transparent) 70%
+  );
   animation: ss-wave 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
 .ss-radar-wave:nth-child(2) {
@@ -1045,7 +1028,11 @@ a.ss-row:hover {
   animation-delay: 1.86s;
 }
 .ss-radar.is-detected .ss-radar-wave {
-  background: radial-gradient(circle, rgb(31 148 103 / 0.24), rgb(31 148 103 / 0.04) 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ok-mid) 24%, transparent),
+    color-mix(in srgb, var(--ok-mid) 4%, transparent) 70%
+  );
   animation-duration: 1.6s;
 }
 .ss-radar-ring {
@@ -1078,9 +1065,9 @@ a.ss-row:hover {
   height: 108px;
   overflow: hidden;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   color: var(--ss-accent);
-  box-shadow: 0 10px 30px rgb(16 46 73 / 0.14);
+  box-shadow: none;
 }
 .ss-radar-core img {
   padding: 14px;
@@ -1184,10 +1171,10 @@ a.ss-row:hover {
   width: 116px;
   height: 116px;
   overflow: hidden;
-  border-radius: 32px;
-  background: radial-gradient(circle at 50% 30%, #ffffff, #e9f0f4 80%);
+  border-radius: var(--r-xl);
+  background: var(--fill);
   color: var(--ss-accent);
-  box-shadow: inset 0 0 0 1px rgb(16 46 73 / 0.05);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--navy) 5%, transparent);
   animation: ss-pop 460ms var(--ss-ease);
 }
 .ss-found-photo img,
@@ -1352,7 +1339,7 @@ a.ss-row:hover {
   .ss-sheet {
     width: 100%;
     height: calc(100dvh - 12px);
-    border-radius: 24px 24px 0 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
     animation: ss-slide-up 420ms var(--ss-ease);
   }
   .ss-header {

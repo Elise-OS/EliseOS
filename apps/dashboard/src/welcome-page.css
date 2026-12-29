@@ -1,18 +1,17 @@
 .welcome-page {
-  --welcome-navy: #102f59;
+  --welcome-navy: var(--ink);
   display: grid;
   gap: 20px;
   width: 100%;
   padding: 18px 0 24px;
   color: var(--welcome-navy);
-  font-family: Inter, sans-serif;
 }
 .welcome-page button {
   font: inherit;
   cursor: pointer;
 }
 .welcome-page button:focus-visible {
-  outline: 3px solid #548fad;
+  outline: 3px solid var(--line-strong);
   outline-offset: 4px;
 }
 .welcome-page button {
@@ -21,8 +20,8 @@
     border-color 150ms ease;
 }
 .welcome-page button:hover {
-  background-color: #fff;
-  border-color: #bad5d3;
+  background-color: var(--surface);
+  border-color: var(--line);
 }
 .welcome-page p,
 .welcome-page h3 {
@@ -35,26 +34,26 @@
   min-width: 0;
   min-height: 72px;
   padding: 11px 16px;
-  border: 1px solid #dce5e8;
-  border-radius: 16px;
-  color: #173c5f;
-  background: linear-gradient(110deg, #f9fcfc, #fff 60%, #f2f8f9);
-  box-shadow: 0 7px 22px rgb(29 55 79 / 5%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: none;
 }
 .welcome-playback.is-playing {
-  border-color: #d2e7dc;
-  background: linear-gradient(110deg, #f6fbf7, #fff 60%, #eef8f2);
+  border-color: var(--line);
+  background: var(--surface);
 }
 .welcome-playback__dot {
   width: 8px;
   height: 8px;
   flex: 0 0 8px;
   border-radius: 50%;
-  background: #9aa8b2;
+  background: var(--line-strong);
 }
 .welcome-playback__dot.is-live {
-  background: #2c9970;
-  box-shadow: 0 0 0 4px rgb(44 153 112 / 12%);
+  background: var(--ok-mid);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok-mid) 12%, transparent);
 }
 .welcome-playback__icon {
   display: grid;
@@ -62,10 +61,10 @@
   height: 36px;
   flex: 0 0 36px;
   place-items: center;
-  border: 1px solid #dce7e9;
-  border-radius: 10px;
-  color: #347d8b;
-  background: #edf5f6;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--ink-3);
+  background: var(--fill);
 }
 .welcome-playback__icon svg {
   width: 19px;
@@ -77,9 +76,9 @@
   height: 36px;
   flex: 0 0 60px;
   place-items: center;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 850;
+  border-radius: var(--r-m);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .welcome-playback__logo.tv-channel-logo {
   --tv-logo-inset: 4px 6px;
@@ -93,29 +92,29 @@
 }
 .welcome-playback__copy small {
   overflow: hidden;
-  color: #748596;
-  font-size: 11px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .welcome-playback__copy strong {
   overflow: hidden;
-  color: #173c5f;
-  font-size: 14px;
-  font-weight: 650;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .welcome-playback__type {
   flex: 0 0 auto;
   padding: 6px 10px;
-  border: 1px solid #dce7e9;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #617489;
-  background: #ffffffa8;
-  font-size: 11px;
-  font-weight: 650;
+  color: var(--ink-3);
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 .welcome-context {
@@ -125,18 +124,15 @@
   flex-shrink: 0;
 }
 .welcome-date {
-  color: #526278;
-  font-size: 17px;
-}
-.welcome-date::first-letter {
-  text-transform: uppercase;
+  color: var(--ink-2);
+  font-size: 1.125rem;
 }
 .welcome-clock {
   margin: 2px 0 10px;
-  font:
-    600 36px/1.2 'Source Serif 4',
-    Georgia,
-    serif;
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .welcome-weather {
@@ -145,15 +141,15 @@
   align-items: center;
   min-height: 64px;
   padding: 10px 16px;
-  background: #ffffffb3;
-  border: 1px solid #d6e7ef;
-  border-radius: 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
 }
 .welcome-weather > svg:first-child {
   width: 34px;
   height: 34px;
-  color: #ffb126;
-  fill: #ffd473;
+  color: var(--amber);
+  fill: var(--warn-line);
   stroke-width: 1.6;
 }
 .welcome-weather--button {
@@ -161,10 +157,10 @@
   color: var(--welcome-navy);
   font-family: inherit;
   text-align: left;
-  box-shadow: 0 4px 14px #17395c0b;
+  box-shadow: none;
 }
 .welcome-weather--button:hover {
-  box-shadow: 0 8px 22px #17395c14;
+  box-shadow: var(--shadow-1);
 }
 .welcome-weather--setup {
   min-width: 270px;
@@ -175,35 +171,35 @@
 }
 .welcome-weather--setup strong,
 .welcome-weather--readonly strong {
-  font-size: 14px;
+  font-size: 0.9375rem;
 }
 .welcome-weather--setup small,
 .welcome-weather--readonly small {
-  color: #65778a;
+  color: var(--ink-3);
   line-height: 1.4;
 }
 .welcome-weather--readonly {
-  color: #68788a;
+  color: var(--ink-3);
 }
 .welcome-weather-action-icon {
   width: 16px !important;
   height: 16px !important;
   margin-left: 2px;
-  color: #8090a2 !important;
+  color: var(--ink-3) !important;
   fill: none !important;
   stroke-width: 1.8 !important;
 }
 .welcome-weather > strong {
-  font-size: 20px;
+  font-size: 1.25rem;
   white-space: nowrap;
 }
 .welcome-weather > span {
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.65;
 }
 .welcome-weather small {
   display: block;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .welcome-weather-modal-backdrop {
   position: fixed;
@@ -213,7 +209,7 @@
   place-items: center;
   overflow-y: auto;
   padding: 22px;
-  background: rgb(16 36 57 / 46%);
+  background: rgb(7 24 43 / 46%);
   backdrop-filter: blur(5px);
 }
 .welcome-weather-modal {
@@ -223,10 +219,10 @@
   max-height: calc(100vh - 44px);
   overflow: auto;
   padding: 25px;
-  border: 1px solid #e3ebed;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 24px 72px rgb(16 36 57 / 24%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
 }
 .welcome-weather-modal > header {
   display: flex;
@@ -239,10 +235,10 @@
   width: 46px;
   height: 46px;
   place-items: center;
-  border: 1px solid #d7e9ec;
-  border-radius: 15px;
-  background: #eff8f8;
-  color: #398591;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--fill);
+  color: var(--ink-3);
 }
 .welcome-weather-modal-icon svg {
   width: 24px;
@@ -254,17 +250,16 @@
 }
 .welcome-weather-modal h2 {
   margin: 0;
-  color: #12385f;
-  font:
-    650 23px/1.2 'Source Serif 4',
-    Georgia,
-    serif;
-  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .welcome-weather-modal > header p {
   margin: 5px 0 0;
-  color: #65778a;
-  font-size: 13px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 .welcome-weather-modal .welcome-weather-modal-close {
@@ -274,10 +269,10 @@
   height: 38px;
   place-items: center;
   padding: 0;
-  border: 1px solid #e0e8eb;
-  border-radius: 12px;
-  background: #fff;
-  color: #65778a;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink-3);
 }
 .welcome-weather-modal-close svg {
   width: 18px;
@@ -285,9 +280,9 @@
 }
 .welcome-weather-search-label {
   margin-bottom: -9px;
-  color: #405b76;
-  font-size: 13px;
-  font-weight: 700;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .welcome-weather-search {
   display: flex;
@@ -295,14 +290,14 @@
   gap: 10px;
   min-height: 50px;
   padding: 0 14px;
-  border: 1px solid #d8e4e8;
-  border-radius: 14px;
-  background: #fbfdfe;
-  color: #478593;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--ink-3);
 }
 .welcome-weather-search:focus-within {
-  border-color: #79aeb7;
-  box-shadow: 0 0 0 3px #dff0f1;
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 3px var(--line);
 }
 .welcome-weather-search > svg {
   flex: 0 0 19px;
@@ -315,15 +310,15 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #173a5f;
+  color: var(--ink);
   font: inherit;
 }
 .welcome-weather-search-spinner {
   flex: 0 0 17px;
   width: 17px;
   height: 17px;
-  border: 2px solid #d7e6e9;
-  border-top-color: #478593;
+  border: 2px solid var(--line);
+  border-top-color: var(--navy);
   border-radius: 50%;
   animation: welcome-weather-spin 700ms linear infinite;
 }
@@ -338,9 +333,9 @@
   max-height: 230px;
   overflow: auto;
   padding: 5px;
-  border: 1px solid #e2ebed;
-  border-radius: 15px;
-  background: #f8fbfc;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
 }
 .welcome-weather-modal .welcome-weather-city-options button {
   display: flex;
@@ -348,45 +343,45 @@
   gap: 11px;
   padding: 11px 12px;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: var(--r-m);
   background: transparent;
-  color: #173a5f;
+  color: var(--ink);
   text-align: left;
 }
 .welcome-weather-city-options button:hover,
 .welcome-weather-city-options button[aria-selected='true'] {
-  border-color: #d9e9ea;
-  background: #fff;
+  border-color: var(--line);
+  background: var(--surface);
 }
 .welcome-weather-city-options button > svg:first-child {
   flex: 0 0 19px;
   width: 19px;
   height: 19px;
-  color: #478593;
+  color: var(--ink-3);
 }
 .welcome-weather-city-options button > svg:last-child {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
   margin-left: auto;
-  color: #8090a2;
+  color: var(--ink-3);
 }
 .welcome-weather-city-options button > span {
   display: grid;
   gap: 2px;
 }
 .welcome-weather-city-options small {
-  color: #6b7b8e;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
 }
 .welcome-weather-modal-hint {
-  color: #748294;
-  font-size: 13px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .welcome-weather-modal-error {
-  color: #a2473f;
-  font-size: 13px;
+  color: var(--alert);
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 .welcome-weather-modal > footer {
@@ -394,25 +389,25 @@
   justify-content: flex-end;
   gap: 9px;
   padding-top: 4px;
-  border-top: 1px solid #edf0f1;
+  border-top: 1px solid var(--line);
 }
 .welcome-weather-modal > footer button {
   min-height: 42px;
   padding: 0 17px;
-  border: 1px solid #d8e2e6;
-  border-radius: 12px;
-  background: #fff;
-  color: #34526e;
-  font-weight: 650;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-weight: 600;
 }
 .welcome-weather-modal > footer .welcome-weather-save {
-  border-color: #174a77;
-  background: #174a77;
+  border-color: var(--blue);
+  background: var(--navy);
   color: #fff;
 }
 .welcome-weather-modal > footer .welcome-weather-save:hover {
-  border-color: #103b63;
-  background: #103b63;
+  border-color: var(--navy);
+  background: var(--navy);
 }
 .welcome-weather-modal > footer button:disabled {
   cursor: not-allowed;
@@ -428,9 +423,9 @@
   flex-direction: column;
   min-width: 0;
   padding: 22px 24px 18px;
-  border: 1px solid #e5ebe8;
-  border-radius: 18px;
-  box-shadow: 0 7px 24px #28445a04;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  box-shadow: none;
 }
 .welcome-card-heading {
   display: flex;
@@ -443,9 +438,8 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 1.25rem;
+  font-weight: 600;
   line-height: 1.35;
 }
 .welcome-card-heading h3 > svg {
@@ -459,32 +453,32 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #329258;
-  box-shadow: 0 0 0 4px #33995f10;
+  background: var(--ok-mid);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok-mid) 6%, transparent);
   flex-shrink: 0;
 }
 .welcome-now {
   min-height: 264px;
-  background: linear-gradient(120deg, #f6fcf9, #eff8f3);
+  background: var(--fill);
 }
 .welcome-now h3 {
-  color: #144e42;
+  color: var(--ink);
 }
 .welcome-now .welcome-dot {
-  background: #53a46c;
-  box-shadow: 0 0 0 4px #4eaa681c;
+  background: var(--ok-mid);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok-mid) 11%, transparent);
 }
 .welcome-now .welcome-dot.is-warning {
-  background: #d58b38;
-  box-shadow: 0 0 0 4px #d58b381c;
+  background: var(--amber);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 11%, transparent);
 }
 .welcome-time-pill {
-  color: #365963;
-  border: 1px solid #deebe7;
-  border-radius: 24px;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
   padding: 6px 12px;
-  background: #ffffff70;
-  font-size: 13px;
+  background: rgb(255 255 255 / 44%);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .welcome-presence {
@@ -497,8 +491,8 @@
 }
 .welcome-last-presence {
   margin-top: 12px;
-  color: #72808f;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 .welcome-presence > div {
@@ -506,12 +500,11 @@
   z-index: 1;
 }
 .welcome-page .welcome-moment-lead {
-  color: #16354b;
-  font:
-    500 clamp(23px, 2.25vw, 30px)/1.25 'Source Serif 4',
-    Georgia,
-    serif;
-  letter-spacing: -0.035em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(23px, 2.25vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
 }
 .welcome-chair {
   width: 160px;
@@ -523,24 +516,23 @@
 }
 .welcome-day {
   min-height: 264px;
-  background: linear-gradient(120deg, #fffcf7, #faf5ed);
-  border-color: #f0e5d7;
+  background: var(--surface);
+  border-color: var(--line);
 }
 .welcome-day h3 {
-  color: #754322;
+  color: var(--warn);
 }
 .welcome-day .welcome-dot {
-  background: #ffa320;
-  box-shadow: 0 0 0 5px #ffbc492f;
+  background: var(--warn-line);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--warn-line) 18%, transparent);
 }
 .welcome-day-story {
   margin: 28px 4px 10px;
-  color: #4f453d;
-  font:
-    500 clamp(20px, 1.8vw, 25px)/1.55 'Source Serif 4',
-    Georgia,
-    serif;
-  letter-spacing: -0.018em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1.8vw, 25px);
+  font-weight: 600;
+  line-height: 1.55;
 }
 .welcome-day-activity {
   display: inline-flex;
@@ -550,12 +542,12 @@
   min-height: 40px;
   margin-top: auto;
   padding: 8px 12px;
-  border: 1px solid #e9c8ae;
-  border-radius: 12px;
-  background: #fffaf5;
-  color: #754322;
-  font-size: 14px;
-  font-weight: 650;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--warn);
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.2;
 }
 .welcome-day-activity svg {
@@ -566,11 +558,11 @@
 .welcome-sensors,
 .welcome-events {
   min-height: 302px;
-  background: linear-gradient(135deg, #fff, #f8faf9);
+  background: var(--surface);
   padding: 18px 20px 16px;
 }
 .welcome-events {
-  background: linear-gradient(135deg, #fff, #f9fafb);
+  background: var(--surface);
   padding-inline: 25px;
 }
 .welcome-see-all {
@@ -579,8 +571,8 @@
   padding: 5px 8px;
   background: transparent;
   border: 0;
-  color: #255792;
-  font-size: 14px !important;
+  color: var(--blue);
+  font-size: 0.9375rem !important;
 }
 .welcome-sensor-grid {
   display: grid;
@@ -596,21 +588,21 @@
   min-width: 0;
   min-height: 89px;
   padding: 16px 17px;
-  border: 1px solid #e8eeea;
-  border-radius: 14px;
-  background: #ffffff80;
-  color: #253956;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: rgb(255 255 255 / 50%);
+  color: var(--ink);
   text-align: left;
 }
 .welcome-sensor > svg {
   width: 31px;
   height: 34px;
   flex-shrink: 0;
-  color: #5e7180;
+  color: var(--ink-3);
   stroke-width: 1.9;
 }
 .welcome-sensor > svg.is-presence {
-  color: #278346;
+  color: var(--ok);
   stroke-width: 2.5;
 }
 .welcome-sensor > span {
@@ -619,39 +611,39 @@
 .welcome-sensor strong {
   display: block;
   padding-right: 7px;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   line-height: 1.5;
 }
 .welcome-sensor small {
   display: block;
   margin-top: 4px;
-  color: #5b697c;
-  font-size: 12px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 .welcome-sensor .welcome-sensor-detail {
   margin-top: 2px;
-  color: #87909d;
-  font-size: 11px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
 }
 .welcome-sensor--entrance > svg {
-  color: #c36a2f;
+  color: var(--warn);
 }
 .welcome-sensor--fridge > svg {
-  color: #477ba5;
+  color: var(--ink-3);
 }
 .welcome-sensor--toilet > svg {
-  color: #4d7b73;
+  color: var(--ink-3);
 }
 .welcome-sensor--shower > svg {
-  color: #327f9b;
+  color: var(--ink-3);
 }
 .welcome-sensor--bedtime > svg {
-  color: #786aa1;
+  color: var(--ink-3);
 }
 .welcome-sensor--wakeup > svg {
-  color: #d88a45;
+  color: var(--amber);
 }
 .welcome-sensor > i {
   position: absolute;
@@ -659,12 +651,12 @@
   top: 20px;
   width: 9px;
   height: 9px;
-  background: #aaabb0;
+  background: var(--line-strong);
   border-radius: 50%;
 }
 .welcome-sensor > i.is-online {
-  background: #359457;
-  box-shadow: inset 0 0 0 1px #21743b40;
+  background: var(--ok-mid);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 25%, transparent);
 }
 .welcome-event-list {
   list-style: none;
@@ -676,8 +668,8 @@
   align-items: center;
   gap: 19px;
   min-height: 45px;
-  border-top: 1px solid #edf0f2;
-  font-size: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
 }
 .welcome-event-list li > span:nth-child(2) {
   flex: 1;
@@ -685,8 +677,8 @@
 }
 .welcome-event-list time {
   margin-left: auto;
-  color: #7b8595;
-  font-size: 13px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -695,9 +687,9 @@
   place-items: center;
   width: 46px;
   height: 36px;
-  border-radius: 13px;
-  color: #27603f;
-  background: #eef8ef;
+  border-radius: var(--r-m);
+  color: var(--ok);
+  background: var(--fill);
   flex-shrink: 0;
 }
 .welcome-event-icon svg {
@@ -705,16 +697,16 @@
   height: 24px;
 }
 .welcome-event-icon.capability-contact {
-  color: #c76723;
-  background: #fff3e6;
+  color: var(--warn);
+  background: var(--fill);
 }
 .welcome-event-icon.capability-temperature {
-  color: #376995;
-  background: #edf5fd;
+  color: var(--ink-2);
+  background: var(--fill);
 }
 .welcome-event-icon.capability-water_leak {
-  color: #4b459b;
-  background: #f1eeff;
+  color: var(--blue);
+  background: var(--blue-soft);
 }
 .welcome-appointment-bar {
   display: grid;
@@ -724,27 +716,27 @@
   width: 100%;
   min-height: 72px;
   padding: 11px 16px;
-  border: 1px solid #e2ddf2;
-  border-radius: 16px;
-  color: #3a348d;
-  background: linear-gradient(110deg, #faf9ff, #fff 60%, #f3f1fc);
-  box-shadow: 0 7px 22px rgb(29 55 79 / 5%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--blue);
+  background: var(--fill);
+  box-shadow: none;
   text-align: left;
 }
 .welcome-page button.welcome-appointment-bar:hover {
-  border-color: #d0c9e9;
-  background: linear-gradient(110deg, #fff, #fff 60%, #f3f1fc);
-  box-shadow: 0 9px 24px rgb(58 52 141 / 9%);
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 .welcome-appointment-bar__icon {
   display: grid;
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid #e3def7;
-  border-radius: 10px;
-  color: #5b4fb5;
-  background: #f3f1fc;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--blue);
+  background: var(--fill);
 }
 .welcome-appointment-bar__icon svg {
   width: 19px;
@@ -757,39 +749,39 @@
 }
 .welcome-appointment-bar__copy small {
   overflow: hidden;
-  color: #777397;
-  font-size: 11px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .welcome-appointment-bar__copy strong {
   overflow: hidden;
-  color: #302b76;
-  font-size: 14px;
-  font-weight: 650;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .welcome-appointment-bar__when {
   padding: 7px 11px;
-  border: 1px solid #e7e2f6;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #504895;
-  background: #ffffffb3;
-  font-size: 12px;
-  font-weight: 650;
+  color: var(--ink-2);
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 .welcome-appointment-bar__chevron {
   width: 18px;
   height: 18px;
-  color: #827bb1;
+  color: var(--ink-3);
 }
 .welcome-empty {
   padding: 22px 0;
-  color: #70808b;
-  font-size: 14px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 .welcome-error {
@@ -797,10 +789,10 @@
   gap: 14px;
   align-items: center;
   padding: 16px;
-  background: #fff1df;
-  border: 1px solid #edd1ac;
-  border-radius: 14px;
-  color: #85532c;
+  background: var(--fill);
+  border: 1px solid var(--warn-line);
+  border-radius: var(--r-l);
+  color: var(--warn);
 }
 .welcome-error svg {
   flex-shrink: 0;
@@ -831,7 +823,7 @@ main:has(> .welcome-page) > .topbar .top-actions {
     width: 120px;
   }
   .welcome-card-heading h3 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .welcome-sensor {
     padding: 13px 10px;
@@ -853,10 +845,10 @@ main:has(> .welcome-page) > .topbar .top-actions {
     padding-top: 14px;
   }
   .welcome-date {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
   .welcome-clock {
-    font-size: 30px;
+    font-size: 1.75rem;
   }
   .welcome-weather {
     padding: 8px 10px;
@@ -866,7 +858,7 @@ main:has(> .welcome-page) > .topbar .top-actions {
     width: 26px;
   }
   .welcome-weather > strong {
-    font-size: 17px;
+    font-size: 1.125rem;
   }
   .welcome-weather--setup {
     min-width: 0;
@@ -880,17 +872,17 @@ main:has(> .welcome-page) > .topbar .top-actions {
     gap: 13px;
     max-height: calc(100vh - 24px);
     padding: 19px;
-    border-radius: 18px;
+    border-radius: var(--r-l);
   }
   .welcome-weather-modal h2 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .welcome-main-grid {
     grid-template-columns: 1fr;
     gap: 15px;
   }
   .welcome-card-heading h3 {
-    font-size: 19px;
+    font-size: 1.25rem;
   }
   .welcome-chair {
     width: 155px;
@@ -920,7 +912,7 @@ main:has(> .welcome-page) > .topbar .top-actions {
   }
   .welcome-date {
     grid-column: 1;
-    font-size: 11px;
+    font-size: 0.8125rem;
   }
   .welcome-clock {
     grid-column: 1;
@@ -940,13 +932,13 @@ main:has(> .welcome-page) > .topbar .top-actions {
     height: 125px;
   }
   .welcome-page .welcome-moment-lead {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .welcome-card {
     padding-inline: 17px;
   }
   .welcome-card-heading h3 {
-    font-size: 17px;
+    font-size: 1.125rem;
     gap: 10px;
   }
   .welcome-appointment-bar {
@@ -970,14 +962,14 @@ main:has(> .welcome-page) > .topbar .top-actions {
   }
   .welcome-event-list li {
     gap: 10px;
-    font-size: 13px;
+    font-size: 0.875rem;
     min-height: 50px;
   }
   .welcome-event-icon {
     width: 35px;
   }
   .welcome-event-list time {
-    font-size: 11px;
+    font-size: 0.8125rem;
     max-width: 65px;
     text-align: right;
   }

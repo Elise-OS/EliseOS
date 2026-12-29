@@ -13,12 +13,12 @@
 
 .coverage-card-trigger:hover {
   transform: translateY(-2px);
-  border-color: #80aaba;
-  box-shadow: 0 15px 34px #163b6017;
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
 }
 
 .coverage-card-trigger:focus-visible {
-  outline: 3px solid #247fa4;
+  outline: 3px solid var(--blue);
   outline-offset: 4px;
 }
 
@@ -39,9 +39,9 @@
   width: 40px;
   height: 40px;
   padding: 9px;
-  border-radius: 13px;
-  color: #246f87;
-  background: #e9f4f5;
+  border-radius: var(--r-m);
+  color: var(--ink-2);
+  background: var(--fill);
 }
 
 .coverage-card-hint {
@@ -49,8 +49,8 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 18px;
-  color: #326e8b;
-  font-size: 0.875rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -69,24 +69,23 @@
   height: min(880px, calc(100dvh - 40px));
   flex-direction: column;
   overflow: hidden;
-  border-color: #dce7e8;
-  border-radius: 28px;
-  background: #f5f8f8;
-  box-shadow: 0 30px 110px #0b243952;
+  border-color: var(--line);
+  border-radius: var(--r-xl);
+  background: var(--fill);
+  box-shadow: var(--shadow-3);
 }
 
 .equipment-dialog:has(.coverage-explorer) > .equipment-dialog-heading {
   flex: 0 0 auto;
   padding: 16px 28px;
-  border-color: #e7edef;
-  background: #fff;
+  border-color: var(--line);
+  background: var(--surface);
 }
 
 .equipment-dialog:has(.coverage-explorer) > .equipment-dialog-heading h2 {
-  color: #284354;
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: 0.005em;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .equipment-dialog:has(.coverage-explorer) > .coverage-explorer {
@@ -98,7 +97,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: 24px 30px 30px;
-  color: #17364f;
+  color: var(--ink);
   font-size: 1rem;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
@@ -110,11 +109,9 @@
   overflow: hidden;
   margin-bottom: 19px;
   padding: 24px 28px 25px;
-  border: 1px solid #dcebed;
-  border-radius: 22px;
-  background:
-    radial-gradient(ellipse at 95% 0%, #d4eeeb 0, transparent 38%),
-    linear-gradient(112deg, #edf6f6 0%, #f2f7f8 52%, #f6f7f3 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--fill);
 }
 
 .coverage-explorer-intro::after {
@@ -124,11 +121,11 @@
   right: 7%;
   width: 230px;
   height: 230px;
-  border: 1px solid #78aeb11f;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 12%, transparent);
   border-radius: 50%;
   box-shadow:
-    0 0 0 25px #78aeb10a,
-    0 0 0 52px #78aeb108;
+    0 0 0 25px color-mix(in srgb, var(--line-strong) 4%, transparent),
+    0 0 0 52px color-mix(in srgb, var(--line-strong) 3%, transparent);
   content: '';
   pointer-events: none;
 }
@@ -138,12 +135,10 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #397887;
-  font-size: 0.7rem;
-  font-weight: 750;
-  letter-spacing: 0.095em;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .coverage-explorer-eyebrow {
@@ -158,19 +153,18 @@
 .coverage-explorer-intro h2 {
   max-width: 780px;
   margin: 0 0 6px;
-  color: #183e50;
-  font:
-    500 clamp(1.55rem, 2.6vw, 2rem) / 1.16 'Source Serif 4',
-    Georgia,
-    serif;
-  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.6vw, 2rem);
+  font-weight: 600;
+  line-height: 1.16;
 }
 
 .coverage-explorer-intro p {
   max-width: 740px;
   margin: 0;
-  color: #58717d;
-  font-size: 0.93rem;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -193,10 +187,10 @@
   align-items: flex-start;
   gap: 10px;
   padding: 13px 12px;
-  border: 1px solid #e0e8e9;
-  border-radius: 17px;
-  background: #fff;
-  color: #375566;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--ink-2);
   text-align: left;
   cursor: pointer;
   transition:
@@ -208,20 +202,20 @@
 
 .coverage-family-list button:hover {
   transform: translateY(-1px);
-  border-color: #b7d1d3;
-  background: #fbfefe;
+  border-color: var(--line);
+  background: var(--surface);
 }
 
 .coverage-family-list button.is-active {
-  border-color: #438996;
-  background: linear-gradient(145deg, #eff8f7, #f7fbfa);
-  box-shadow: inset 0 0 0 1px #4389963d;
-  color: #174d5b;
+  border-color: var(--navy);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--navy) 24%, transparent);
+  color: var(--ink);
 }
 
 .coverage-family-list button:focus-visible,
 .coverage-type-list button:focus-visible {
-  outline: 3px solid #3b8290;
+  outline: 3px solid var(--navy);
   outline-offset: 2px;
 }
 
@@ -231,16 +225,16 @@
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border: 1px solid #e5eeee;
-  border-radius: 11px;
-  background: #f3f8f8;
-  color: #4b8290;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--fill);
+  color: var(--ink-3);
 }
 
 .coverage-family-list button.is-active .coverage-family-icon {
-  border-color: #d6e9e6;
-  background: #e1f1ee;
-  color: #276e73;
+  border-color: var(--line);
+  background: var(--fill);
+  color: var(--ink-2);
 }
 
 .coverage-family-icon svg {
@@ -262,21 +256,21 @@
   display: -webkit-box;
   overflow: hidden;
   color: inherit;
-  font-size: 0.77rem;
-  font-weight: 680;
+  font-size: 0.8125rem;
+  font-weight: 600;
   line-height: 1.32;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .coverage-family-copy small {
-  color: #84969b;
-  font-size: 0.68rem;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.2;
 }
 
 .coverage-family-list button.is-active .coverage-family-copy small {
-  color: #548188;
+  color: var(--ink-3);
 }
 
 .coverage-catalog-layout {
@@ -289,10 +283,10 @@
 .coverage-type-picker,
 .coverage-type-detail {
   min-width: 0;
-  border: 1px solid #e1e9e9;
-  border-radius: 21px;
-  background: #fff;
-  box-shadow: 0 5px 18px #203f5008;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .coverage-type-picker {
@@ -308,8 +302,8 @@
 }
 
 .coverage-type-picker-heading strong {
-  color: #2a4858;
-  font-size: 0.9rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 
@@ -327,9 +321,9 @@
   gap: 8px;
   padding: 9px 10px 9px 12px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: transparent;
-  color: #5b7180;
+  color: var(--ink-3);
   text-align: left;
   cursor: pointer;
   transition:
@@ -339,8 +333,8 @@
 }
 
 .coverage-type-list button > span {
-  font-size: 0.83rem;
-  font-weight: 570;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.35;
 }
 
@@ -348,7 +342,7 @@
   width: 15px;
   height: 15px;
   flex: 0 0 15px;
-  color: #94a7ab;
+  color: var(--ink-4);
   opacity: 0;
   transform: translateX(-3px);
   transition:
@@ -357,18 +351,18 @@
 }
 
 .coverage-type-list button:hover {
-  background: #f5f9f9;
-  color: #295e6d;
+  background: var(--fill);
+  color: var(--ink-2);
 }
 
 .coverage-type-list button.is-active {
-  border-color: #d8e9e7;
-  background: #edf6f4;
-  color: #1e5d66;
+  border-color: var(--line);
+  background: var(--fill);
+  color: var(--ink-2);
 }
 
 .coverage-type-list button.is-active > span {
-  font-weight: 690;
+  font-weight: 600;
 }
 
 .coverage-type-list button.is-active > svg,
@@ -387,24 +381,23 @@
   justify-content: space-between;
   gap: 14px;
   padding: 0 0 17px;
-  border-bottom: 1px solid #edf1f1;
+  border-bottom: 1px solid var(--line);
 }
 
 .coverage-detail-heading h3 {
   margin: 5px 0 4px;
-  color: #1b3e50;
-  font:
-    500 1.55rem/1.18 'Source Serif 4',
-    Georgia,
-    serif;
-  letter-spacing: -0.018em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.18;
 }
 
 .coverage-detail-heading p {
   max-width: 540px;
   margin: 0;
-  color: #6b7f88;
-  font-size: 0.85rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -417,10 +410,9 @@
 
 .coverage-product-heading h4 {
   margin: 0 !important;
-  color: #344f5d;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.015em;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .coverage-product-heading > span {
@@ -429,12 +421,12 @@
   height: 24px;
   place-items: center;
   padding: 0 7px;
-  border: 1px solid #e2eceb;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #f2f7f6;
-  color: #4c7679;
-  font-size: 0.72rem;
-  font-weight: 700;
+  background: var(--fill);
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .coverage-type-detail .equipment-product-grid {
@@ -449,9 +441,9 @@
   flex-direction: column;
   gap: 0;
   padding: 10px;
-  border: 1px solid #e3eaea;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #fff 0%, #fcfdfd 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
   transition:
     border-color 170ms ease,
     box-shadow 170ms ease,
@@ -460,8 +452,8 @@
 
 .coverage-product:hover {
   transform: translateY(-2px);
-  border-color: #c6dddd;
-  box-shadow: 0 10px 24px #1d46500e;
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
 }
 
 .coverage-product .equipment-product-card {
@@ -470,18 +462,18 @@
   gap: 6px;
   padding: 12px;
   border: 0;
-  border-radius: 13px;
+  border-radius: var(--r-m);
   background: transparent;
-  color: #234657;
+  color: var(--ink);
 }
 
 .coverage-product .equipment-product-card:hover {
   border: 0;
-  background: #f6faf9;
+  background: var(--fill);
 }
 
 .coverage-product .equipment-product-card:focus-visible {
-  outline: 3px solid #3b8290;
+  outline: 3px solid var(--navy);
   outline-offset: 2px;
 }
 
@@ -492,8 +484,8 @@
   max-width: none;
   flex: 0 0 126px;
   margin: 0 0 8px;
-  border-radius: 11px;
-  background: linear-gradient(145deg, #f2f7f7, #f8f7f2);
+  border-radius: var(--r-m);
+  background: var(--fill);
 }
 
 .coverage-product .equipment-product-card img {
@@ -505,7 +497,7 @@
   width: 100%;
   place-items: center;
   align-content: center;
-  color: #64838b;
+  color: var(--ink-3);
 }
 
 .coverage-product .equipment-product-image-fallback svg {
@@ -515,42 +507,40 @@
 
 .coverage-product .equipment-product-image-fallback span {
   margin-top: 5px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .coverage-product .equipment-kicker {
-  color: #56818a;
-  font-size: 0.65rem;
-  font-weight: 740;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .coverage-product .equipment-product-card > strong {
-  color: #254858;
-  font-size: 0.86rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
   line-height: 1.35;
 }
 
 .coverage-product .equipment-product-card > small {
-  color: #778a90;
-  font-size: 0.71rem;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
 .coverage-product .equipment-product-card > span:last-child {
   margin-top: 5px;
   padding-top: 8px;
-  border-top: 1px solid #e9efee;
-  color: #2e7780;
-  font-size: 0.75rem;
-  font-weight: 680;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .coverage-product > p {
   margin: 7px 12px 4px !important;
-  color: #72848b;
-  font-size: 0.77rem;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -560,22 +550,22 @@
 
 .coverage-product > small {
   margin: 1px 12px 5px;
-  color: #78898e;
-  font-size: 0.69rem;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
 }
 
 .coverage-product > a {
   display: inline-flex;
   align-self: flex-start;
   margin: 5px 12px 9px;
-  color: #317783;
-  font-size: 0.74rem;
-  font-weight: 660;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .coverage-product > a:hover {
-  color: #1b5b66;
+  color: var(--ink-2);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -585,10 +575,10 @@
   justify-items: center;
   margin-top: 3px;
   padding: 34px 22px;
-  border: 1px dashed #c8d8d8;
-  border-radius: 17px;
-  background: linear-gradient(145deg, #f8fbfb, #fcfbf7);
-  color: #496678;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--ink-2);
   text-align: center;
 }
 
@@ -598,9 +588,9 @@
   height: 42px;
   place-items: center;
   margin-bottom: 11px;
-  border-radius: 14px;
-  background: #eaf3f2;
-  color: #51838a;
+  border-radius: var(--r-l);
+  background: var(--fill);
+  color: var(--ink-3);
 }
 
 .coverage-empty-icon svg {
@@ -609,15 +599,15 @@
 }
 
 .coverage-empty-products strong {
-  color: #385865;
-  font-size: 0.91rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
 }
 
 .coverage-empty-products p {
   max-width: 370px;
   margin: 5px 0 0 !important;
-  color: #788b90;
-  font-size: 0.81rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -626,11 +616,11 @@
   gap: 9px;
   margin: 16px 0 0 !important;
   padding: 12px 13px;
-  border: 1px solid #e8eeee;
-  border-radius: 13px;
-  background: #f7f9f8;
-  color: #73858a;
-  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--fill);
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -639,7 +629,7 @@
   flex: 0 0 3px;
   align-self: stretch;
   border-radius: 3px;
-  background: #9abdbc;
+  background: var(--line-strong);
   content: '';
 }
 
@@ -649,7 +639,7 @@
   gap: 16px;
   margin-top: 20px;
   padding-top: 19px;
-  border-top: 1px solid #e0e9e9;
+  border-top: 1px solid var(--line);
 }
 
 .coverage-explorer-state {
@@ -659,17 +649,17 @@
   justify-items: center;
   gap: 10px;
   padding: 35px 20px;
-  border: 1px solid #e1eaea;
-  border-radius: 20px;
-  background: #fff;
-  color: #617983;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink-3);
   text-align: center;
 }
 
 .coverage-explorer-state > svg {
   width: 32px;
   height: 32px;
-  color: #56929a;
+  color: var(--ink-3);
 }
 
 .coverage-explorer-state p {
@@ -683,12 +673,12 @@
 .equipment-dialog:has(.coverage-product-sheet) {
   width: min(790px, 100%);
   max-height: min(850px, calc(100dvh - 48px));
-  border-radius: 25px;
+  border-radius: var(--r-xl);
 }
 
 .equipment-dialog:has(.coverage-product-sheet) > .equipment-dialog-heading {
   padding: 17px 24px;
-  background: linear-gradient(110deg, #f0f7f6, #fbfbf8);
+  background: var(--fill);
 }
 
 .coverage-product-sheet .equipment-product-detail {
@@ -701,36 +691,34 @@
   width: 178px;
   height: 160px;
   flex: 0 0 178px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #edf5f4, #f7f6f1);
+  border-radius: var(--r-l);
+  background: var(--fill);
 }
 
 .coverage-product-sheet .equipment-product-detail h3 {
-  color: #1e4250;
-  font:
-    500 1.55rem/1.22 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.22;
 }
 
 .coverage-product-sheet .equipment-product-detail p {
   margin: 3px 0 10px;
-  color: #6c8188;
-  font-size: 0.84rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
 }
 
 .coverage-product-sheet .equipment-kicker {
-  color: #4e858a;
-  font-size: 0.7rem;
-  font-weight: 740;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .coverage-product-sheet .equipment-product-badge {
-  border-color: #d3e8e2;
-  background: #eaf5f0;
-  color: #387265;
+  border-color: var(--line);
+  background: var(--fill);
+  color: var(--ink-2);
 }
 
 .coverage-product-specs {
@@ -745,30 +733,28 @@
   min-width: 0;
   gap: 5px;
   padding: 13px 15px;
-  border: 1px solid #e4eceb;
-  border-radius: 14px;
-  background: #f6f9f8;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--fill);
 }
 
 .coverage-product-specs small {
-  color: #71858b;
-  font-size: 0.7rem;
-  font-weight: 650;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .coverage-product-specs strong {
-  color: #315361;
-  font-size: 0.86rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
   line-height: 1.45;
 }
 
 .coverage-product-sheet h4 {
   margin: 20px 0 8px !important;
-  color: #385562;
-  font-size: 0.83rem;
-  font-weight: 730;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .coverage-product-sheet ul {
@@ -782,8 +768,8 @@
 .coverage-product-sheet li {
   position: relative;
   padding: 0 0 0 18px;
-  color: #667c84;
-  font-size: 0.82rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
   line-height: 1.52;
 }
 
@@ -794,7 +780,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #75aaa5;
+  background: var(--line-strong);
   content: '';
 }
 
@@ -804,7 +790,7 @@
   gap: 9px;
   margin-top: 23px;
   padding-top: 17px;
-  border-top: 1px solid #e8eeee;
+  border-top: 1px solid var(--line);
 }
 
 .coverage-product-sheet .equipment-product-links a {
@@ -812,18 +798,18 @@
   min-height: 38px;
   align-items: center;
   padding: 8px 13px;
-  border: 1px solid #dae8e7;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #f5f9f8;
-  color: #2d727c;
-  font-size: 0.78rem;
-  font-weight: 650;
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .coverage-product-sheet .equipment-product-links a:hover {
-  border-color: #a9cccc;
-  background: #eef6f4;
+  border-color: var(--line);
+  background: var(--fill);
 }
 
 @media (max-width: 1040px) {
@@ -867,8 +853,8 @@
     min-height: 39px;
     flex: 0 0 auto;
     padding: 8px 11px;
-    border-color: #e5ecec;
-    background: #fff;
+    border-color: var(--line);
+    background: var(--surface);
   }
 
   .coverage-type-list button > svg {
@@ -887,7 +873,7 @@
 
   .equipment-dialog:has(.coverage-explorer) {
     height: calc(100dvh - 24px);
-    border-radius: 21px;
+    border-radius: var(--r-xl);
   }
 
   .equipment-dialog:has(.coverage-explorer) > .equipment-dialog-heading {
@@ -901,15 +887,15 @@
   .coverage-explorer-intro {
     margin-bottom: 13px;
     padding: 19px 18px 20px;
-    border-radius: 18px;
+    border-radius: var(--r-l);
   }
 
   .coverage-explorer-intro h2 {
-    font-size: 1.55rem;
+    font-size: 1.5rem;
   }
 
   .coverage-explorer-intro p {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
 
   .coverage-family-list {
@@ -928,7 +914,7 @@
     width: 30px;
     height: 30px;
     flex-basis: 30px;
-    border-radius: 10px;
+    border-radius: var(--r-m);
   }
 
   .coverage-family-icon svg {
@@ -941,20 +927,20 @@
   }
 
   .coverage-family-copy strong {
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
   }
 
   .coverage-type-detail {
     padding: 17px 14px 14px;
-    border-radius: 18px;
+    border-radius: var(--r-l);
   }
 
   .coverage-detail-heading h3 {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
   }
 
   .coverage-detail-heading p {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 
   .coverage-type-detail .equipment-product-grid {
@@ -984,7 +970,7 @@
     grid-column: 1;
     grid-row: 1 / span 4;
     margin: 0;
-    border-radius: 11px;
+    border-radius: var(--r-m);
   }
 
   .coverage-product .equipment-product-card > .equipment-kicker,
@@ -1011,7 +997,7 @@
 
   .equipment-dialog:has(.coverage-product-sheet) {
     max-height: calc(100dvh - 24px);
-    border-radius: 21px;
+    border-radius: var(--r-xl);
   }
 
   .equipment-dialog:has(.coverage-product-sheet) > .equipment-dialog-heading {
@@ -1029,7 +1015,7 @@
     width: 112px;
     height: 112px;
     flex-basis: 112px;
-    border-radius: 14px;
+    border-radius: var(--r-l);
   }
 
   .coverage-product-sheet .equipment-product-detail h3 {
@@ -1045,7 +1031,7 @@
   }
 
   .coverage-product-specs strong {
-    font-size: 0.77rem;
+    font-size: 0.8125rem;
   }
 }
 

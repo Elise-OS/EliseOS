@@ -1,10 +1,10 @@
 .liaison-page {
-  --liaison-blue: #153665;
-  --liaison-ink: #17325d;
-  --liaison-copy: #334f78;
-  --liaison-soft-blue: #edf6ff;
-  --liaison-soft-green: #eef9f2;
-  --liaison-soft-amber: #fff6e9;
+  --liaison-blue: var(--ink);
+  --liaison-ink: var(--ink);
+  --liaison-copy: var(--ink-2);
+  --liaison-soft-blue: var(--fill);
+  --liaison-soft-green: var(--fill);
+  --liaison-soft-amber: var(--fill);
   width: 100%;
   max-width: none;
   padding-top: 18px;
@@ -34,7 +34,7 @@
 .liaison-page input:focus-visible,
 .liaison-page textarea:focus-visible,
 .liaison-page select:focus-visible {
-  outline: 3px solid #4d87bd;
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 
@@ -46,11 +46,11 @@
   align-items: center;
   justify-self: center;
   gap: 12px;
-  border: 1px solid rgb(202 222 235 / 78%);
-  border-radius: 18px;
-  color: #234b79;
-  background: rgb(255 255 255 / 78%);
-  box-shadow: 0 8px 22px rgb(36 72 106 / 8%);
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: var(--r-l);
+  color: var(--ink-2);
+  background: var(--surface);
+  box-shadow: none;
   backdrop-filter: blur(10px);
   text-decoration: none;
 }
@@ -61,10 +61,10 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #dceaf4;
-  border-radius: 13px;
-  color: #2d6698;
-  background: linear-gradient(145deg, #f1f9ff, #e8f4fb);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--blue);
+  background: var(--fill);
 }
 
 .liaison-hero-date__icon svg {
@@ -80,18 +80,16 @@
 }
 
 .liaison-hero-date__copy > span {
-  color: #69819a;
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.09em;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .liaison-hero-date__copy strong {
-  color: #183b67;
-  font-size: 15px;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -99,20 +97,20 @@
 .liaison-hero-copy > strong {
   display: block;
   margin-top: 12px;
-  color: #4d6388;
-  font:
-    600 clamp(25px, 2.3vw, 34px) / 1.05 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: clamp(25px, 2.3vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .liaison-hero-copy p {
   margin: 7px 0 0;
-  color: #4f6489;
-  font:
-    500 clamp(17px, 1.6vw, 24px) / 1.3 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.6vw, 24px);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .liaison-hero-actions {
@@ -132,11 +130,11 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #cbdbea;
-  border-radius: 16px;
-  color: #214b85;
-  background: #edf6ff;
-  font-weight: 750;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--blue);
+  background: var(--fill);
+  font-weight: 600;
 }
 
 .liaison-calendar-button svg {
@@ -147,21 +145,21 @@
 .liaison-hero-actions time {
   display: grid;
   justify-items: end;
-  color: #425b85;
+  color: var(--ink-2);
 }
 
 .liaison-hero-actions time span {
   text-transform: capitalize;
-  font-size: 17px;
+  font-size: 1.125rem;
 }
 
 .liaison-hero-actions time strong {
   margin-top: 5px;
-  color: #17396d;
-  font:
-    600 37px/1 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .liaison-add-note {
@@ -171,11 +169,11 @@
   align-items: center;
   gap: 14px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   color: #fff;
-  background: linear-gradient(145deg, #214b85, #173968);
-  box-shadow: 0 12px 25px rgb(23 57 104 / 18%);
-  font-weight: 750;
+  background: var(--navy);
+  box-shadow: none;
+  font-weight: 600;
 }
 
 .liaison-add-note svg {
@@ -197,23 +195,21 @@
   min-width: 0;
   min-height: 630px;
   padding: clamp(22px, 2.3vw, 32px);
-  border: 1px solid #d9e5e2;
-  border-radius: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
 }
 
 .liaison-journal-panel {
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(circle at 100% 100%, rgb(224 245 238 / 42%), transparent 44%),
-    linear-gradient(135deg, #faffff, #f5fcf9);
+  background: var(--surface);
 }
 
 .liaison-highlights {
   display: flex;
   flex-direction: column;
-  border-color: #ebe3d7;
-  background: linear-gradient(150deg, #fffefd, #fffbf6);
+  border-color: var(--line);
+  background: var(--surface);
 }
 
 .liaison-panel-heading {
@@ -233,17 +229,17 @@
 }
 
 .liaison-panel-heading h2 {
-  color: #17345f;
-  font:
-    600 clamp(25px, 2.2vw, 34px) / 1 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(25px, 2.2vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .liaison-panel-heading > span,
 .liaison-view-menu summary {
-  color: #52688d;
-  font-size: 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 
@@ -256,11 +252,11 @@
 }
 
 .liaison-heading-dot--green {
-  background: #3ba46c;
+  background: var(--ok-mid);
 }
 
 .liaison-heading-dot--amber {
-  background: #f6a22b;
+  background: var(--warn-line);
 }
 
 .liaison-view-menu {
@@ -273,7 +269,7 @@
   display: flex;
   align-items: center;
   list-style: none;
-  border-radius: 10px;
+  border-radius: var(--r-m);
 }
 
 .liaison-view-menu summary::-webkit-details-marker {
@@ -289,26 +285,26 @@
   padding: 7px;
   display: grid;
   gap: 3px;
-  border: 1px solid #dae4e7;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 15px 38px rgb(30 58 84 / 16%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .liaison-view-options button {
   min-height: 42px;
   padding: 0 12px;
   border: 0;
-  border-radius: 9px;
-  color: #405a80;
+  border-radius: var(--r-m);
+  color: var(--ink-2);
   background: transparent;
   text-align: left;
 }
 
 .liaison-view-options button:hover,
 .liaison-view-options button[aria-pressed='true'] {
-  color: #17365f;
-  background: #edf5f8;
+  color: var(--ink);
+  background: var(--fill);
 }
 
 .liaison-timeline {
@@ -324,7 +320,7 @@
   left: 9px;
   width: 2px;
   border-radius: 999px;
-  background: #dce9e7;
+  background: var(--fill-2);
   content: '';
 }
 
@@ -344,21 +340,21 @@
   left: 0;
   width: 19px;
   height: 19px;
-  border: 3px solid #f9fdfb;
+  border: 3px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(87 112 143 / 11%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--navy) 11%, transparent);
 }
 
 .liaison-timeline-dot--blue {
-  background: #70a8df;
+  background: var(--line-strong);
 }
 
 .liaison-timeline-dot--amber {
-  background: #f6b34c;
+  background: var(--warn-line);
 }
 
 .liaison-timeline-dot--green {
-  background: #68b889;
+  background: var(--ok-mid);
 }
 
 .liaison-note-card {
@@ -368,10 +364,10 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  border: 1px solid #d9e5eb;
-  border-radius: 15px;
-  background: rgb(255 255 255 / 88%);
-  box-shadow: 0 7px 18px rgb(40 68 94 / 4%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .liaison-note-main {
@@ -392,25 +388,25 @@
   place-items: center;
   border-radius: 50%;
   flex: 0 0 auto;
-  color: #173b6e;
-  background: #e8f2fd;
-  font-size: 16px;
-  font-weight: 650;
+  color: var(--ink);
+  background: var(--blue-soft);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .liaison-avatar--amber {
-  color: #855025;
-  background: #fff0dd;
+  color: var(--warn);
+  background: var(--fill);
 }
 
 .liaison-avatar--green {
-  color: #24694c;
-  background: #e5f4ea;
+  color: var(--ok);
+  background: var(--ok-soft);
 }
 
 .liaison-avatar--you {
-  color: #29466e;
-  background: #e9eef7;
+  color: var(--ink);
+  background: var(--fill);
 }
 
 .liaison-note-line {
@@ -419,13 +415,13 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-  color: #52688d;
-  font-size: 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
 }
 
 .liaison-note-line strong {
-  color: #193961;
-  font-size: 15px;
+  color: var(--ink);
+  font-size: 0.9375rem;
 }
 
 .liaison-tag {
@@ -435,8 +431,8 @@
   align-items: center;
   gap: 6px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .liaison-tag svg {
@@ -446,29 +442,29 @@
 }
 
 .liaison-tag--meal {
-  color: #236542;
-  background: #eaf6ef;
+  color: var(--ok);
+  background: var(--fill);
 }
 
 .liaison-tag--treatment,
 .liaison-tag--rest,
 .liaison-tag--task {
-  color: #175a9f;
-  background: #e8f2fd;
+  color: var(--blue);
+  background: var(--blue-soft);
 }
 
 .liaison-tag--mood {
-  color: #bd5d18;
-  background: #fff0e3;
+  color: var(--warn);
+  background: var(--fill);
 }
 
 .liaison-note-body {
   margin: 11px 0 0;
-  color: #2e4b74;
-  font:
-    500 clamp(15px, 1.35vw, 19px) / 1.45 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.35vw, 19px);
+  font-weight: 600;
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -479,8 +475,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  color: #647695;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
 }
 
 .liaison-note-detail svg {
@@ -499,8 +495,8 @@
   display: grid;
   place-items: center;
   list-style: none;
-  border-radius: 10px;
-  color: #2f5484;
+  border-radius: var(--r-m);
+  color: var(--ink-2);
 }
 
 .liaison-entry-menu summary::-webkit-details-marker {
@@ -516,10 +512,10 @@
   padding: 5px;
   display: grid;
   gap: 2px;
-  border: 1px solid #dae4e7;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 12px 30px rgb(31 57 82 / 15%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
 }
 
 .liaison-entry-menu__items button {
@@ -529,15 +525,15 @@
   align-items: center;
   gap: 9px;
   border: 0;
-  border-radius: 8px;
-  color: #23466f;
+  border-radius: var(--r-s);
+  color: var(--ink);
   background: transparent;
   text-align: left;
 }
 
 .liaison-entry-menu__items button:hover,
 .liaison-entry-menu__items button:focus-visible {
-  background: #f1f6f8;
+  background: var(--fill);
 }
 
 .liaison-entry-menu__items button svg {
@@ -551,9 +547,9 @@
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   gap: 14px;
-  border: 1px solid #d8e5ea;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 88%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
 }
 
 .liaison-compose-content {
@@ -565,15 +561,15 @@
   min-height: 64px;
   padding: 14px 16px;
   resize: vertical;
-  border: 1px solid #d8e1eb;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
   color: var(--liaison-ink);
-  background: #fff;
+  background: var(--surface);
   line-height: 1.5;
 }
 
 .liaison-compose-content textarea::placeholder {
-  color: #8290a8;
+  color: var(--ink-3);
 }
 
 .liaison-compose-footer {
@@ -590,12 +586,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid #d8e5ea;
-  border-radius: 11px;
-  color: #31527d;
-  background: #f6fafb;
-  font-size: 13px;
-  font-weight: 650;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--ink-2);
+  background: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .liaison-mood-trigger svg {
@@ -610,16 +606,16 @@
   padding: 20px;
   display: grid;
   place-items: center;
-  background: rgb(12 28 45 / 48%);
+  background: rgb(7 24 43 / 48%);
 }
 
 .liaison-mood-dialog {
   width: min(100%, 440px);
   padding: 24px;
-  border: 1px solid #e1e9ee;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 24px 70px rgb(16 37 58 / 28%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
 }
 
 .liaison-mood-dialog header {
@@ -630,25 +626,23 @@
 }
 
 .liaison-mood-dialog header span {
-  color: #66809a;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .liaison-mood-dialog h2 {
   margin: 6px 0 0;
-  color: #17345f;
-  font:
-    600 27px/1.15 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .liaison-mood-dialog > p {
   margin: 16px 0 18px;
-  color: #52688d;
+  color: var(--ink-2);
 }
 
 .liaison-mood-close {
@@ -656,10 +650,10 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border: 1px solid #e0e7ed;
-  border-radius: 12px;
-  color: #385577;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--ink-2);
+  background: var(--surface);
 }
 
 .liaison-mood-options {
@@ -676,19 +670,19 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border: 1px solid #e0e9ee;
-  border-radius: 14px;
-  color: #31527d;
-  background: #f8fbfc;
-  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--ink-2);
+  background: var(--surface);
+  font-size: 0.8125rem;
   line-height: 1.25;
   text-align: center;
 }
 
 .liaison-mood-options button:hover,
 .liaison-mood-options button:focus-visible {
-  border-color: #a8c6d5;
-  background: #edf6f8;
+  border-color: var(--line);
+  background: var(--fill);
 }
 
 .liaison-entry-dialog form {
@@ -698,9 +692,9 @@
 }
 
 .liaison-entry-dialog form label {
-  color: #52688d;
-  font-size: 13px;
-  font-weight: 700;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .liaison-entry-dialog textarea {
@@ -708,10 +702,10 @@
   box-sizing: border-box;
   min-height: 130px;
   padding: 12px 14px;
-  border: 1px solid #d5e1e6;
-  border-radius: 12px;
-  color: #263d58;
-  background: #fbfdfd;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--ink);
+  background: var(--surface);
   font: inherit;
   line-height: 1.5;
   resize: vertical;
@@ -733,17 +727,17 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid #d8e3e8;
-  border-radius: 12px;
-  color: #31527d;
-  background: #fff;
-  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--ink-2);
+  background: var(--surface);
+  font-weight: 600;
 }
 
 .liaison-entry-dialog__delete {
-  border-color: #f0d2d0;
-  color: #a33e3a;
-  background: #fff3f2;
+  border-color: var(--alert-line);
+  color: var(--alert);
+  background: var(--fill);
 }
 
 .liaison-entry-dialog__delete svg {
@@ -766,28 +760,28 @@
 }
 
 .liaison-mood-picto--happy {
-  color: #22795e;
-  background: #eaf6ef;
+  color: var(--ok);
+  background: var(--fill);
 }
 
 .liaison-mood-picto--good {
-  color: #477e9b;
-  background: #eaf3f8;
+  color: var(--ink-3);
+  background: var(--fill);
 }
 
 .liaison-mood-picto--neutral {
-  color: #66788a;
-  background: #eff2f5;
+  color: var(--ink-3);
+  background: var(--fill);
 }
 
 .liaison-mood-picto--low {
-  color: #b27831;
-  background: #fbf1e4;
+  color: var(--warn);
+  background: var(--fill);
 }
 
 .liaison-mood-picto--sad {
-  color: #5875a4;
-  background: #edf1fa;
+  color: var(--ink-3);
+  background: var(--fill);
 }
 
 .liaison-compose-actions {
@@ -804,10 +798,10 @@
   align-items: center;
   gap: 9px;
   border: 0;
-  border-radius: 12px;
-  color: #31527d;
-  background: #e8f0fa;
-  font-weight: 700;
+  border-radius: var(--r-m);
+  color: var(--ink-2);
+  background: var(--fill);
+  font-weight: 600;
 }
 
 .liaison-send svg {
@@ -829,10 +823,10 @@
   grid-template-columns: 60px minmax(0, 1fr) auto;
   align-items: center;
   gap: 15px;
-  border: 1px solid #cfe1ef;
-  border-radius: 15px;
-  color: #16365f;
-  background: linear-gradient(145deg, #f2f8ff, #edf6ff);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--ink);
+  background: var(--fill);
   text-align: left;
 }
 
@@ -844,17 +838,17 @@ button.liaison-highlight-card {
 
 button.liaison-highlight-card:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgb(33 63 92 / 8%);
+  box-shadow: var(--shadow-1);
 }
 
 .liaison-highlight-card--green {
-  border-color: #cce4d4;
-  background: linear-gradient(145deg, #f1faf4, #eaf7ef);
+  border-color: var(--ok-line);
+  background: var(--fill);
 }
 
 .liaison-highlight-card--amber {
-  border-color: #f2cf9e;
-  background: linear-gradient(145deg, #fff8ef, #fff3e5);
+  border-color: var(--warn-line);
+  background: var(--fill);
 }
 
 .liaison-highlight-icon {
@@ -863,18 +857,18 @@ button.liaison-highlight-card:hover {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #1f5da1;
-  background: #dcecff;
+  color: var(--blue);
+  background: var(--blue-soft);
 }
 
 .liaison-highlight-card--green .liaison-highlight-icon {
-  color: #216b4c;
-  background: #dcefe2;
+  color: var(--ok);
+  background: var(--ok-soft);
 }
 
 .liaison-highlight-card--amber .liaison-highlight-icon {
-  color: #c35d19;
-  background: #ffe5c1;
+  color: var(--warn);
+  background: var(--warn-soft);
 }
 
 .liaison-highlight-icon svg {
@@ -890,22 +884,22 @@ button.liaison-highlight-card:hover {
 }
 
 .liaison-highlight-copy strong {
-  color: #17375f;
-  font-size: 16px;
+  color: var(--ink);
+  font-size: 1rem;
 }
 
 .liaison-highlight-copy > span {
-  color: #23456f;
-  font:
-    500 17px/1.28 'Source Serif 4',
-    Georgia,
-    serif;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.28;
   overflow-wrap: anywhere;
 }
 
 .liaison-highlight-copy small {
-  color: #677995;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.35;
 }
 
@@ -913,7 +907,7 @@ button.liaison-highlight-card:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #274b76;
+  color: var(--ink-2);
 }
 
 .liaison-highlight-action svg {
@@ -922,8 +916,8 @@ button.liaison-highlight-card:hover {
 }
 
 .liaison-highlight-action small {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .liaison-highlight-empty {
@@ -933,10 +927,10 @@ button.liaison-highlight-card:hover {
   place-items: center;
   align-content: center;
   gap: 5px;
-  border: 1px solid #d5e6dc;
-  border-radius: 15px;
-  color: #587365;
-  background: #f1f9f4;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--ink-2);
+  background: var(--fill);
   text-align: center;
 }
 
@@ -946,7 +940,7 @@ button.liaison-highlight-card:hover {
 }
 
 .liaison-highlight-empty span {
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .liaison-help-card {
@@ -956,10 +950,10 @@ button.liaison-highlight-card:hover {
   display: flex;
   align-items: center;
   gap: 16px;
-  border: 1px solid #d8e4ef;
-  border-radius: 14px;
-  color: #22446d;
-  background: #f2f7fc;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  color: var(--ink);
+  background: var(--fill);
 }
 
 .liaison-help-card > svg {
@@ -967,8 +961,8 @@ button.liaison-highlight-card:hover {
   height: 33px;
   padding: 6px;
   border-radius: 50%;
-  color: #2b5a91;
-  background: #e6eef8;
+  color: var(--blue);
+  background: var(--fill);
   flex: 0 0 auto;
 }
 
@@ -978,8 +972,8 @@ button.liaison-highlight-card:hover {
 }
 
 .liaison-help-card span {
-  color: #667895;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -991,9 +985,9 @@ button.liaison-highlight-card:hover {
   align-items: center;
   justify-content: space-between;
   border: 0;
-  color: #4b6689;
+  color: var(--ink-2);
   background: transparent;
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .liaison-journal-link svg {
@@ -1008,12 +1002,12 @@ button.liaison-highlight-card:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
 }
 
 .liaison-error {
-  color: #7b4319;
-  background: #fff0df;
+  color: var(--warn);
+  background: var(--fill);
 }
 
 .liaison-error button {
@@ -1021,13 +1015,13 @@ button.liaison-highlight-card:hover {
   border: 0;
   color: inherit;
   background: transparent;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .liaison-notice {
   justify-content: flex-start;
-  color: #276447;
-  background: #e9f6ee;
+  color: var(--ok);
+  background: var(--fill);
 }
 
 .liaison-notice svg {
@@ -1040,10 +1034,10 @@ button.liaison-highlight-card:hover {
   z-index: 1;
   margin: 0 0 12px 38px;
   padding: 28px;
-  border: 1px dashed #cadbd9;
-  border-radius: 14px;
-  color: #657b8f;
-  background: rgb(255 255 255 / 70%);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-l);
+  color: var(--ink-3);
+  background: var(--surface);
   text-align: center;
 }
 
@@ -1054,23 +1048,23 @@ button.liaison-highlight-card:hover {
 
 .liaison-empty h3 {
   margin: 8px 0 4px;
-  color: #27476e;
-  font-size: 16px;
+  color: var(--ink);
+  font-size: 1rem;
 }
 
 .liaison-empty p {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 
 .liaison-load-more,
 .liaison-entry-action {
   min-height: 42px;
   padding: 8px 14px;
-  border: 1px solid #d6e2e8;
-  border-radius: 10px;
-  color: #31557e;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  color: var(--ink-2);
+  background: var(--surface);
 }
 
 .liaison-load-more {
@@ -1112,10 +1106,10 @@ button.liaison-highlight-card:hover {
     align-self: center;
   }
   .liaison-hero-copy > strong {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .liaison-hero-copy p {
-    font-size: 17px;
+    font-size: 1.125rem;
   }
   .liaison-hero-actions {
     width: 100%;
@@ -1129,24 +1123,24 @@ button.liaison-highlight-card:hover {
     justify-items: start;
   }
   .liaison-hero-actions time span {
-    font-size: 13px;
+    font-size: 0.875rem;
   }
   .liaison-hero-actions time strong {
-    font-size: 29px;
+    font-size: 1.75rem;
   }
   .liaison-add-note {
     min-height: 50px;
     padding: 0 16px;
-    font-size: 13px;
+    font-size: 0.875rem;
   }
   .liaison-journal-panel,
   .liaison-highlights {
     min-height: 0;
     padding: 20px 16px;
-    border-radius: 18px;
+    border-radius: var(--r-l);
   }
   .liaison-panel-heading h2 {
-    font-size: 27px;
+    font-size: 1.75rem;
   }
   .liaison-timeline::before {
     left: 7px;
@@ -1166,13 +1160,13 @@ button.liaison-highlight-card:hover {
   .liaison-avatar {
     width: 40px;
     height: 40px;
-    font-size: 13px;
+    font-size: 0.875rem;
   }
   .liaison-note-line {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
   .liaison-note-body {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .liaison-quick-composer {
     padding: 14px;

@@ -1,0 +1,99 @@
+/*
+ * The look of Élise OS: every colour, corner, shadow and type size comes from here.
+ *
+ * Rules of the house
+ * - A cool morning ground, one white sheet on top of it, navy ink. Nothing is tinted for decoration.
+ * - Amber means « à surveiller » and nothing else; green means all is well; red means act now.
+ * - Blocks are separated by space and by one hairline, not by a box inside another box.
+ * - No text under 13 px, no uppercase labels.
+ */
+@font-face {
+  font-family: 'Madefor Text';
+  src: url('@fontsource-variable/wix-madefor-text/files/wix-madefor-text-latin-wght-normal.woff2')
+    format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Madefor Display';
+  src: url('@fontsource-variable/wix-madefor-display/files/wix-madefor-display-latin-wght-normal.woff2')
+    format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --font-text: 'Madefor Text', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Madefor Display', 'Madefor Text', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Grounds */
+  --ground: #edf2f6;
+  --surface: #fff;
+  --fill: #f4f7f9;
+  --fill-2: #e8eef3;
+  --night: #07182b;
+
+  /* Hairlines */
+  --line: #dfe6ec;
+  --line-strong: #bccad6;
+
+  /* Ink */
+  --ink: #0b2540;
+  --ink-2: #3a5066;
+  --ink-3: #566b7f;
+  --ink-4: #8a9dae;
+  --on-dark-soft: #c9d8e5;
+
+  /* Actions */
+  --navy: #0f3459;
+  --navy-hover: #0a2745;
+  --blue: #1e6199;
+  --blue-soft: #e9f1f8;
+  --blue-line: #bfd6e8;
+  --focus: #2f7fc1;
+
+  /* States */
+  --ok: #1d704e;
+  --ok-mid: #35976c;
+  --ok-soft: #e8f4ee;
+  --ok-line: #b9dccb;
+  --warn: #8a4f07;
+  --amber: #e8963c;
+  --warn-soft: #fdf3e3;
+  --warn-line: #f1d3a4;
+  --alert: #ae3320;
+  --alert-soft: #fcedea;
+  --alert-line: #efc2b8;
+
+  /* Corners */
+  --r-s: 8px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-xl: 20px;
+
+  /* Depth: only what really floats has a shadow */
+  --shadow-1: 0 1px 2px rgb(11 37 64 / 6%), 0 4px 12px rgb(11 37 64 / 6%);
+  --shadow-2: 0 2px 4px rgb(11 37 64 / 5%), 0 12px 32px rgb(11 37 64 / 9%);
+  --shadow-3: 0 4px 12px rgb(7 24 43 / 8%), 0 28px 72px rgb(7 24 43 / 22%);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Names used by older rules */
+  --navy-deep: var(--ink);
+  --cream: var(--ground);
+  --paper: var(--surface);
+  --muted: var(--ink-3);
+  --red: var(--alert);
+  --shadow: none;
+
+  font-family: var(--font-text);
+  color: var(--ink);
+  background: var(--ground);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
