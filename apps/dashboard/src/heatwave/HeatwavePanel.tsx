@@ -47,6 +47,7 @@ import {
   type HeatwaveThresholdKey,
   type HeatwaveTone,
 } from './heatwave-text';
+import '../settings-page.css';
 import './heatwave.css';
 
 export class HeatwaveRequestError extends Error {
@@ -115,13 +116,11 @@ const verdictIcons: Record<HeatwaveTone, LucideIcon> = {
   idle: ThermometerSun,
 };
 
-/** Title block of the tab, in the family of the « Santé de la box » and Zigbee key tabs. */
+/** Title block of the tab, the same as in every other tab of the settings. */
 function Intro() {
   return (
-    <header className="heatwave-intro">
-      <span className="heatwave-intro__icon" aria-hidden="true">
-        <ThermometerSun />
-      </span>
+    <header className="settings-heading">
+      <ThermometerSun aria-hidden="true" />
       <div>
         <span className="eyebrow">{t('heatwave.card.settingsEyebrow')}</span>
         <h2 id="heatwave-panel-title">{t('heatwave.card.settingsTitle')}</h2>
@@ -233,22 +232,22 @@ function ReminderTimeline({
 
 function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   return (
-    <div className="heatwave-verdict is-idle heatwave-verdict--loading" aria-live="polite">
-      <span className="heatwave-verdict__icon" aria-hidden="true">
-        {failed ? <AlertTriangle /> : <LoaderCircle className="heatwave-spin" />}
-      </span>
-      <div className="heatwave-verdict__copy">
+    <div className="settings-verdict is-waiting" aria-live="polite">
+      {failed ? (
+        <AlertTriangle aria-hidden="true" />
+      ) : (
+        <LoaderCircle className="is-spinning" aria-hidden="true" />
+      )}
+      <div>
         {failed ? (
-          <p role="status" className="heatwave-verdict__reason">
+          <p role="status">
             {t('heatwave.card.error')}{' '}
             <button type="button" className="heatwave-link" onClick={onRetry}>
               {t('heatwave.card.retry')}
             </button>
           </p>
         ) : (
-          <p className="heatwave-verdict__reason" aria-busy="true">
-            {t('heatwave.card.loading')}
-          </p>
+          <p aria-busy="true">{t('heatwave.card.loading')}</p>
         )}
       </div>
     </div>
@@ -314,13 +313,8 @@ export function HeatwavePanel() {
       <section className="heatwave-panel is-idle" aria-labelledby="heatwave-panel-title">
         <Intro />
         <div className="heatwave-empty" role="status">
-          <span className="heatwave-empty__icon" aria-hidden="true">
-            <ThermometerSun />
-          </span>
-          <div>
-            <strong>{t('heatwave.panel.unsupportedTitle')}</strong>
-            <p>{t('heatwave.panel.unsupported')}</p>
-          </div>
+          <strong>{t('heatwave.panel.unsupportedTitle')}</strong>
+          <p>{t('heatwave.panel.unsupported')}</p>
         </div>
       </section>
     );
@@ -348,24 +342,24 @@ export function HeatwavePanel() {
     <section className={`heatwave-panel is-${tone}`} aria-labelledby="heatwave-panel-title">
       <Intro />
 
-      <div className={`heatwave-verdict is-${tone}`}>
-        <span className="heatwave-verdict__icon" aria-hidden="true">
-          <VerdictIcon />
-        </span>
-        <div className="heatwave-verdict__copy" role="status" aria-live="polite">
-          <span className={`heatwave-pill is-${tone}`}>
-            <span className="heatwave-pill__dot" aria-hidden="true" />
-            {stateLabel}
-          </span>
+      <div
+        className={`settings-verdict heatwave-verdict is-${tone}${tone === 'active' ? ' is-attention' : ''}`}
+      >
+        <VerdictIcon aria-hidden="true" />
+        <div role="status" aria-live="polite">
+          <span className="settings-verdict__word heatwave-pill">{stateLabel}</span>
           <h3>{heatwaveStateTitle(status)}</h3>
-          <p className="heatwave-verdict__reason">{heatwaveReason(status)}</p>
+          <p>{heatwaveReason(status)}</p>
           {since && (
-            <p className="heatwave-verdict__meta">
+            <p className="settings-verdict__meta">
               <Clock3 aria-hidden="true" />
               {since}
             </p>
           )}
-          <ul className="heatwave-chips" aria-label={t('heatwave.panel.nowTitle')}>
+          <ul
+            className="settings-verdict__facts heatwave-chips"
+            aria-label={t('heatwave.panel.nowTitle')}
+          >
             {heatwaveChips(status).map((chip) => {
               const Icon = chipIcons[chip.key];
               return (
@@ -378,18 +372,18 @@ export function HeatwavePanel() {
           </ul>
         </div>
         {(status.canToggle || status.canManage) && (
-          <div className="heatwave-verdict__actions">
+          <div className="settings-verdict__actions">
             {status.canToggle && (
               <button
                 type="button"
-                className={`heatwave-button ${status.active ? '' : 'heatwave-button--primary'}`}
+                className={status.active ? 'btn' : 'btn btn--primary'}
                 disabled={busy}
                 onClick={() =>
                   void act(() => statusRequest('/manual', 'POST', { active: !status.active }))
                 }
               >
                 {busy ? (
-                  <LoaderCircle className="heatwave-spin" aria-hidden="true" />
+                  <LoaderCircle className="is-spinning" aria-hidden="true" />
                 ) : status.active ? (
                   <PowerOff aria-hidden="true" />
                 ) : (
@@ -399,11 +393,7 @@ export function HeatwavePanel() {
               </button>
             )}
             {status.canManage && (
-              <button
-                type="button"
-                className="heatwave-button heatwave-button--quiet"
-                onClick={() => setSettingsOpen(true)}
-              >
+              <button type="button" className="btn" onClick={() => setSettingsOpen(true)}>
                 <SlidersHorizontal aria-hidden="true" />
                 {t('heatwave.panel.edit')}
               </button>
@@ -418,16 +408,12 @@ export function HeatwavePanel() {
         </p>
       )}
 
-      <section className="heatwave-block" aria-labelledby="heatwave-today-title">
-        <h3 className="heatwave-block__title" id="heatwave-today-title">
-          {t('heatwave.card.todayTitle')}
-        </h3>
+      <section className="heatwave-today" aria-labelledby="heatwave-today-title">
+        <h3 id="heatwave-today-title">{t('heatwave.card.todayTitle')}</h3>
         <div className="heatwave-tiles">
           <article className={`heatwave-tile heatwave-tile--${today.indoor.level ?? 'none'}`}>
             <header>
-              <span className="heatwave-tile__icon">
-                <House aria-hidden="true" />
-              </span>
+              <House aria-hidden="true" />
               <h4>{t('heatwave.today.indoorTitle')}</h4>
               <LevelChip level={today.indoor.level} />
             </header>
@@ -462,9 +448,7 @@ export function HeatwavePanel() {
           </article>
           <article className={`heatwave-tile heatwave-tile--${today.forecast.level ?? 'none'}`}>
             <header>
-              <span className="heatwave-tile__icon">
-                <CloudSun aria-hidden="true" />
-              </span>
+              <CloudSun aria-hidden="true" />
               <h4>{today.forecast.title}</h4>
               <LevelChip level={today.forecast.level} />
             </header>
@@ -473,9 +457,7 @@ export function HeatwavePanel() {
           </article>
           <article className="heatwave-tile heatwave-tile--reminders">
             <header>
-              <span className="heatwave-tile__icon">
-                <GlassWater aria-hidden="true" />
-              </span>
+              <GlassWater aria-hidden="true" />
               <h4>{t('heatwave.today.remindersTitle')}</h4>
               {today.reminders.next && (
                 <span className="heatwave-tile__next">{today.reminders.next}</span>
@@ -495,19 +477,16 @@ export function HeatwavePanel() {
       </section>
 
       <div className="heatwave-columns">
-        <section className="heatwave-block heatwave-how" aria-labelledby="heatwave-how-title">
-          <h3 className="heatwave-block__title" id="heatwave-how-title">
-            {t('heatwave.how.title')}
-          </h3>
+        <section className="heatwave-how" aria-labelledby="heatwave-how-title">
+          <h3 id="heatwave-how-title">{t('heatwave.how.title')}</h3>
           <p className="heatwave-block__intro">{t('heatwave.panel.howIntro')}</p>
           <ol className="heatwave-steps">
-            {heatwaveSteps(status).map((step, index) => {
+            {heatwaveSteps(status).map((step) => {
               const Icon = stepIcons[step.key];
               return (
                 <li key={step.key} className={`heatwave-step heatwave-step--${step.key}`}>
                   <span className="heatwave-step__icon" aria-hidden="true">
                     <Icon />
-                    <b>{index + 1}</b>
                   </span>
                   <div>
                     <strong>{step.title}</strong>
@@ -522,9 +501,6 @@ export function HeatwavePanel() {
         <div className="heatwave-side">
           <section className="heatwave-thresholds" aria-labelledby="heatwave-thresholds-title">
             <header>
-              <span className="heatwave-thresholds__icon" aria-hidden="true">
-                <SlidersHorizontal />
-              </span>
               <div>
                 <h3 id="heatwave-thresholds-title">{t('heatwave.panel.settingsTitle')}</h3>
                 <p>{t('heatwave.panel.settingsIntro')}</p>
@@ -532,7 +508,7 @@ export function HeatwavePanel() {
               {status.canManage && (
                 <button
                   type="button"
-                  className="heatwave-button heatwave-button--small"
+                  className="btn"
                   aria-label={t('heatwave.panel.edit')}
                   onClick={() => setSettingsOpen(true)}
                 >
@@ -563,12 +539,10 @@ export function HeatwavePanel() {
           </section>
 
           <aside
-            className={`heatwave-callout heatwave-callout--registry ${status.registry.due ? 'is-due' : ''}`}
+            className={`heatwave-callout ${status.registry.due ? 'is-due' : ''}`}
             aria-labelledby="heatwave-registry-title"
           >
-            <span className="heatwave-callout__icon" aria-hidden="true">
-              <Landmark />
-            </span>
+            <Landmark aria-hidden="true" />
             <div>
               <div className="heatwave-callout__title">
                 <strong id="heatwave-registry-title">{t('heatwave.registry.title')}</strong>

@@ -1,812 +1,255 @@
-/* « Santé de la box » settings tab (BoxHealthPanel.tsx). Same family as .settings-page and the
-   Zigbee key panel: paper cards, serif titles, calm tones. Text colours meet WCAG AA (≥ 4.5:1)
-   on their own backgrounds. */
-
+/*
+ * « Santé de la box »: the state in one sentence (.settings-verdict), then every point checked,
+ * grouped by what it protects. A point in order only shows a green tick; the others say why.
+ */
 .box-health {
-  --bh-ink: var(--ink);
-  --bh-ink-2: var(--ink-2);
-  --bh-line: var(--line);
-  --bh-paper: var(--surface);
-  --bh-ok: var(--ok);
-  --bh-ok-soft: var(--ok-soft);
-  --bh-ok-line: var(--ok-line);
-  --bh-warning: var(--warn);
-  --bh-warning-soft: var(--fill);
-  --bh-warning-line: var(--warn-line);
-  --bh-critical: var(--alert);
-  --bh-critical-soft: var(--alert-soft);
-  --bh-critical-line: var(--alert-line);
-  --bh-unknown: var(--ink-2);
-  --bh-unknown-soft: var(--fill);
-  --bh-unknown-line: var(--line);
-  --bh-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  display: grid;
-  gap: 22px;
-  margin-top: 4px;
-  color: var(--bh-ink);
   container: box-health / inline-size;
+  color: var(--ink);
 }
-.box-health h2,
-.box-health h3,
-.box-health h4,
-.box-health p,
-.box-health ul,
-.box-health dl,
-.box-health dd {
+:where(.box-health) :is(h3, p, ul, dl, dd) {
   margin: 0;
-}
-.box-health ul {
   padding: 0;
-  list-style: none;
 }
 .box-health svg {
   flex: none;
 }
-.box-health :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--blue) 55%, transparent);
-  outline-offset: 2px;
-}
 
-/* Tones shared by the banner, the groups, the rows and the pills. */
-.box-health .is-ok {
-  --bh-tone: var(--bh-ok);
-  --bh-tone-soft: var(--bh-ok-soft);
-  --bh-tone-line: var(--bh-ok-line);
-}
-.box-health .is-warning {
-  --bh-tone: var(--bh-warning);
-  --bh-tone-soft: var(--bh-warning-soft);
-  --bh-tone-line: var(--bh-warning-line);
-}
-.box-health .is-critical {
-  --bh-tone: var(--bh-critical);
-  --bh-tone-soft: var(--bh-critical-soft);
-  --bh-tone-line: var(--bh-critical-line);
-}
-.box-health .is-unknown,
-.box-health .is-unverifiable {
-  --bh-tone: var(--bh-unknown);
-  --bh-tone-soft: var(--bh-unknown-soft);
-  --bh-tone-line: var(--bh-unknown-line);
-}
-
-/* Intro */
-.box-health-intro {
+/* What just happened to the backup */
+.box-health .box-health-notice {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 4px 2px;
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+  line-height: 1.5;
 }
-.box-health-intro-icon {
-  width: 60px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  border: 1px solid rgb(255 255 255 / 70%);
-  border-radius: var(--r-xl);
-  color: #fff;
-  background: var(--navy);
-  box-shadow: none;
-  transform: rotate(3deg);
+.box-health-notice > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-3);
 }
-.box-health-intro-icon svg {
-  width: 28px;
-  height: 28px;
+.box-health-notice.is-done,
+.box-health-notice.is-done > svg {
+  color: var(--ok);
 }
-.box-health-intro .eyebrow {
-  margin-bottom: 4px;
-}
-.box-health-intro h2 {
-  color: var(--bh-ink);
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.15;
-}
-.box-health-intro p {
-  max-width: 640px;
-  margin-top: 6px;
-  color: var(--bh-ink-2);
-  font-size: 0.9375rem;
-  line-height: 1.55;
+.box-health-notice.is-error,
+.box-health-notice.is-error > svg {
+  color: var(--alert);
 }
 
-/* Verdict banner */
-.box-health-verdict {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 22px;
-  align-items: start;
-  padding: 28px;
-  overflow: hidden;
-  border: 1px solid var(--bh-tone-line);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: none;
-  animation: box-health-rise 260ms var(--bh-ease) both;
-}
-.box-health-verdict::before {
-  content: '';
-  position: absolute;
-  inset: 26px auto 26px 0;
-  width: 4px;
-  border-radius: 0 4px 4px 0;
-  background: var(--bh-tone);
-  opacity: 0.8;
-}
-.box-health-verdict.is-unverifiable::before {
-  background: repeating-linear-gradient(180deg, var(--bh-tone) 0 8px, transparent 8px 14px);
-}
-.box-health-verdict-icon {
-  width: 60px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--bh-tone-line);
-  border-radius: var(--r-xl);
-  color: var(--bh-tone);
-  background: var(--surface);
-  box-shadow: none;
-}
-.box-health-verdict-icon svg {
-  width: 28px;
-  height: 28px;
-}
-.box-health-verdict-copy h3 {
-  color: var(--bh-tone);
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.15;
-}
-.box-health-verdict.is-ok .box-health-verdict-copy h3 {
-  color: var(--bh-ok);
-}
-.box-health-verdict-copy > p:not(.box-health-verdict-meta) {
-  max-width: 640px;
-  margin-top: 8px;
-  color: var(--bh-ink);
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-.box-health .box-health-verdict-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  color: var(--bh-ink-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-.box-health-verdict-meta svg {
-  width: 14px;
-  height: 14px;
-}
-.box-health .box-health-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-.box-health-counts li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--bh-tone-line);
-  border-radius: 999px;
-  color: var(--bh-tone);
-  background: var(--surface);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-.box-health-counts li > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bh-tone);
-}
-.box-health-counts li.is-unknown > span {
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--bh-tone);
-  background: transparent;
-}
-.box-health-verdict-actions {
-  display: grid;
-  gap: 10px;
-  min-width: 210px;
-}
-
-.box-health-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-l);
-  color: var(--ink);
-  background: var(--surface);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms var(--bh-ease);
-}
-.box-health-button svg {
-  width: 17px;
-  height: 17px;
-}
-.box-health-button:hover:not(:disabled) {
-  border-color: var(--line);
-  box-shadow: var(--shadow-1);
-  transform: translateY(-1px);
-}
-.box-health-button.is-primary {
-  border-color: var(--navy);
-  color: #fff;
-  background: var(--navy);
-  box-shadow: none;
-}
-.box-health-button.is-primary:hover:not(:disabled) {
-  background: var(--navy);
-}
-.box-health-button:disabled {
-  cursor: default;
-  opacity: 0.72;
-}
-
-/* Notices (backup) */
-.box-health-notice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-l);
-  color: var(--ink);
-  background: var(--fill);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.45;
-  animation: box-health-rise 220ms var(--bh-ease) both;
-}
-.box-health-notice svg {
-  width: 18px;
-  height: 18px;
-}
-.box-health-notice.is-done {
-  border-color: var(--bh-ok-line);
-  color: var(--bh-ok);
-  background: var(--bh-ok-soft);
-}
-.box-health-notice.is-error {
-  border-color: var(--bh-warning-line);
-  color: var(--bh-warning);
-  background: var(--bh-warning-soft);
-}
-
-/* Groups */
+/* The points, in two columns filled by height */
 .box-health-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  transition: opacity 200ms ease;
-}
-.box-health-column {
-  display: contents;
-}
-@container box-health (min-width: 900px) {
-  .box-health-groups {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  .box-health-column {
-    display: grid;
-    gap: 18px;
-  }
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 64px;
+  padding: 36px 0 44px;
+  border-top: 1px solid var(--line);
 }
 .box-health-groups.is-stale {
   opacity: 0.6;
-  filter: saturate(0.4);
 }
-.box-health-group {
-  padding: 22px 24px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--bh-paper);
-  box-shadow: none;
-  animation: box-health-rise 280ms var(--bh-ease) both;
-}
-.box-health-group:not(.is-ok) {
-  border-color: color-mix(in srgb, var(--bh-tone-line) 70%, var(--line));
+.box-health-column {
+  display: grid;
+  align-content: start;
+  gap: 44px;
 }
 .box-health-group > header {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 12px;
-}
-.box-health-group > header > div {
-  min-width: 0;
-  flex: 1;
-}
-.box-health-group-icon {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-l);
-  color: var(--ink);
-  background: var(--fill);
-}
-.box-health-group-icon svg {
-  width: 20px;
-  height: 20px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
 }
 .box-health-group h3 {
-  color: var(--bh-ink);
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
   font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 .box-health-group > header p {
   margin-top: 2px;
-  color: var(--bh-ink-2);
-  font-size: 0.8125rem;
-}
-
-.box-health-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  color: var(--bh-tone);
-  background: var(--bh-tone-soft);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.box-health-pill svg {
-  width: 13px;
-  height: 13px;
-}
-
-/* Rows */
-.box-health-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  column-gap: 14px;
-  row-gap: 10px;
-  align-items: start;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.box-health-row-icon {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-l);
-  color: var(--bh-tone);
-  background: var(--bh-tone-soft);
-}
-.box-health-row-icon > svg {
-  width: 19px;
-  height: 19px;
-}
-.box-health-row-badge {
-  position: absolute;
-  right: -5px;
-  bottom: -5px;
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--bh-tone);
-}
-.box-health-row-badge svg {
-  width: 11px;
-  height: 11px;
-}
-.box-health-row.is-unknown .box-health-row-badge {
-  background: var(--warn);
-}
-.box-health-row-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-}
-.box-health-row-copy strong {
-  color: var(--bh-ink-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-.box-health-row-copy p {
-  margin-top: 3px;
-  color: var(--bh-ink);
+  color: var(--ink-3);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
-.box-health-row-level {
-  color: var(--bh-tone);
-  font-size: 0.8125rem;
+.box-health-group .settings-state {
+  margin-top: 4px;
+}
+.box-health-group ul {
+  list-style: none;
+}
+.box-health-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.box-health-row > svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--ink-3);
+  stroke-width: 1.75;
+}
+.box-health-row > div {
+  display: contents;
+}
+.box-health-row strong {
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.45;
 }
-/* « En ordre » goes without saying on screen; screen readers still hear it. */
-.box-health-row.is-ok .box-health-row-level {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+.box-health-row p {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  margin-top: 1px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
-.box-health-row-action {
+.box-health-row .settings-state {
+  min-height: 24px;
+  margin-top: 0;
+}
+.box-health-row.is-ok .settings-state > svg {
+  color: var(--ok-mid);
+}
+.box-health-row > .btn {
   grid-column: 2;
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--fill);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease;
-}
-.box-health-row-action svg {
-  width: 15px;
-  height: 15px;
-}
-.box-health-row-action:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--fill);
-}
-.box-health-row-action:disabled {
-  cursor: default;
-  opacity: 0.72;
+  margin: 12px 0 4px;
 }
 
-/* Technical details */
-.box-health-technical {
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-}
-.box-health-technical > summary {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 60px;
-  padding: 14px 22px;
-  list-style: none;
-  cursor: pointer;
-  user-select: none;
-}
-.box-health-technical > summary::-webkit-details-marker {
-  display: none;
-}
-.box-health-technical > summary > svg:first-child {
-  width: 20px;
-  height: 20px;
-  color: var(--ink-2);
-}
-.box-health-technical > summary > span {
+/* While the first answer is on its way */
+.box-health-skeleton {
   display: grid;
-  flex: 1;
-  gap: 2px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px 64px;
+  padding: 36px 0 44px;
+  border-top: 1px solid var(--line);
 }
-.box-health-technical > summary strong {
-  font-size: 0.9375rem;
-  font-weight: 600;
+.box-health-skeleton > div {
+  display: grid;
+  gap: 18px;
 }
-.box-health-technical > summary small {
-  color: var(--bh-ink-2);
-  font-size: 0.8125rem;
+.box-health-skeleton i {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--fill-2);
 }
-.box-health-technical-chevron {
-  width: 18px;
+.box-health-skeleton i:first-child {
+  width: 40%;
   height: 18px;
-  color: var(--ink-2);
-  transition: transform 220ms var(--bh-ease);
 }
-.box-health-technical[open] .box-health-technical-chevron {
-  transform: rotate(90deg);
+.box-health-skeleton i:last-child {
+  width: 72%;
 }
-.box-health-technical-body {
-  display: grid;
-  gap: 4px;
-  padding: 0 22px 20px;
+
+/* The raw values, for the person who helps from a distance */
+.box-health-technical {
+  border-top: 1px solid var(--line);
 }
 .box-health-technical-block {
-  display: grid;
-  gap: 8px;
-  padding: 12px 0;
+  padding: 18px 0;
   border-top: 1px solid var(--line);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .box-health-technical-block > header {
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  gap: 4px 14px;
 }
-.box-health-technical-block > header code {
-  font-weight: 600;
-}
-.box-health-technical-block > p {
-  color: var(--bh-ink-2);
-}
-.box-health-technical code,
-.box-health-technical pre,
-.box-health-dl,
-.box-health-table {
-  font-family: var(--font-mono);
+.box-health-technical :is(code, dl, pre, table) {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.8125rem;
+}
+.box-health-technical-block > header > code:first-child {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .box-health-technical .is-muted {
   color: var(--ink-3);
 }
+.box-health-technical .box-health-technical-block > p {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
 .box-health-dl {
   display: grid;
-  gap: 3px;
+  gap: 5px;
+  margin-top: 10px;
 }
 .box-health-dl > div {
   display: grid;
-  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(96px, 140px) minmax(0, 1fr);
+  gap: 16px;
 }
 .box-health-dl dt {
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 .box-health-dl dd {
   overflow-wrap: anywhere;
 }
 .box-health-dl .box-health-dl {
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
-}
-.box-health-table-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.box-health-table {
-  border-collapse: collapse;
-  min-width: 100%;
-}
-.box-health-table th,
-.box-health-table td {
-  padding: 6px 12px 6px 0;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
-.box-health-table th {
-  color: var(--ink-2);
-  font-weight: 600;
+  margin-top: 0;
 }
 .box-health-log {
+  max-height: 260px;
+  overflow: auto;
   margin: 0;
-  padding: 10px 12px;
-  overflow-x: auto;
-  border-radius: var(--r-m);
+  padding: 12px 14px;
+  border-radius: var(--r-s);
   background: var(--fill);
   white-space: pre-wrap;
 }
-.box-health-technical-stamp {
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-2);
+.box-health-table-wrap {
+  overflow-x: auto;
 }
-
-/* Loading */
-.box-health-skeleton {
-  display: grid;
-  gap: 18px;
+.box-health-table {
+  width: 100%;
+  border-collapse: collapse;
 }
-.box-health-skeleton-banner,
-.box-health-skeleton-groups > div {
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface);
+.box-health-table :is(th, td) {
+  padding: 7px 16px 7px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
 }
-.box-health-skeleton-banner {
-  display: flex;
-  gap: 22px;
-  padding: 28px;
-}
-.box-health-skeleton-icon {
-  width: 60px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
+.box-health-table th {
+  padding-top: 0;
   color: var(--ink-3);
-  background: var(--fill);
+  font-weight: 500;
 }
-.box-health-skeleton-icon svg {
-  width: 24px;
-  height: 24px;
-}
-.box-health-skeleton-banner > div {
-  display: grid;
-  flex: 1;
-  gap: 12px;
-  align-content: center;
-}
-.box-health .box-health-skeleton-label {
-  color: var(--bh-ink-2);
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.box-health-skeleton-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 18px;
-}
-.box-health-skeleton-groups > div {
-  display: grid;
-  gap: 14px;
-  padding: 24px;
-}
-.box-health-skeleton i {
-  display: block;
-  height: 12px;
-  border-radius: var(--r-s);
-  background: linear-gradient(90deg, var(--fill) 0%, var(--fill) 45%, var(--fill) 90%);
-  background-size: 220% 100%;
-  animation: box-health-shimmer 1.4s ease-in-out infinite;
-}
-.box-health-skeleton-banner i:nth-of-type(1) {
-  width: min(78%, 620px);
-}
-.box-health-skeleton-banner i:nth-of-type(2) {
-  width: min(40%, 300px);
-}
-.box-health-skeleton-groups i:nth-child(1) {
-  width: 38%;
-  height: 16px;
-}
-.box-health-skeleton-groups i:nth-child(2) {
-  width: 92%;
-}
-.box-health-skeleton-groups i:nth-child(3) {
-  width: 84%;
-}
-.box-health-skeleton-groups i:nth-child(4) {
-  width: 66%;
-}
-
-.box-health-spin {
-  animation: box-health-spin 900ms linear infinite;
-}
-
-@keyframes box-health-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@keyframes box-health-shimmer {
-  to {
-    background-position: -120% 0;
-  }
-}
-@keyframes box-health-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.box-health .box-health-technical-stamp {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
 }
 
 @container box-health (max-width: 760px) {
-  .box-health-verdict {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 22px 22px 22px 26px;
-  }
-  .box-health-verdict-actions {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    min-width: 0;
-  }
-  .box-health-verdict-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--r-l);
-  }
-  .box-health-verdict-icon svg {
-    width: 23px;
-    height: 23px;
-  }
-  .box-health-group > header {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    align-items: start;
-  }
-  .box-health-group > header .box-health-pill {
-    grid-column: 2;
-    justify-self: start;
-    margin-top: -4px;
-  }
-  .box-health .box-health-verdict-meta > span[aria-hidden='true'] {
-    display: none;
-  }
-  .box-health .box-health-verdict-meta > span:last-child {
-    flex-basis: 100%;
-    padding-left: 20px;
-    font-weight: 500;
-  }
-  .box-health-intro {
-    align-items: flex-start;
-  }
-  .box-health-intro-icon {
-    width: 50px;
-    height: 50px;
-    border-radius: var(--r-l);
-  }
-  .box-health-intro h2 {
-    font-size: 1.5rem;
-  }
-  .box-health-verdict-copy h3 {
-    font-size: 1.5rem;
-  }
-  .box-health-group {
-    padding: 18px 18px 8px;
-  }
-  .box-health-row-action {
-    min-height: 44px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .box-health-verdict,
-  .box-health-notice,
-  .box-health-group,
-  .box-health-skeleton i {
-    animation: none;
-  }
-  .box-health-spin {
-    animation: none;
-  }
-  .box-health-button,
-  .box-health-row-action,
-  .box-health-technical-chevron,
   .box-health-groups {
-    transition: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding: 30px 0 36px;
   }
-  .box-health-button:hover:not(:disabled) {
-    transform: none;
+  /* One column: the groups come back in reading order (order: is set on each) */
+  .box-health-column {
+    display: contents;
+  }
+  .box-health-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .box-health-dl > div {
+    grid-template-columns: minmax(80px, 116px) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .box-health-dl .box-health-dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }

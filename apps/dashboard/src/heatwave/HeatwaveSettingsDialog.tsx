@@ -11,7 +11,6 @@ import {
   Lightbulb,
   Minus,
   Plus,
-  ThermometerSun,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -44,11 +43,12 @@ function Stepper({
 }) {
   const set = (next: number) => onChange(clamp(Math.round(next / step) * step, min, max));
   return (
-    <div className="heatwave-stepper" role="group" aria-label={label}>
-      <span className="heatwave-stepper__label">{label}</span>
-      <span className="heatwave-stepper__control">
+    <div className="heatwave-field" role="group" aria-label={label}>
+      <span>{label}</span>
+      <span className="stepper">
         <button
           type="button"
+          className="icon-btn"
           aria-label={t('heatwave.settings.less', { label })}
           disabled={disabled || value <= min}
           onClick={() => set(value - step)}
@@ -58,6 +58,7 @@ function Stepper({
         <output aria-live="polite">{format(value)}</output>
         <button
           type="button"
+          className="icon-btn"
           aria-label={t('heatwave.settings.more', { label })}
           disabled={disabled || value >= max}
           onClick={() => set(value + step)}
@@ -87,23 +88,19 @@ function Section({
   const id = useId();
   return (
     <section className={`heatwave-setting ${enabled ? 'is-on' : 'is-off'}`} aria-labelledby={id}>
-      <span className="heatwave-setting__icon">
-        <Icon aria-hidden="true" />
-      </span>
+      <Icon aria-hidden="true" />
       <div className="heatwave-setting__copy">
         <h4 id={id}>{title}</h4>
         <p>{hint}</p>
       </div>
       <button
         type="button"
-        className={`config-toggle-btn ${enabled ? 'is-on' : ''}`}
+        className="switch"
         role="switch"
         aria-checked={enabled}
         aria-label={title}
         onClick={() => onToggle(!enabled)}
-      >
-        <span className="config-toggle-handle" />
-      </button>
+      />
       {children && <div className="heatwave-setting__controls">{children}</div>}
     </section>
   );
@@ -190,16 +187,13 @@ export function HeatwaveSettingsDialog({
         }}
       >
         <header className="heatwave-dialog__header">
-          <span className="heatwave-dialog__icon">
-            <ThermometerSun aria-hidden="true" />
-          </span>
           <div>
             <h2 id={titleId}>{t('heatwave.settings.title')}</h2>
             <p>{t('heatwave.settings.intro')}</p>
           </div>
           <button
             type="button"
-            className="heatwave-dialog__close"
+            className="icon-btn"
             aria-label={t('heatwave.settings.close')}
             disabled={saving}
             onClick={onClose}
@@ -274,12 +268,12 @@ export function HeatwaveSettingsDialog({
             onToggle={(enabled) => update((draft) => void (draft.reminders.enabled = enabled))}
           >
             <div
-              className="heatwave-segmented"
+              className="heatwave-field heatwave-field--wide"
               role="radiogroup"
               aria-label={t('heatwave.settings.frequency')}
             >
-              <span className="heatwave-stepper__label">{t('heatwave.settings.frequency')}</span>
-              <span className="heatwave-segmented__options">
+              <span>{t('heatwave.settings.frequency')}</span>
+              <span className="segmented">
                 {([1, 2, 3] as const).map((every) => (
                   <button
                     key={every}
@@ -295,9 +289,10 @@ export function HeatwaveSettingsDialog({
               </span>
             </div>
             <div className="heatwave-range">
-              <label>
-                <span className="heatwave-stepper__label">{t('heatwave.settings.from')}</span>
+              <label className="heatwave-field">
+                <span>{t('heatwave.settings.from')}</span>
                 <select
+                  className="field-input"
                   value={reminders.startHour}
                   disabled={!reminders.enabled}
                   onChange={(event) =>
@@ -315,9 +310,10 @@ export function HeatwaveSettingsDialog({
                   ))}
                 </select>
               </label>
-              <label>
-                <span className="heatwave-stepper__label">{t('heatwave.settings.to')}</span>
+              <label className="heatwave-field">
+                <span>{t('heatwave.settings.to')}</span>
                 <select
+                  className="field-input"
                   value={reminders.endHour}
                   disabled={!reminders.enabled}
                   onChange={(event) =>
@@ -383,24 +379,15 @@ export function HeatwaveSettingsDialog({
         </div>
 
         {error && (
-          <p className="heatwave-dialog__error" role="alert">
+          <p className="form-error" role="alert">
             {error}
           </p>
         )}
         <footer className="heatwave-dialog__footer">
-          <button
-            type="button"
-            className="heatwave-button heatwave-button--quiet"
-            disabled={saving}
-            onClick={onClose}
-          >
+          <button type="button" className="btn" disabled={saving} onClick={onClose}>
             {t('heatwave.settings.cancel')}
           </button>
-          <button
-            type="submit"
-            className="heatwave-button heatwave-button--primary"
-            disabled={saving || !valid}
-          >
+          <button type="submit" className="btn btn--primary" disabled={saving || !valid}>
             {saving ? t('heatwave.settings.saving') : t('heatwave.settings.save')}
           </button>
         </footer>

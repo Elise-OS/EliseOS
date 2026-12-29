@@ -1,0 +1,204 @@
+/*
+ * « Règles »: the situations to report, two by two, grouped by moment of life. Each one says in a
+ * sentence what it will do; its figures sit under it and its switch on the right.
+ */
+:where(.alert-rules) :is(h3, h4, p) {
+  margin: 0;
+}
+.alert-rules-count {
+  grid-column: 3 / -1;
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.alert-rules-count strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.rule-group {
+  padding: 34px 0 20px;
+  border-top: 1px solid var(--line);
+}
+.rule-group > header p {
+  margin-top: 3px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.rule-group h3 {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.rule-group-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 64px;
+  margin-top: 6px;
+}
+.rule-card {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0 16px;
+  padding: 20px 0 24px;
+}
+.rule-card:only-child {
+  grid-column: 1 / -1;
+}
+.rule-card > svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--ink-3);
+  stroke-width: 1.75;
+}
+.rule-card h4 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rule-card p {
+  margin-top: 2px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.rule-card small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.rule-card-controls {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.rule-card.is-off .rule-card-controls {
+  opacity: 0.55;
+}
+.rule-time-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rule-time-range label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.rule-time-range label:focus-within {
+  border-color: var(--navy);
+}
+.rule-time-range input {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  outline: 0;
+}
+
+/* Follows the page only while something is left to save */
+.rule-save-bar {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+.rule-save-bar.is-dirty {
+  position: sticky;
+  z-index: 5;
+  bottom: 20px;
+  padding: 14px 14px 14px 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.rule-save-bar p {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.rule-save-bar p > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ok-mid);
+}
+
+@media (max-width: 1100px) {
+  .rule-group-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rule-card + .rule-card {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 700px) {
+  .alert-rules-count {
+    grid-column: 2 / -1;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+  }
+  .alert-rules-count strong {
+    display: inline;
+    margin-right: 8px;
+    font-size: 1.375rem;
+  }
+  .rule-group {
+    padding: 28px 0 10px;
+  }
+  .rule-card-controls {
+    grid-column: 1 / -1;
+  }
+  .rule-card-controls > .stepper {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+  .rule-time-range {
+    flex: 1 1 100%;
+  }
+  .rule-time-range label {
+    flex: 1;
+  }
+  .rule-save-bar {
+    flex-wrap: wrap;
+  }
+  .rule-save-bar.is-dirty {
+    bottom: 12px;
+    padding: 16px;
+  }
+  .rule-save-bar p {
+    flex-basis: 100%;
+  }
+  .rule-save-bar .btn {
+    flex: 1;
+  }
+}

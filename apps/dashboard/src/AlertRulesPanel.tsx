@@ -1,5 +1,4 @@
 import type { AlertRuleSettings } from '@elise/contracts';
-import { Button } from '@elise/ui';
 import {
   BatteryLow,
   Bell,
@@ -17,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { type Locale, t as i18nT } from './i18n';
+import './settings-page.css';
+import './alert-rules.css';
 
 // A text of this panel, read in the current language when shown.
 type Text = () => string;
@@ -58,9 +59,10 @@ function Stepper({ field, disabled }: { field: NumberField; disabled: boolean; l
   const t = (text: Text) => text();
   const set = (value: number) => field.onChange(clamp(value, field.min, field.max));
   return (
-    <span className="rule-stepper">
+    <span className="stepper">
       <button
         type="button"
+        className="icon-btn"
         aria-label={`${t(field.label)} −`}
         disabled={disabled || field.value <= field.min}
         onClick={() => set(field.value - field.step)}
@@ -77,6 +79,7 @@ function Stepper({ field, disabled }: { field: NumberField; disabled: boolean; l
           step={field.step}
           disabled={disabled}
           value={field.value}
+          style={{ width: `${String(field.value).length + 0.25}ch` }}
           onChange={(event) => field.onChange(Number(event.target.value))}
           onBlur={() => set(field.value)}
         />
@@ -84,6 +87,7 @@ function Stepper({ field, disabled }: { field: NumberField; disabled: boolean; l
       </label>
       <button
         type="button"
+        className="icon-btn"
         aria-label={`${t(field.label)} +`}
         disabled={disabled || field.value >= field.max}
         onClick={() => set(field.value + field.step)}
@@ -96,7 +100,6 @@ function Stepper({ field, disabled }: { field: NumberField; disabled: boolean; l
 
 function RuleCard({
   icon: Icon,
-  tone,
   title,
   summary,
   hint,
@@ -106,7 +109,6 @@ function RuleCard({
   children,
 }: {
   icon: LucideIcon;
-  tone: 'blue' | 'amber' | 'sage' | 'violet' | 'red';
   title: string;
   summary: string;
   hint: string;
@@ -117,24 +119,20 @@ function RuleCard({
 }) {
   return (
     <article className={`rule-card ${enabled ? 'is-on' : 'is-off'}`}>
-      <span className={`rule-card-icon rule-card-icon--${tone}`}>
-        <Icon aria-hidden="true" />
-      </span>
-      <div className="rule-card-copy">
+      <Icon aria-hidden="true" />
+      <div>
         <h4>{title}</h4>
         <p>{summary}</p>
         <small>{hint}</small>
       </div>
       <button
         type="button"
-        className={`config-toggle-btn ${enabled ? 'is-on' : ''}`}
+        className="switch"
         role="switch"
         aria-checked={enabled}
         aria-label={toggleLabel}
         onClick={() => onToggle(!enabled)}
-      >
-        <span className="config-toggle-handle" />
-      </button>
+      />
       {children && <div className="rule-card-controls">{children}</div>}
     </article>
   );
@@ -195,7 +193,6 @@ export function AlertRulesPanel({
         <>
           <RuleCard
             icon={DoorOpen}
-            tone="amber"
             title={t(() => i18nT('alertRulesPanel.doorLeftOpen'))}
             summary={i18nT('alertRulesPanel.tellMeWhenTheFront', {
               durationText: durationText(rules.doorOpen.minutes),
@@ -219,7 +216,6 @@ export function AlertRulesPanel({
           </RuleCard>
           <RuleCard
             icon={Footprints}
-            tone="blue"
             title={t(() => i18nT('alertRulesPanel.noMovement'))}
             summary={i18nT('alertRulesPanel.tellMeWhenNoMovement', {
               durationText: durationText(rules.inactivity.minutes),
@@ -251,7 +247,6 @@ export function AlertRulesPanel({
         <>
           <RuleCard
             icon={Snowflake}
-            tone="blue"
             title={t(() => i18nT('alertRulesPanel.roomTooCold'))}
             summary={i18nT('alertRulesPanel.tellMeBelowCFor', {
               celsius: rules.lowTemperature.celsius,
@@ -291,7 +286,6 @@ export function AlertRulesPanel({
           </RuleCard>
           <RuleCard
             icon={Sun}
-            tone="red"
             title={t(() => i18nT('alertRulesPanel.roomTooHot'))}
             summary={i18nT('alertRulesPanel.tellMeAboveCFor', {
               celsius: rules.highTemperature.celsius,
@@ -338,7 +332,6 @@ export function AlertRulesPanel({
       cards: (
         <RuleCard
           icon={MoonStar}
-          tone="violet"
           title={t(() => i18nT('alertRulesPanel.repeatedNightActivity'))}
           summary={i18nT('alertRulesPanel.tellMeAfterMovementsBetween', {
             minimumEvents: night.minimumEvents,
@@ -399,7 +392,6 @@ export function AlertRulesPanel({
         <>
           <RuleCard
             icon={WifiOff}
-            tone="sage"
             title={t(() => i18nT('alertRulesPanel.silentSensor'))}
             summary={i18nT('alertRulesPanel.tellMeWhenASensor', {
               durationText: durationText(rules.sensorOffline.minutes),
@@ -423,7 +415,6 @@ export function AlertRulesPanel({
           </RuleCard>
           <RuleCard
             icon={BatteryLow}
-            tone="sage"
             title={t(() => i18nT('alertRulesPanel.lowBattery'))}
             summary={i18nT('alertRulesPanel.tellMeWhenABattery', {
               percent: rules.lowBattery.percent,
@@ -456,7 +447,6 @@ export function AlertRulesPanel({
       cards: (
         <RuleCard
           icon={Sparkles}
-          tone="violet"
           title={t(() => i18nT('alertRulesPanel.changesFromLearntHabits'))}
           summary={t(() => i18nT('alertRulesPanel.reportADayUnlikeThe'))}
           hint={t(() => i18nT('alertRulesPanel.availableAfter14ReliableDays'))}
@@ -469,14 +459,9 @@ export function AlertRulesPanel({
   ];
 
   return (
-    <section
-      className="elise-card settings-section-card alert-rules-card"
-      aria-labelledby="alert-rules-title"
-    >
-      <header className="alert-rules-head">
-        <span className="settings-section-icon settings-section-icon--amber">
-          <Bell aria-hidden="true" />
-        </span>
+    <section className="alert-rules" aria-labelledby="alert-rules-title">
+      <header className="settings-heading">
+        <Bell aria-hidden="true" />
         <div>
           <span className="eyebrow">{t(() => i18nT('alertRulesPanel.homeLandmarks'))}</span>
           <h2 id="alert-rules-title">{t(() => i18nT('alertRulesPanel.situationsToReport'))}</h2>
@@ -515,17 +500,22 @@ export function AlertRulesPanel({
         {dirty && (
           <button
             type="button"
-            className="rule-reset"
+            className="btn"
             onClick={() => onChange(JSON.parse(saved) as AlertRuleSettings)}
           >
             {t(() => i18nT('alertRulesPanel.undo'))}
           </button>
         )}
-        <Button type="button" disabled={saving || !dirty} onClick={() => void save()}>
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={saving || !dirty}
+          onClick={() => void save()}
+        >
           {saving
             ? t(() => i18nT('alertRulesPanel.saving'))
             : t(() => i18nT('alertRulesPanel.saveLandmarks'))}
-        </Button>
+        </button>
       </div>
     </section>
   );

@@ -229,12 +229,12 @@
 }
 
 /* Sticky page bars sit above the floating demo banner. */
-.rule-save-bar {
+.rule-save-bar.is-dirty {
   bottom: 84px;
 }
 
 @media (max-width: 720px) {
-  .rule-save-bar {
+  .rule-save-bar.is-dirty {
     bottom: 150px;
   }
 }

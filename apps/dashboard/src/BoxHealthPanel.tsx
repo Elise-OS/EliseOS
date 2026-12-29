@@ -1,25 +1,19 @@
 import { boxHealthReportSchema, type BoxHealthAction, type BoxHealthCheck } from '@elise/contracts';
 import {
-  Activity,
   BatteryLow,
-  BellRing,
   Boxes,
   CircleCheck,
   CircleHelp,
   Clock,
   Clock3,
-  Cpu,
   Database,
   DatabaseBackup,
-  Eye,
   Gauge,
   Globe,
   HardDrive,
   HeartPulse,
-  House,
   HousePlug,
   Inbox,
-  KeyRound,
   LoaderCircle,
   MemoryStick,
   OctagonAlert,
@@ -63,6 +57,7 @@ import {
   type BoxHealthTone,
 } from './box-health-view';
 import { dateLocale, t } from './i18n';
+import './settings-page.css';
 import './box-health.css';
 
 type LoadError = 'unavailable' | 'forbidden' | 'network';
@@ -109,15 +104,6 @@ async function boxHealthRequest(path: string, method = 'GET'): Promise<unknown> 
 /** Catalog keys built at run time (check ids come from the box). */
 const tr = t as unknown as (key: string, options?: Record<string, unknown>) => string;
 
-const groupIcons: Record<string, LucideIcon> = {
-  surveillance: Eye,
-  home: House,
-  notifications: BellRing,
-  box: Cpu,
-  data: Database,
-  access: KeyRound,
-};
-
 const checkIcons: Record<string, LucideIcon> = {
   worker: Workflow,
   zigbee: Usb,
@@ -152,6 +138,15 @@ const levelIcons: Record<BoxHealthLevel, LucideIcon> = {
   warning: TriangleAlert,
   critical: OctagonAlert,
   unknown: CircleHelp,
+};
+
+/** The colour each level takes on the settings pages. */
+const stateClass: Record<BoxHealthTone | BoxHealthLevel, string> = {
+  ok: 'is-ok',
+  warning: 'is-attention',
+  critical: 'is-alert',
+  unverifiable: '',
+  unknown: '',
 };
 
 /** The label of a point, used by the generic sentence and the technical list. */
@@ -323,10 +318,8 @@ export function BoxHealthPanel({
 
   return (
     <section className="box-health" aria-labelledby="box-health-title" aria-busy={loading}>
-      <header className="box-health-intro">
-        <span className="box-health-intro-icon" aria-hidden="true">
-          <HeartPulse />
-        </span>
+      <header className="settings-heading">
+        <HeartPulse aria-hidden="true" />
         <div>
           <span className="eyebrow">{t('boxHealth.eyebrow')}</span>
           <h2 id="box-health-title">{t('boxHealth.title')}</h2>
@@ -337,18 +330,20 @@ export function BoxHealthPanel({
       {loading ? (
         <BoxHealthSkeleton />
       ) : (
-        <div className={`box-health-verdict is-${tone}`} role="status" aria-live="polite">
-          <span className="box-health-verdict-icon" aria-hidden="true">
-            <BannerIcon />
-          </span>
-          <div className="box-health-verdict-copy">
+        <div
+          className={`settings-verdict box-health-verdict is-${tone} ${stateClass[tone]}`}
+          role="status"
+          aria-live="polite"
+        >
+          <BannerIcon aria-hidden="true" />
+          <div>
             <h3>{tr(`boxHealth.verdict.${message}.title`)}</h3>
             <p>
               {failed
                 ? t(`boxHealth.error.${loadError ?? 'network'}`)
                 : tr(`boxHealth.verdict.${message}.text`, { count: attention })}
             </p>
-            <p className="box-health-verdict-meta">
+            <p className="settings-verdict__meta">
               <Clock3 aria-hidden="true" />
               <span>
                 {failed
@@ -361,27 +356,30 @@ export function BoxHealthPanel({
               <span>{t('boxHealth.autoRefresh')}</span>
             </p>
             {counts && !failed && (
-              <ul className="box-health-counts" aria-label={t('boxHealth.summary')}>
+              <ul
+                className="settings-verdict__facts box-health-counts"
+                aria-label={t('boxHealth.summary')}
+              >
                 {(['critical', 'warning', 'unknown', 'ok'] as const)
                   .filter((level) => counts[level] > 0)
                   .map((level) => (
-                    <li key={level} className={`is-${level}`}>
-                      <span aria-hidden="true" />
+                    <li key={level} className={`settings-state ${stateClass[level]}`}>
+                      <LevelIcon level={level} />
                       {t(`boxHealth.count.${level}`, { count: counts[level] })}
                     </li>
                   ))}
               </ul>
             )}
           </div>
-          <div className="box-health-verdict-actions">
+          <div className="settings-verdict__actions">
             <button
               type="button"
-              className="box-health-button is-primary"
+              className="btn btn--primary"
               onClick={() => void checkNow()}
               disabled={checking}
             >
               {checking ? (
-                <LoaderCircle className="box-health-spin" aria-hidden="true" />
+                <LoaderCircle className="is-spinning" aria-hidden="true" />
               ) : (
                 <RefreshCw aria-hidden="true" />
               )}
@@ -389,12 +387,12 @@ export function BoxHealthPanel({
             </button>
             <button
               type="button"
-              className="box-health-button"
+              className="btn"
               onClick={() => void runBackup()}
               disabled={backupRunning || loadError === 'forbidden'}
             >
               {backupRunning ? (
-                <LoaderCircle className="box-health-spin" aria-hidden="true" />
+                <LoaderCircle className="is-spinning" aria-hidden="true" />
               ) : (
                 <DatabaseBackup aria-hidden="true" />
               )}
@@ -418,7 +416,7 @@ export function BoxHealthPanel({
           ) : notice === 'backupTimeout' ? (
             <Clock3 aria-hidden="true" />
           ) : (
-            <LoaderCircle className="box-health-spin" aria-hidden="true" />
+            <LoaderCircle className="is-spinning" aria-hidden="true" />
           )}
           <span>{t(`boxHealth.${notice}`)}</span>
         </p>
@@ -433,7 +431,6 @@ export function BoxHealthPanel({
             <div key={columnIndex} className="box-health-column">
               {column.map(({ group, order }) => {
                 const key = groupKey(group.id);
-                const GroupIcon = (key && groupIcons[key]) || Activity;
                 const level = worstLevel(group.checks);
                 return (
                   <section
@@ -443,16 +440,13 @@ export function BoxHealthPanel({
                     aria-labelledby={`box-health-group-${group.id}`}
                   >
                     <header>
-                      <span className="box-health-group-icon" aria-hidden="true">
-                        <GroupIcon />
-                      </span>
                       <div>
                         <h3 id={`box-health-group-${group.id}`}>
                           {key ? tr(`boxHealth.group.${key}.title`) : t('boxHealth.group.other')}
                         </h3>
                         {key && <p>{tr(`boxHealth.group.${key}.hint`)}</p>}
                       </div>
-                      <LevelPill level={level} />
+                      <LevelState level={level} />
                     </header>
                     <ul>
                       {group.checks.map((check, index) => (
@@ -502,12 +496,19 @@ function balancedColumns(groups: Group[]): { group: Group; order: number }[][] {
   return [left, right].filter((column) => column.length > 0);
 }
 
-function LevelPill({ level }: { level: BoxHealthLevel }) {
+function LevelIcon({ level }: { level: BoxHealthLevel }) {
   const Icon = levelIcons[level];
+  return <Icon aria-hidden="true" />;
+}
+
+/** The word of a level; `quiet` keeps only the tick when all is well. */
+function LevelState({ level, quiet = false }: { level: BoxHealthLevel; quiet?: boolean }) {
   return (
-    <span className={`box-health-pill is-${level}`}>
-      <Icon aria-hidden="true" />
-      {t(`boxHealth.level.${level}`)}
+    <span className={`settings-state ${stateClass[level]}`}>
+      <LevelIcon level={level} />
+      <span className={quiet && level === 'ok' ? 'sr-only' : undefined}>
+        {t(`boxHealth.level.${level}`)}
+      </span>
     </span>
   );
 }
@@ -522,31 +523,18 @@ function CheckRow({
   onAction: (action: BoxHealthAction) => void;
 }) {
   const Icon = checkIcons[checkKey(check.id) ?? check.id] ?? ServerCog;
-  const LevelIcon = levelIcons[check.level];
   const action = showsAction(check) ? check.action : undefined;
   return (
     <li className={`box-health-row is-${check.level}`}>
-      <span className="box-health-row-icon" aria-hidden="true">
-        <Icon />
-        <span className="box-health-row-badge">
-          <LevelIcon />
-        </span>
-      </span>
-      <div className="box-health-row-copy">
-        <div className="box-health-row-head">
-          <strong>{checkLabel(check.id)}</strong>
-          <span className="box-health-row-level">{t(`boxHealth.level.${check.level}`)}</span>
-        </div>
+      <Icon aria-hidden="true" />
+      <div>
+        <strong>{checkLabel(check.id)}</strong>
         <p>{checkSentence(check)}</p>
       </div>
+      <LevelState level={check.level} quiet />
       {action && (
-        <button
-          type="button"
-          className="box-health-row-action"
-          onClick={() => onAction(action)}
-          disabled={busy}
-        >
-          {busy && <LoaderCircle className="box-health-spin" aria-hidden="true" />}
+        <button type="button" className="btn" onClick={() => onAction(action)} disabled={busy}>
+          {busy && <LoaderCircle className="is-spinning" aria-hidden="true" />}
           {busy ? t('boxHealth.backupRunning') : tr(`boxHealth.action.${ACTION_KEYS[action]}`)}
           {!busy && action !== 'run-backup' && <ChevronRight aria-hidden="true" />}
         </button>
@@ -557,18 +545,12 @@ function CheckRow({
 
 function BoxHealthSkeleton() {
   return (
-    <div className="box-health-skeleton" role="status">
-      <div className="box-health-skeleton-banner">
-        <span className="box-health-skeleton-icon" aria-hidden="true">
-          <LoaderCircle className="box-health-spin" />
-        </span>
-        <div>
-          <p className="box-health-skeleton-label">{t('boxHealth.loading')}</p>
-          <i aria-hidden="true" />
-          <i aria-hidden="true" />
-        </div>
+    <>
+      <div className="settings-verdict is-waiting" role="status">
+        <LoaderCircle className="is-spinning" aria-hidden="true" />
+        <p>{t('boxHealth.loading')}</p>
       </div>
-      <div className="box-health-skeleton-groups" aria-hidden="true">
+      <div className="box-health-skeleton" aria-hidden="true">
         {[0, 1, 2, 3].map((index) => (
           <div key={index}>
             <i />
@@ -578,7 +560,7 @@ function BoxHealthSkeleton() {
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -647,23 +629,23 @@ function TechnicalDetails({ report, raw }: { report: BoxHealthReport; raw: BoxHe
   const shown = allChecks(report);
   const sent = allChecks(raw);
   return (
-    <details className="box-health-technical">
-      <summary>
+    <details className="settings-disclosure box-health-technical">
+      <summary className="settings-heading is-minor">
         <ServerCog aria-hidden="true" />
-        <span>
-          <strong>{t('boxHealth.technical.title')}</strong>
-          <small>{t('boxHealth.technical.hint')}</small>
-        </span>
-        <ChevronRight className="box-health-technical-chevron" aria-hidden="true" />
+        <div>
+          <h3>{t('boxHealth.technical.title')}</h3>
+          <p>{t('boxHealth.technical.hint')}</p>
+        </div>
+        <ChevronRight className="settings-chevron" aria-hidden="true" />
       </summary>
-      <div className="box-health-technical-body">
+      <div>
         {sent.map((check, index) => (
           <section key={`${check.id}-${index}`} className="box-health-technical-block">
             <header>
               <code>{check.id}</code>
-              <span className={`box-health-pill is-${check.level}`}>{check.level}</span>
+              <span className={`settings-state ${stateClass[check.level]}`}>{check.level}</span>
               {shown[index] && shown[index].level !== check.level && (
-                <span className={`box-health-pill is-${shown[index].level}`}>
+                <span className={`settings-state ${stateClass[shown[index].level]}`}>
                   {t('boxHealth.technical.shownAs', { level: shown[index].level })}
                 </span>
               )}
