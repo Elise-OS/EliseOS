@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, MoonStar } from 'lucide-react-native';
+import { MoonStar } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { MobileApiError, mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
 import { colors } from '../theme';
 import { nightPathCardText } from './night-path-view';
 import { NightPathSheet, nightPathsQueryKey } from './NightPathSheet';
+import { Card, Row } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 /**
@@ -35,24 +36,18 @@ export function NightPathCard({
   const action = canManage ? t('nightPath.cardManage') : t('nightPath.cardView');
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t('nightPath.title')}. ${text}`}
-        accessibilityHint={action}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      >
-        <View style={styles.icon}>
-          <MoonStar size={24} color={colors.warn} strokeWidth={2} />
-        </View>
-        <View style={styles.text}>
-          <Text style={styles.eyebrow}>{t('nightPath.cardEyebrow')}</Text>
-          <Text style={styles.title}>{t('nightPath.title')}</Text>
-          <Text style={styles.detail}>{text}</Text>
+      <Card style={styles.card}>
+        <Row
+          first
+          icon={MoonStar}
+          title={t('nightPath.title')}
+          detail={text}
+          accessibilityLabel={`${t('nightPath.title')}. ${text} ${action}`}
+          onPress={() => setOpen(true)}
+        >
           <Text style={styles.action}>{action}</Text>
-        </View>
-        <ChevronRight size={20} color={colors.ink3} />
-      </Pressable>
+        </Row>
+      </Card>
       {open ? (
         <NightPathSheet
           server={server}
@@ -67,28 +62,6 @@ export function NightPathCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 17,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-  },
-  pressed: { opacity: 0.8 },
-  icon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.warnSoft,
-  },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  title: { color: colors.ink, fontSize: 22 },
-  detail: { color: colors.ink3, fontSize: 15, lineHeight: 21 },
-  action: { marginTop: 4, color: colors.blue, fontSize: 14, fontWeight: '600' },
+  card: { paddingVertical: 6 },
+  action: { marginTop: 6, color: colors.blue, fontSize: 15, lineHeight: 21, fontWeight: '600' },
 });

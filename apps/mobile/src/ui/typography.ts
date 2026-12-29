@@ -5,12 +5,14 @@ const NO_BREAK_HYPHEN = '\u2011';
 
 /**
  * Keeps what belongs together on one line: French puts a space before « ? » and « : », which must
- * never start a line, and a title should not break inside « peut-on ».
+ * never start a line, a figure stays with its unit, and a title should not break inside
+ * « peut-on ».
  */
 export function keepTogether(text: string, title = false) {
   const spaced = text
     .replace(/(?<=\S) (?=[?!:;»])/g, NO_BREAK_SPACE)
-    .replace(/« /g, `«${NO_BREAK_SPACE}`);
+    .replace(/« /g, `«${NO_BREAK_SPACE}`)
+    .replace(/(?<=\d) (?=(?:min|h|s|%|°C?|lx|W|kWh|Mo|Go)(?![\p{L}\d]))/gu, NO_BREAK_SPACE);
   return title ? spaced.replace(/(?<=\p{L})-(?=\p{L})/gu, NO_BREAK_HYPHEN) : spaced;
 }
 

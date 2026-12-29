@@ -1071,7 +1071,8 @@ const styles = StyleSheet.create({
     backgroundColor: ss.fill2,
   },
   segment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     minHeight: 44,
     paddingHorizontal: 6,
     borderRadius: 9,

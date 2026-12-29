@@ -13,6 +13,8 @@ import { tidyChildren } from './typography';
 
 /** Titles use the display cut of the font, from this size on. */
 const DISPLAY_FROM = 20;
+/** Only the largest titles are tightened as much as on the dashboard: smaller words would touch. */
+const LARGE_FROM = 34;
 
 type Cut = 'text' | 'display';
 /** The cut of the surrounding text, so a bold word inside a title keeps the font of the title. */
@@ -42,7 +44,10 @@ export function withFont(style: StyleProp<TextStyle>, surrounding: Cut | null) {
     return { cut, style: flat };
   const tightening =
     cut === 'display' && flat.letterSpacing === undefined && flat.fontSize !== undefined
-      ? { letterSpacing: Math.round(flat.fontSize * -2) / 100 }
+      ? {
+          letterSpacing:
+            Math.round(flat.fontSize * (flat.fontSize >= LARGE_FROM ? -2 : -0.75)) / 100,
+        }
       : null;
   return {
     cut,

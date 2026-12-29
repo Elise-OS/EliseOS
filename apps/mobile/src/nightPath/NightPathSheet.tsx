@@ -21,7 +21,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { currentLanguage, dateLocale, t } from '../i18n';
@@ -54,6 +54,7 @@ import {
   type NightPathDraft,
 } from './night-path-view';
 import { colors } from '../theme';
+import { Toggle } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 /** Same cache entry as the card of the home tab, so both always agree. */
@@ -350,14 +351,11 @@ function NightPathList({
                   pathBusy ? (
                     <ActivityIndicator color={ss.accent} />
                   ) : (
-                    <Switch
+                    <Toggle
                       value={path.enabled}
-                      onValueChange={() => onToggle(path)}
+                      onChange={() => onToggle(path)}
                       disabled={Boolean(busyId)}
-                      accessibilityLabel={t('nightPath.toggle', { name: path.name })}
-                      trackColor={{ false: ss.fill2, true: ss.success }}
-                      thumbColor={colors.surface}
-                      ios_backgroundColor={ss.fill2}
+                      label={t('nightPath.toggle', { name: path.name })}
                     />
                   )
                 ) : null}
@@ -528,13 +526,10 @@ function NightPathEditor({
             <Text style={[styles.flex, styles.switchLabel]}>
               {t('nightPath.includeBedExit', { resident: who })}
             </Text>
-            <Switch
+            <Toggle
               value={draft.includeBedExit}
-              onValueChange={(includeBedExit) => onChange({ ...draft, includeBedExit })}
-              accessibilityLabel={t('nightPath.includeBedExit', { resident: who })}
-              trackColor={{ false: ss.fill2, true: ss.success }}
-              thumbColor={colors.surface}
-              ios_backgroundColor={ss.fill2}
+              onChange={(includeBedExit) => onChange({ ...draft, includeBedExit })}
+              label={t('nightPath.includeBedExit', { resident: who })}
             />
           </View>
         ) : null}

@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
@@ -33,6 +33,7 @@ import {
   withStartHour,
 } from './heatwave-view';
 import { colors } from '../theme';
+import { Toggle } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 /** Same cache entry as the « Canicule » card of the Settings tab, so both always agree. */
@@ -311,14 +312,7 @@ function SettingSection({
           <Text style={styles.sectionTitle}>{title}</Text>
           <Text style={styles.sectionHint}>{hint}</Text>
         </View>
-        <Switch
-          value={enabled}
-          onValueChange={onToggle}
-          accessibilityLabel={title}
-          trackColor={{ false: ss.fill2, true: ss.success }}
-          thumbColor={colors.surface}
-          ios_backgroundColor={ss.fill2}
-        />
+        <Toggle value={enabled} onChange={onToggle} label={title} />
       </View>
       {children ? (
         <View style={[styles.controls, !enabled && styles.controlsOff]}>{children}</View>

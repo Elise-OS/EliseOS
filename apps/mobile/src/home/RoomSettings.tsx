@@ -13,7 +13,7 @@ import {
 } from '@elise/contracts';
 import { Check, Layers } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import {
   PrimaryButton,
@@ -27,6 +27,7 @@ import {
   useSetupStep,
 } from '../sensors/ui';
 import { colors } from '../theme';
+import { Toggle } from '../ui/panel';
 import { Text } from '../ui/Text';
 import { addKind, floorLabel, homeSetupWords, roomKindLabel } from './home-text';
 import { QuietButton } from './QuietButton';
@@ -253,12 +254,10 @@ export function RoomSettings({
         />
         <View style={styles.door}>
           <Text style={styles.doorText}>{t('homeConfig.room.frontDoor')}</Text>
-          <Switch
-            accessibilityLabel={t('homeConfig.room.frontDoor')}
+          <Toggle
+            label={t('homeConfig.room.frontDoor')}
             value={setup.entranceRoomId === roomId}
-            onValueChange={(on) => change({ ...setup, entranceRoomId: on ? roomId : null })}
-            trackColor={{ false: colors.lineStrong, true: colors.blue }}
-            thumbColor={colors.surface}
+            onChange={(on) => change({ ...setup, entranceRoomId: on ? roomId : null })}
           />
         </View>
       </SetupList>
