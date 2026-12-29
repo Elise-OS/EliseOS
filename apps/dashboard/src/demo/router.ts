@@ -1,4 +1,5 @@
 import { boxHealthDemoAnswer, boxHealthDemoState } from './box-health';
+import { HOME_TIME_ZONE } from './clock';
 import { demoHeatEpisode } from './heat';
 import {
   createHeatwaveDemo,
@@ -87,7 +88,7 @@ function createWebState() {
     home: {
       id: 'home-martin',
       name: t('router.martinHome'),
-      timezone: 'Europe/Paris',
+      timezone: HOME_TIME_ZONE,
       type: t('router.house'),
       address: 'Lyon',
       floorCount: 1,

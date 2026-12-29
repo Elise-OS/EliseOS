@@ -1,5 +1,6 @@
 // The “Maison Martin” scenario, ported from the mobile app demo (apps/mobile/src/demo/mock-api.ts)
 // so the web demo shows the same home, people and day. Keep both in step when the scenario changes.
+import { HOME_TIME_ZONE } from './clock';
 import { demoHeatEpisode, HEAT_EPISODE_WEATHER } from './heat';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -189,7 +190,7 @@ const DEMO_PODCAST_EPISODES = {
 const dateInParis = (offsetDays = 0) => {
   const date = new Date(Date.now() + offsetDays * DAY);
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Paris',
+    timeZone: HOME_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -212,7 +213,7 @@ function createDemoSession() {
   const homeSummary: HomeSummary = {
     from: iso(-DAY),
     to: iso(),
-    timezone: 'Europe/Paris',
+    timezone: HOME_TIME_ZONE,
     residentName: 'Jeanne Martin',
     presence: {
       sessionId: 'demo-presence-session',
@@ -1532,7 +1533,7 @@ function createDemoSession() {
       },
     ],
     canWrite: true,
-    timezone: 'Europe/Paris',
+    timezone: HOME_TIME_ZONE,
     today,
     residentName: 'Jeanne Martin',
   };
@@ -1587,7 +1588,7 @@ function createDemoSession() {
   };
 
   const calendar: CalendarPage = {
-    timezone: 'Europe/Paris',
+    timezone: HOME_TIME_ZONE,
     canWrite: true,
     items: [
       {
@@ -1686,7 +1687,7 @@ function createNightPaths(devices: SensorDevice[]): NightPathOverview {
     lights: count(room.id, (capability) => capability === 'light'),
   }));
   return {
-    timezone: 'Europe/Paris',
+    timezone: HOME_TIME_ZONE,
     rooms,
     paths: [
       {
@@ -2003,7 +2004,7 @@ function createScreenSnapshot(): ScreenSnapshot {
       url: '/welcome-home.jpg',
     },
     // The channel of the demo language that the family watches most.
-    ...defaultTvChannels(currentLanguage(), 'Europe/Paris')
+    ...defaultTvChannels(currentLanguage(), HOME_TIME_ZONE)
       .slice(0, 1)
       .map((channel) => ({
         id: 'dd421624-87ef-4afe-ab68-2cc26ec72918',
@@ -2116,7 +2117,7 @@ function createScreenSnapshot(): ScreenSnapshot {
     userId: 'person-claire',
     jitsiUrl: null,
     resident: 'Jeanne Martin',
-    timezone: 'Europe/Paris',
+    timezone: HOME_TIME_ZONE,
     // The TV shows the demo language: its channels follow it.
     language: currentLanguage(),
     visit: null,
