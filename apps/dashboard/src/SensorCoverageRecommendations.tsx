@@ -9,7 +9,6 @@ import {
   Radio,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   Wind,
   Zap,
 } from 'lucide-react';
@@ -69,7 +68,7 @@ export function SensorCoverageRecommendations({
         title={previewProduct.brand + ' · ' + productTexts(previewProduct).name}
         onClose={() => setPreviewProduct(null)}
       >
-        <div className="equipment-category-content coverage-product-sheet">
+        <div className="equipment-category-content">
           <div className="equipment-product-detail">
             <ProductPhoto product={previewProduct} />
             <div>
@@ -88,16 +87,16 @@ export function SensorCoverageRecommendations({
               ))}
             </div>
           )}
-          <div className="coverage-product-specs">
+          <dl className="equipment-product-specs">
             <div>
-              <small>{t('sensorCoverageRecommendations.power')}</small>
-              <strong>{productTexts(previewProduct).power}</strong>
+              <dt>{t('sensorCoverageRecommendations.power')}</dt>
+              <dd>{productTexts(previewProduct).power}</dd>
             </div>
             <div>
-              <small>{t('sensorCoverageRecommendations.protocol')}</small>
-              <strong>{previewProduct.protocol.toUpperCase()}</strong>
+              <dt>{t('sensorCoverageRecommendations.protocol')}</dt>
+              <dd>{previewProduct.protocol.toUpperCase()}</dd>
             </div>
-          </div>
+          </dl>
           <h4>{t('sensorCoverageRecommendations.documentedFeatures')}</h4>
           <ul>
             {productTexts(previewProduct).features.map((feature) => (
@@ -133,7 +132,7 @@ export function SensorCoverageRecommendations({
     <section className="coverage-explorer">
       {loading ? (
         <div className="coverage-explorer-state" role="status">
-          <Sparkles />
+          <RefreshCw className="is-spinning" aria-hidden="true" />
           <p>{t('sensorCoverageRecommendations.loadingTheCatalogue')}</p>
         </div>
       ) : error || !coverage ? (
@@ -148,7 +147,6 @@ export function SensorCoverageRecommendations({
         <>
           <header className="coverage-explorer-intro">
             <span className="coverage-explorer-eyebrow">
-              <Sparkles aria-hidden="true" />
               {t('sensorCoverageRecommendations.compatibilityCatalogue')}
             </span>
             <h2>{t('sensorCoverageRecommendations.sensorsDocumentedByElise')}</h2>
@@ -169,9 +167,7 @@ export function SensorCoverageRecommendations({
                   className={active ? 'is-active' : ''}
                   onClick={() => setChosenType(family.types[0]!)}
                 >
-                  <span className="coverage-family-icon">
-                    <Icon aria-hidden="true" />
-                  </span>
+                  <Icon aria-hidden="true" />
                   <span className="coverage-family-copy">
                     <strong>{coverageFamilyLabel(family.id)}</strong>
                     <small>
@@ -226,9 +222,7 @@ export function SensorCoverageRecommendations({
               </div>
               {!products.length ? (
                 <div className="coverage-empty-products">
-                  <span className="coverage-empty-icon">
-                    <Radio aria-hidden="true" />
-                  </span>
+                  <Radio aria-hidden="true" />
                   <strong>
                     {t('sensorCoverageRecommendations.noDocumentedModelCurrentlyAvailable')}
                   </strong>
