@@ -37,7 +37,8 @@ import {
   DEMO_TOKEN,
   resetDemoSession,
 } from '../src/demo/mock-api';
-import { registerPushNotifications } from '../src/notifications';
+import { MobilePasswordChange } from '../src/account/MobilePasswordChange';
+import { pushProblem, registerPushNotifications } from '../src/notifications';
 import { MobilePreparation } from '../src/setup/MobilePreparation';
 import { MobileSetup, type Locale } from '../src/setup/MobileSetup';
 import { WebHandoffModal } from '../src/setup/WebHandoffModal';
@@ -54,6 +55,7 @@ type Stage =
   | 'discovery'
   | 'preparing'
   | 'login'
+  | 'change-password'
   | 'setup'
   | 'dashboard-preview'
   | 'dashboard';
@@ -160,6 +162,10 @@ export default function HomeScreen() {
       if (!active()) return;
       setToken(savedToken);
       setUserName(user.displayName);
+      if (user.mustChangePassword) {
+        setStage('change-password');
+        return;
+      }
       await prefetchHomeData(queryClient, saved, savedToken);
       if (!active()) return;
       setStage('dashboard');
@@ -318,9 +324,14 @@ export default function HomeScreen() {
   }, [stage, server, token]);
 
   useEffect(() => {
-    if (stage === 'dashboard' && server && token && server.id !== DEMO_SERVER_ID) {
-      void registerPushNotifications(server, token).catch(() => undefined);
-    }
+    if (stage !== 'dashboard' || !server || !token || server.id === DEMO_SERVER_ID) return;
+    void registerPushNotifications(server, token).catch(() => undefined);
+    // Back from the phone settings, or from a place without network: try again.
+    const appState = AppState.addEventListener('change', (state: AppStateStatus) => {
+      if (state === 'active' && pushProblem())
+        void registerPushNotifications(server, token, { ask: false }).catch(() => undefined);
+    });
+    return () => appState.remove();
   }, [server, stage, token]);
 
   const visibleServers = useMemo(() => {
@@ -521,6 +532,10 @@ export default function HomeScreen() {
       await ServerRegistry.remember(server);
       setToken(result.accessToken);
       setUserName(result.user.displayName);
+      if (result.user.mustChangePassword) {
+        setStage('change-password');
+        return;
+      }
       setStage('boot');
       await prefetchHomeData(queryClient, server, result.accessToken);
       setStage('dashboard');
@@ -529,6 +544,15 @@ export default function HomeScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** An invited person chose their own password: the home opens. */
+  const openAfterPasswordChange = async () => {
+    if (!server || !token) return;
+    setPassword('');
+    setStage('boot');
+    await prefetchHomeData(queryClient, server, token);
+    setStage('dashboard');
   };
 
   const logout = async () => {
@@ -944,6 +968,17 @@ export default function HomeScreen() {
           </View>
         </SafeAreaView>
       </KeyboardAvoidingView>
+    );
+  }
+
+  if (stage === 'change-password' && server && token) {
+    return (
+      <MobilePasswordChange
+        server={server}
+        token={token}
+        onChanged={openAfterPasswordChange}
+        onCancel={logout}
+      />
     );
   }
 

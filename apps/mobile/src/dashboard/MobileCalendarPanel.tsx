@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Alert,
   Modal,
   Platform,
   Pressable,
@@ -19,6 +20,7 @@ import type { SavedServer } from '../discovery/types';
 import { dateLocale } from '../locale';
 import { MobileDateTimePicker } from '../MobileDateTimePicker';
 import { t } from '../i18n';
+import { recurrenceEnd } from './calendar-recurrence';
 import { useTabBarPadding } from './tabBarSpace';
 
 type PickerTarget = 'start' | 'end';
@@ -30,25 +32,6 @@ function nextHalfHour() {
   start.setSeconds(0, 0);
   start.setMinutes(Math.ceil((start.getMinutes() + 1) / 30) * 30);
   return start;
-}
-
-function recurrenceEnd(start: Date, recurrence: CalendarRecurrence, count: number) {
-  if (Number.isNaN(start.getTime()) || !Number.isInteger(count) || count < 1 || count > 400)
-    return null;
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  for (let index = 1; index < count; index += 1) {
-    if (recurrence === 'DAILY') end.setDate(end.getDate() + 1);
-    if (recurrence === 'WEEKLY') end.setDate(end.getDate() + 7);
-    if (recurrence === 'MONTHLY') {
-      const originalDay = end.getDate();
-      end.setDate(1);
-      end.setMonth(end.getMonth() + 1);
-      const lastDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
-      end.setDate(Math.min(originalDay, lastDay));
-    }
-  }
-  end.setHours(23, 59, 0, 0);
-  return end;
 }
 
 export function MobileCalendarPanel({
@@ -164,11 +147,13 @@ export function MobileCalendarPanel({
     onError: () => setError(t('mobileCalendarPanel.checkTheAppointmentAndIts')),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => mobileApi.deleteCalendar(server, token, id),
+    mutationFn: ({ id, scope }: { id: string; scope: 'ONE' | 'SERIES' }) =>
+      mobileApi.deleteCalendar(server, token, id, scope),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey });
       await client.invalidateQueries({ queryKey: ['elise', server.id, 'schedule'] });
     },
+    onError: () => Alert.alert(t('mobileCalendarPanel.couldNotDelete')),
   });
   const events = calendar.data?.items ?? [];
   const format = (value: string) =>
@@ -177,6 +162,30 @@ export function MobileCalendarPanel({
       timeStyle: 'short',
       timeZone: calendar.data?.timezone,
     });
+  const confirmRemoval = (event: (typeof events)[number]) =>
+    Alert.alert(
+      t('mobileCalendarPanel.deleteThisAppointment'),
+      `${event.title}\n${format(event.startsAt)}`,
+      [
+        { text: t('mobileCalendarPanel.cancel'), style: 'cancel' },
+        ...(event.seriesId
+          ? [
+              {
+                text: t('mobileCalendarPanel.deleteAllRepeats'),
+                style: 'destructive' as const,
+                onPress: () => remove.mutate({ id: event.id, scope: 'SERIES' }),
+              },
+            ]
+          : []),
+        {
+          text: event.seriesId
+            ? t('mobileCalendarPanel.deleteOnlyThisDate')
+            : t('mobileCalendarPanel.delete'),
+          style: 'destructive',
+          onPress: () => remove.mutate({ id: event.id, scope: 'ONE' }),
+        },
+      ],
+    );
   const formatPickerDate = (value: Date) =>
     value.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const formatPickerTime = (value: Date) =>
@@ -388,7 +397,12 @@ export function MobileCalendarPanel({
             <Text style={s.muted}>{format(event.startsAt)}</Text>
           </View>
           {calendar.data?.canWrite && (
-            <Pressable onPress={() => remove.mutate(event.id)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('mobileCalendarPanel.delete')} : ${event.title}`}
+              hitSlop={12}
+              onPress={() => confirmRemoval(event)}
+            >
               <Ionicons name="trash-outline" size={20} color="#9a5550" />
             </Pressable>
           )}

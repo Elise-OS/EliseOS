@@ -25,7 +25,7 @@ import type {
   SensorDevice,
 } from '@elise/contracts';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Alert,
   AppState,
@@ -56,7 +56,11 @@ import {
   preferredServerUrls,
   rememberActiveServerUrl,
 } from '../discovery/helpers';
-import { subscribeNotificationNavigation } from '../notifications';
+import {
+  pushProblem,
+  subscribeNotificationNavigation,
+  subscribePushProblem,
+} from '../notifications';
 import { relativeTime } from './formatters';
 import { isDemoServer } from '../demo/mock-api';
 import { colors } from '../theme';
@@ -218,6 +222,7 @@ export function DashboardApp({
 }: DashboardAppProps) {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const alertsBlocked = useSyncExternalStore(subscribePushProblem, pushProblem, pushProblem);
   // Floating tab bar: it sits low, over the home-indicator area like native iOS tab
   // bars, and pages scroll behind its glass. TAB_BAR_HEIGHT matches styles.tabBar.
   const tabBarBottom = Platform.OS === 'ios' ? Math.max(insets.bottom - 12, 10) : 0;
@@ -644,6 +649,23 @@ export function DashboardApp({
 
   return (
     <SafeAreaView style={styles.shell} edges={['top', 'left', 'right']}>
+      {tab === 'home' && !demoMode && !offline && alertsBlocked ? (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.pushWarning}
+          onPress={() => {
+            setSettingsSection('notifications');
+            setTab('settings');
+          }}
+        >
+          <Ionicons name="notifications-off-outline" size={20} color={colors.red} />
+          <View style={styles.pushWarningCopy}>
+            <Text style={styles.pushWarningTitle}>{t('dashboardApp.phoneGetsNoAlerts')}</Text>
+            <Text style={styles.pushWarningText}>{t('dashboardApp.phoneGetsNoAlertsHelp')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.red} />
+        </Pressable>
+      ) : null}
       {demoMode ? (
         <View style={styles.demoBanner}>
           <View style={styles.demoBannerLabel}>
@@ -2715,6 +2737,20 @@ function LoadMore({ onPress }: { onPress: () => void }) {
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 58 : 56;
 const styles = StyleSheet.create({
   shell: { flex: 1, backgroundColor: colors.cream },
+  pushWarning: {
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.redSoft,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EBCBCB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  pushWarningCopy: { flex: 1 },
+  pushWarningTitle: { color: colors.red, fontSize: 15, fontWeight: '900' },
+  pushWarningText: { color: colors.navy, fontSize: 14, lineHeight: 19, marginTop: 1 },
   demoBanner: {
     minHeight: 38,
     paddingHorizontal: 16,

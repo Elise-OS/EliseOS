@@ -60,9 +60,49 @@ export const subscribeNotificationNavigation = (
   };
 };
 
+/** Why this phone will not ring for an alert; null while everything is fine or not known yet. */
+export type PushProblem = 'permission-denied' | 'failed';
+let currentProblem: PushProblem | null = null;
+const problemListeners = new Set<() => void>();
+
+const setPushProblem = (problem: PushProblem | null) => {
+  if (currentProblem === problem) return;
+  currentProblem = problem;
+  problemListeners.forEach((listener) => listener());
+};
+
+export const pushProblem = () => currentProblem;
+export const subscribePushProblem = (listener: () => void) => {
+  problemListeners.add(listener);
+  return () => {
+    problemListeners.delete(listener);
+  };
+};
+
+/**
+ * Registers this phone for alerts and remembers when it did not work, so the home page can say
+ * so: a caregiver must not discover during an emergency that their phone never rings.
+ * `ask: false` reads the permission without showing the system question again.
+ */
 export async function registerPushNotifications(
   server: SavedServer,
   token: string,
+  { ask = true }: { ask?: boolean } = {},
+): Promise<PushRegistrationStatus> {
+  try {
+    const status = await register(server, token, ask);
+    setPushProblem(status === 'permission-denied' ? 'permission-denied' : null);
+    return status;
+  } catch (error) {
+    setPushProblem('failed');
+    throw error;
+  }
+}
+
+async function register(
+  server: SavedServer,
+  token: string,
+  ask: boolean,
 ): Promise<PushRegistrationStatus> {
   if (!Device.isDevice || Platform.OS === 'web') return 'device-required';
   if (Platform.OS === 'android') {
@@ -74,7 +114,7 @@ export async function registerPushNotifications(
   }
   const current = await Notifications.getPermissionsAsync();
   const permission =
-    current.status === Notifications.PermissionStatus.GRANTED
+    current.status === Notifications.PermissionStatus.GRANTED || !ask
       ? current
       : await Notifications.requestPermissionsAsync();
   if (permission.status !== Notifications.PermissionStatus.GRANTED) return 'permission-denied';

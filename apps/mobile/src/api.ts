@@ -274,8 +274,12 @@ export class MobileApiError extends Error {
 export const isMobileApiNetworkError = (error: unknown): error is MobileApiError =>
   error instanceof MobileApiError && (error.code === 'NETWORK' || error.code === 'TIMEOUT');
 
+/**
+ * The session no longer exists: sign in again. A 403 is not one of these: it refuses one action
+ * to someone who is still signed in, and must never sign them out (nor stop their alerts).
+ */
 export const isMobileApiAuthError = (error: unknown): error is MobileApiError =>
-  error instanceof MobileApiError && (error.status === 401 || error.status === 403);
+  error instanceof MobileApiError && error.status === 401;
 
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -480,7 +484,7 @@ export const mobileApi = {
       body: JSON.stringify(input),
     }),
   login: (server: SavedServer, identifier: string, password: string) =>
-    request<{ accessToken: string; user: { displayName: string } }>(
+    request<{ accessToken: string; user: { displayName: string; mustChangePassword?: boolean } }>(
       server,
       '/auth/mobile-login',
       undefined,
@@ -490,6 +494,12 @@ export const mobileApi = {
       },
     ),
   me: (server: SavedServer, token: string) => request<CurrentUser>(server, '/auth/me', token),
+  /** Replaces the temporary password of an invited person: nothing else opens before that. */
+  replaceTemporaryPassword: (server: SavedServer, token: string, newPassword: string) =>
+    request<{ user: CurrentUser }>(server, '/auth/change-password', token, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword }),
+    }),
   logout: (server: SavedServer, token: string) =>
     request<void>(server, '/auth/logout', token, { method: 'POST' }),
   health: (server: SavedServer) => request<{ status: string }>(server, '/system/health'),
