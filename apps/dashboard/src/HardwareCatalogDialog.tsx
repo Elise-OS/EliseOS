@@ -52,7 +52,10 @@ export function HardwareCatalogDialog({
       <div className="equipment-category-content">
         {selected ? (
           <>
-            <button className="equipment-text-button" onClick={() => setSelected(null)}>
+            <button
+              className="btn btn--quiet equipment-text-button"
+              onClick={() => setSelected(null)}
+            >
               <ArrowLeft />
               {t('hardwareCatalogDialog.allHardware')}
             </button>

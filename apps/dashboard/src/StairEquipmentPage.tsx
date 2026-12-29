@@ -116,7 +116,7 @@ export function StairEquipmentPage({
     return (
       <section className="room-equipment-page">
         <p>{t('stairEquipmentPage.theseStairsNoLongerExist')}</p>
-        <button className="equipment-secondary" onClick={onBack}>
+        <button className="btn" onClick={onBack}>
           {t('stairEquipmentPage.backToHome')}
         </button>
       </section>
@@ -240,10 +240,10 @@ export function StairEquipmentPage({
         </span>
       </nav>
 
-      <header className="room-equipment-header">
-        <div className="room-equipment-title">
-          <span className="equipment-kicker">{t('stairEquipmentPage.yourStairs')}</span>
-          <h1>{stairName}</h1>
+      <header className="room-equipment-header page-hero">
+        <div className="page-hero__copy">
+          <span className="page-hero__eyebrow">{t('stairEquipmentPage.yourStairs')}</span>
+          <h1 className="page-hero__title">{stairName}</h1>
           <div className="room-equipment-metadata">
             <span>
               <Stairs />
@@ -255,8 +255,8 @@ export function StairEquipmentPage({
             </span>
           </div>
         </div>
-        <div className="room-equipment-actions">
-          <button className="primary" onClick={() => openCategory()}>
+        <div className="page-hero__actions">
+          <button className="btn btn--primary" onClick={() => openCategory()}>
             <Plus /> {t('stairEquipmentPage.addASensor')}
           </button>
         </div>
@@ -349,7 +349,7 @@ export function StairEquipmentPage({
             {assigning ? (
               <>
                 <button
-                  className="equipment-text-button"
+                  className="btn btn--quiet equipment-text-button"
                   onClick={() => {
                     setAssigning(null);
                     setConfirmRemoval(false);
@@ -369,6 +369,7 @@ export function StairEquipmentPage({
                 <label className="equipment-field">
                   {t('stairEquipmentPage.name')}
                   <input
+                    className="field-input"
                     value={name}
                     maxLength={120}
                     onChange={(event) => setName(event.target.value)}
@@ -377,6 +378,7 @@ export function StairEquipmentPage({
                 <label className="equipment-field">
                   {t('stairEquipmentPage.locationOptional')}
                   <input
+                    className="field-input"
                     value={note}
                     maxLength={500}
                     onChange={(event) => setNote(event.target.value)}
@@ -385,7 +387,7 @@ export function StairEquipmentPage({
                 </label>
                 <footer className="equipment-dialog-footer">
                   <button
-                    className="equipment-primary"
+                    className="btn btn--primary"
                     disabled={busy || !name.trim()}
                     onClick={() => void associate()}
                   >
@@ -403,14 +405,14 @@ export function StairEquipmentPage({
                         <p>{t('stairEquipmentPage.itWillBeRemovedFrom')}</p>
                         <div>
                           <button
-                            className="equipment-secondary"
+                            className="btn"
                             disabled={busy}
                             onClick={() => setConfirmRemoval(false)}
                           >
                             {t('stairEquipmentPage.cancel')}
                           </button>
                           <button
-                            className="equipment-delete-confirm"
+                            className="btn btn--danger"
                             disabled={busy}
                             onClick={() => void removeDevice()}
                           >
@@ -420,7 +422,7 @@ export function StairEquipmentPage({
                       </div>
                     ) : (
                       <button
-                        className="equipment-delete-trigger"
+                        className="btn btn--danger equipment-delete-trigger"
                         disabled={busy}
                         onClick={() => setConfirmRemoval(true)}
                       >
@@ -432,7 +434,10 @@ export function StairEquipmentPage({
               </>
             ) : product ? (
               <>
-                <button className="equipment-text-button" onClick={() => setProduct(null)}>
+                <button
+                  className="btn btn--quiet equipment-text-button"
+                  onClick={() => setProduct(null)}
+                >
                   <ArrowLeft /> {t('stairEquipmentPage.allProducts')}
                 </button>
                 <div className="equipment-product-detail">
@@ -453,7 +458,7 @@ export function StairEquipmentPage({
                   ))}
                 </ul>
                 <footer className="equipment-dialog-footer">
-                  <button className="equipment-primary" onClick={() => void startInstall(product)}>
+                  <button className="btn btn--primary" onClick={() => void startInstall(product)}>
                     {t('stairEquipmentPage.installThisSensor')} <ChevronRight />
                   </button>
                 </footer>
@@ -497,10 +502,11 @@ export function StairEquipmentPage({
                             )}
                           </div>
                           <div className="equipment-device-actions">
-                            <button onClick={() => editDevice(device)}>
+                            <button className="btn" onClick={() => editDevice(device)}>
                               {t('stairEquipmentPage.manage')}
                             </button>
                             <button
+                              className="btn"
                               onClick={() => {
                                 setGuideId(device.id);
                                 setCategory(undefined);

@@ -139,7 +139,7 @@ export function SensorCoverageRecommendations({
       ) : error || !coverage ? (
         <div className="coverage-explorer-state" role="alert">
           <p>{error || t('sensorCoverageRecommendations.catalogueUnavailable')}</p>
-          <button className="equipment-secondary" onClick={onRetry}>
+          <button className="btn" onClick={onRetry}>
             <RefreshCw />
             {t('sensorCoverageRecommendations.tryAgain')}
           </button>
@@ -270,13 +270,13 @@ export function SensorCoverageRecommendations({
       {!loading && !error && coverage && (onBack || onContinue) && (
         <footer className="coverage-explorer-footer">
           {onBack && (
-            <button className="equipment-secondary" onClick={onBack}>
+            <button className="btn" onClick={onBack}>
               <ArrowLeft />
               {t('sensorCoverageRecommendations.editThePlan')}
             </button>
           )}
           {onContinue && (
-            <button className="equipment-primary" onClick={onContinue}>
+            <button className="btn btn--primary" onClick={onContinue}>
               {t('sensorCoverageRecommendations.finishSetup')}
               <ArrowRight />
             </button>

@@ -41,12 +41,7 @@ export function EquipmentDialog({
       >
         <header className="equipment-dialog-heading">
           <h2 id={titleId}>{title}</h2>
-          <button
-            className="equipment-icon-button"
-            onClick={onClose}
-            disabled={busy}
-            aria-label={closeLabel}
-          >
+          <button className="icon-btn" onClick={onClose} disabled={busy} aria-label={closeLabel}>
             <X />
           </button>
         </header>

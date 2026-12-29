@@ -250,7 +250,7 @@ export function SensorInstallationGuide({
             </span>
           </div>
           <button
-            className="equipment-test-action"
+            className="btn btn--primary equipment-test-action"
             disabled={busy || !!testing || !device.room}
             onClick={() => void runTest()}
           >
@@ -275,7 +275,7 @@ export function SensorInstallationGuide({
       )}
       {onDone && (
         <footer className="equipment-dialog-footer">
-          <button className="equipment-primary" disabled={busy} onClick={onDone}>
+          <button className="btn btn--primary" disabled={busy} onClick={onDone}>
             {t('sensorInstallationGuide.done')}
             <Check />
           </button>

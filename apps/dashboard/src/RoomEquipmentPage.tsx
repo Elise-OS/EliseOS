@@ -425,7 +425,7 @@ export function RoomEquipmentPage({
     return (
       <section className="room-equipment-page">
         <p>{t('roomEquipmentPage.thisRoomNoLongerExists')}</p>
-        <button className="equipment-secondary" onClick={onBack}>
+        <button className="btn" onClick={onBack}>
           {t('roomEquipmentPage.backToHome')}
         </button>
       </section>
@@ -642,10 +642,10 @@ export function RoomEquipmentPage({
           {room.name}
         </span>
       </nav>
-      <header className="room-equipment-header">
-        <div className="room-equipment-title">
-          <span className="equipment-kicker">{t('roomEquipmentPage.yourRoom')}</span>
-          <h1 ref={title} tabIndex={-1}>
+      <header className="room-equipment-header page-hero">
+        <div className="page-hero__copy">
+          <span className="page-hero__eyebrow">{t('roomEquipmentPage.yourRoom')}</span>
+          <h1 className="page-hero__title" ref={title} tabIndex={-1}>
             {room.name}
           </h1>
           <div className="room-equipment-metadata">
@@ -672,9 +672,9 @@ export function RoomEquipmentPage({
             </span>
           </div>
         </div>
-        <div className="room-equipment-actions">
+        <div className="page-hero__actions">
           <button
-            className="primary"
+            className="btn btn--primary"
             onClick={() => {
               setMore(true);
               setError('');
@@ -877,7 +877,7 @@ export function RoomEquipmentPage({
                 </button>
                 {!items.length && (
                   <button
-                    className="room-sensor-hide"
+                    className="icon-btn room-sensor-hide"
                     disabled={busy}
                     onClick={() => void preference(id, true)}
                     aria-label={`${t('roomEquipmentPage.hide')} ${sensorCategoryLabel(definition.id)}`}
@@ -968,6 +968,7 @@ export function RoomEquipmentPage({
                 <label className="equipment-field">
                   {t('roomEquipmentPage.whatDoesThisOpeningMonitor')}
                   <select
+                    className="field-input"
                     value={openingType}
                     onChange={(e) => setOpeningType(e.target.value as ContactRole)}
                   >
@@ -993,6 +994,7 @@ export function RoomEquipmentPage({
                     <label className="equipment-field">
                       {t('roomEquipmentPage.whenTheBedIsOccupied')}
                       <select
+                        className="field-input"
                         value={bedOccupiedWhen}
                         onChange={(event) =>
                           setBedOccupiedWhen(event.target.value as 'CLOSED' | 'OPEN')
@@ -1008,7 +1010,7 @@ export function RoomEquipmentPage({
               {assigning ? (
                 <>
                   <button
-                    className="equipment-text-button"
+                    className="btn btn--quiet equipment-text-button"
                     onClick={() => {
                       setAssigning(null);
                     }}
@@ -1078,11 +1080,17 @@ export function RoomEquipmentPage({
                   </h4>
                   <label className="equipment-field">
                     {t('roomEquipmentPage.sensorName')}
-                    <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+                    <input
+                      className="field-input"
+                      value={name}
+                      maxLength={120}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </label>
                   <label className="equipment-field">
                     {t('roomEquipmentPage.locationOptional')}
                     <input
+                      className="field-input"
                       value={note}
                       maxLength={500}
                       onChange={(e) => setNote(e.target.value)}
@@ -1091,7 +1099,7 @@ export function RoomEquipmentPage({
                   </label>
                   <footer className="equipment-dialog-footer">
                     <button
-                      className="equipment-primary"
+                      className="btn btn--primary"
                       disabled={busy || !name.trim() || (category === 'contact' && !openingType)}
                       onClick={() => void associate()}
                     >
@@ -1106,7 +1114,10 @@ export function RoomEquipmentPage({
                 </>
               ) : product ? (
                 <>
-                  <button className="equipment-text-button" onClick={() => setProduct(null)}>
+                  <button
+                    className="btn btn--quiet equipment-text-button"
+                    onClick={() => setProduct(null)}
+                  >
                     <ArrowLeft />
                     {t('roomEquipmentPage.allProducts')}
                   </button>
@@ -1173,7 +1184,7 @@ export function RoomEquipmentPage({
                   </small>
                   <footer className="equipment-dialog-footer">
                     <button
-                      className="equipment-primary"
+                      className="btn btn--primary"
                       disabled={
                         busy ||
                         (category === 'contact' && !openingType) ||
@@ -1244,10 +1255,11 @@ export function RoomEquipmentPage({
                               )}
                             </div>
                             <div className="equipment-device-actions">
-                              <button onClick={() => editDevice(device)}>
+                              <button className="btn" onClick={() => editDevice(device)}>
                                 {t('roomEquipmentPage.manage')}
                               </button>
                               <button
+                                className="btn"
                                 onClick={() => {
                                   setGuideId(device.id);
                                   setCategory(null);
@@ -1263,7 +1275,7 @@ export function RoomEquipmentPage({
                   )}
                   <h3>{t('roomEquipmentPage.addASensor')}</h3>
                   <div
-                    className="equipment-catalog-tabs"
+                    className="segmented equipment-catalog-tabs"
                     role="tablist"
                     aria-label={t('roomEquipmentPage.sensorChoice')}
                   >

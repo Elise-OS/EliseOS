@@ -184,7 +184,7 @@ export function CameraNetworkOnboarding({
             ))}
           </ol>
           <button
-            className="equipment-primary equipment-search-button"
+            className="btn btn--primary equipment-search-button"
             disabled={scanning}
             onClick={() => void discover()}
           >
@@ -290,6 +290,7 @@ export function CameraNetworkOnboarding({
               <label className="equipment-field">
                 {t('cameraNetworkOnboarding.cameraName')}
                 <input
+                  className="field-input"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   required
@@ -303,6 +304,7 @@ export function CameraNetworkOnboarding({
                 <label className="equipment-field">
                   {t('cameraNetworkOnboarding.localUsername')}
                   <input
+                    className="field-input"
                     autoComplete="username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
@@ -313,6 +315,7 @@ export function CameraNetworkOnboarding({
                 <label className="equipment-field">
                   {t('cameraNetworkOnboarding.cameraPassword')}
                   <input
+                    className="field-input"
                     type="password"
                     autoComplete="current-password"
                     value={password}
@@ -334,7 +337,7 @@ export function CameraNetworkOnboarding({
               <footer className="equipment-dialog-footer camera-network-form-footer">
                 <button
                   type="button"
-                  className="equipment-secondary"
+                  className="btn"
                   onClick={() => {
                     setError('');
                     setStep(1);
@@ -343,7 +346,7 @@ export function CameraNetworkOnboarding({
                   <ArrowLeft aria-hidden="true" /> {t('cameraNetworkOnboarding.back')}
                 </button>
                 <button
-                  className="equipment-primary"
+                  className="btn btn--primary"
                   type="submit"
                   disabled={
                     !name.trim() || (selected.authenticationRequired && !password) || !consented
@@ -358,7 +361,7 @@ export function CameraNetworkOnboarding({
             <footer className="equipment-dialog-footer">
               <button
                 type="button"
-                className="equipment-secondary"
+                className="btn"
                 onClick={() => {
                   setError('');
                   setStep(1);
@@ -420,7 +423,7 @@ export function CameraNetworkOnboarding({
               <footer className="equipment-dialog-footer camera-network-form-footer">
                 <button
                   type="button"
-                  className="equipment-secondary"
+                  className="btn"
                   disabled={saving}
                   onClick={() => {
                     setError('');
@@ -432,7 +435,7 @@ export function CameraNetworkOnboarding({
                 </button>
                 <button
                   type="button"
-                  className="equipment-primary"
+                  className="btn btn--primary"
                   disabled={saving}
                   onClick={() => void addCamera()}
                 >

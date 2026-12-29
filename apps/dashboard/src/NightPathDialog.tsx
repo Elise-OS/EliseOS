@@ -108,13 +108,14 @@ export function NightPathEditor({
   const who = resident || t('nightPath.theResident');
   return (
     <div className="night-path-editor">
-      <button className="equipment-text-button" onClick={onCancel} disabled={busy}>
+      <button className="btn btn--quiet equipment-text-button" onClick={onCancel} disabled={busy}>
         <ArrowLeft />
         {t('nightPath.backToPaths')}
       </button>
       <label className="equipment-field">
         {t('nightPath.name')}
         <input
+          className="field-input"
           value={draft.name}
           maxLength={80}
           onChange={(event) => onChange({ ...draft, name: event.target.value })}
@@ -172,6 +173,7 @@ export function NightPathEditor({
           <label className="equipment-field">
             {t('nightPath.from')}
             <input
+              className="field-input"
               type="time"
               value={formatNightPathTime(draft.startMinute)}
               onChange={(event) => {
@@ -183,6 +185,7 @@ export function NightPathEditor({
           <label className="equipment-field">
             {t('nightPath.to')}
             <input
+              className="field-input"
               type="time"
               value={formatNightPathTime(draft.endMinute)}
               onChange={(event) => {
@@ -310,7 +313,7 @@ export function NightPathEditor({
       )}
       <footer className="equipment-dialog-footer night-path-footer">
         <button
-          className="equipment-secondary"
+          className="btn"
           type="button"
           disabled={busy || testing || !draft.lightRoomIds.length}
           onClick={onTest}
@@ -318,11 +321,11 @@ export function NightPathEditor({
           {testing ? <LoaderCircle className="is-spinning" /> : <Lightbulb />}
           {t('nightPath.test')}
         </button>
-        <button className="equipment-secondary" type="button" disabled={busy} onClick={onCancel}>
+        <button className="btn" type="button" disabled={busy} onClick={onCancel}>
           {t('nightPath.cancel')}
         </button>
         <button
-          className="equipment-primary"
+          className="btn btn--primary"
           type="button"
           disabled={busy || Boolean(problem)}
           onClick={onSave}
@@ -390,7 +393,7 @@ export function NightPathList({
           <strong>{t('nightPath.emptyTitle')}</strong>
           <p>{t('nightPath.emptyText')}</p>
           {canManage && (
-            <button className="equipment-primary" onClick={onCreate}>
+            <button className="btn btn--primary" onClick={onCreate}>
               <Plus />
               {t('nightPath.create')}
             </button>
@@ -437,14 +440,14 @@ export function NightPathList({
                   <div className="night-path-confirm" role="group">
                     <span>{t('nightPath.confirmDelete')}</span>
                     <button
-                      className="equipment-secondary"
+                      className="btn"
                       onClick={() => onAskDelete(null)}
                       disabled={busyId === path.id}
                     >
                       {t('nightPath.keep')}
                     </button>
                     <button
-                      className="equipment-secondary night-path-danger"
+                      className="btn btn--danger"
                       onClick={() => onDelete(path)}
                       disabled={busyId === path.id}
                     >
@@ -454,12 +457,12 @@ export function NightPathList({
                   </div>
                 ) : (
                   <div className="night-path-card-actions">
-                    <button className="equipment-secondary" onClick={() => onEdit(path)}>
+                    <button className="btn" onClick={() => onEdit(path)}>
                       <Pencil />
                       {t('nightPath.edit')}
                     </button>
                     <button
-                      className="equipment-text-button night-path-delete"
+                      className="btn btn--quiet night-path-delete"
                       onClick={() => onAskDelete(path.id)}
                     >
                       <Trash2 />
