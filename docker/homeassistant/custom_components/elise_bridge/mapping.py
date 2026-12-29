@@ -7,6 +7,7 @@ from typing import Any
 
 # A Home Assistant event entity keeps the time of its last press as its state.
 FRESH_BUTTON_EVENT_SECONDS = 60
+WAKING_BUTTON_EVENT_SECONDS = 5
 
 
 CAPABILITIES = {
@@ -101,16 +102,23 @@ def is_new_button_press(old_value: Any, new_value: Any, now: datetime) -> bool:
     Home Assistant restores the last press (timestamp state and event_type) after a
     restart, and again when Zigbee2MQTT marks the button available after being offline.
     Those state changes must never become a new SOS.
+
+    A button that nobody pressed for a day is marked offline, and the press itself brings it
+    back online: Home Assistant then goes straight from "unavailable" to that press. Only a
+    press of this very instant counts in that case.
     """
-    if old_value is None or old_value == "unavailable" or old_value == new_value:
+    if old_value is None or old_value == new_value:
         return False
+    fresh_seconds = (
+        WAKING_BUTTON_EVENT_SECONDS if old_value == "unavailable" else FRESH_BUTTON_EVENT_SECONDS
+    )
     try:
         pressed_at = datetime.fromisoformat(str(new_value).replace("Z", "+00:00"))
     except ValueError:
         return False
     if pressed_at.tzinfo is None:
         return False
-    return abs((now - pressed_at).total_seconds()) <= FRESH_BUTTON_EVENT_SECONDS
+    return abs((now - pressed_at).total_seconds()) <= fresh_seconds
 
 
 def device_model(model: str | None, model_id: str | None) -> str | None:

@@ -30,3 +30,24 @@ def test_reads_fake_proc_sys_and_docker(monkeypatch, tmp_path):
     assert result['containers'][0]['name'] == 'api'
     assert result['diskErrors'] == {'count': 0, 'recent': []}
     assert result['backup']['last'] is None
+
+def fake_ip(tmp_path, routes, addresses):
+    script = tmp_path / 'bin' / 'ip'
+    (tmp_path / 'routes.json').write_text(json.dumps(routes))
+    for name, items in addresses.items():
+        (tmp_path / f'{name}.json').write_text(json.dumps([{'ifname': name, 'addr_info': items}]))
+    script.write_text(f'#!/bin/sh\nif [ "$3" = route ]; then cat {tmp_path}/routes.json; else cat {tmp_path}/"$6".json; fi\n')
+    script.chmod(0o755)
+
+def test_reports_the_home_network_of_the_box(monkeypatch, tmp_path):
+    agent = load_agent(monkeypatch, tmp_path)
+    fake_ip(tmp_path, [{'dst': 'default', 'dev': 'eth0'}, {'dst': 'default', 'dev': 'wlan0'}], {
+        'eth0': [{'family': 'inet', 'local': '192.168.0.42', 'prefixlen': 24, 'scope': 'global'}],
+        'wlan0': [{'family': 'inet', 'local': '10.1.7.20', 'prefixlen': 16, 'scope': 'global'}],
+    })
+    assert agent.networks() == ['192.168.0.0/24', '10.1.7.0/24']
+
+def test_reports_no_network_without_a_default_route(monkeypatch, tmp_path):
+    agent = load_agent(monkeypatch, tmp_path)
+    fake_ip(tmp_path, [], {})
+    assert agent.networks() == []

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only host health endpoint and asynchronous backup trigger for Élise."""
 from __future__ import annotations
-import glob, json, os, re, shutil, subprocess, threading, time
+import glob, ipaddress, json, os, re, shutil, subprocess, threading, time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
 from socketserver import UnixStreamServer
@@ -63,6 +63,22 @@ def status() -> dict[str, Any]:
     match=re.search(r'0x([0-9a-fA-F]+)',throttled or '')
     return {'checkedAt':datetime.now(timezone.utc).isoformat(), 'disk':{'root':disk('/'), 'docker':disk('/var/lib/docker')}, 'memory':mem, 'temperatureC':temps or None, 'throttled':int(match.group(1),16) if match else None, 'throttledApplicable':throttled_applicable, 'uptimeSeconds':float(uptime.split()[0]) if uptime else None, 'load':load.split()[:3] if load else None, 'containers':containers if ids is not None else None, 'diskErrors':{'count':len(lines) if errors is not None else None,'recent':lines[-5:]}, 'backup':{'running':RUNNING,'last':backup}}
 
+def networks() -> list[str]:
+    """Home networks of the box (interfaces that hold a default route), as CIDR ranges."""
+    try: routes=json.loads(command('ip','-j','-4','route','show','default') or '[]')
+    except ValueError: return []
+    found: list[str]=[]
+    for dev in dict.fromkeys(route.get('dev') for route in routes if route.get('dev')):
+        try: interfaces=json.loads(command('ip','-j','-4','addr','show','dev',dev) or '[]')
+        except ValueError: continue
+        for address in (item for interface in interfaces for item in interface.get('addr_info',[])):
+            if address.get('scope') != 'global' or not address.get('local'): continue
+            # A larger network is limited to the 256 addresses around the box.
+            prefix=max(24, int(address.get('prefixlen',32)))
+            cidr=str(ipaddress.ip_network(f"{address['local']}/{prefix}", strict=False))
+            if cidr not in found: found.append(cidr)
+    return found
+
 def run_backup() -> None:
     global RUNNING
     try: subprocess.run([BACKUP_SCRIPT], check=False, timeout=3600)
@@ -71,8 +87,10 @@ def run_backup() -> None:
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
-        if self.path != '/status': self.send_error(404); return
-        payload=json.dumps(status()).encode(); self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(payload))); self.end_headers(); self.wfile.write(payload)
+        if self.path == '/status': value: Any=status()
+        elif self.path == '/network': value={'networks': networks()}
+        else: self.send_error(404); return
+        payload=json.dumps(value).encode(); self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(payload))); self.end_headers(); self.wfile.write(payload)
     def do_POST(self) -> None:
         global RUNNING
         if self.path != '/backup': self.send_error(404); return

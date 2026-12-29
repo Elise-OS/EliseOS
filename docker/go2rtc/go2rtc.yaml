@@ -1,5 +1,5 @@
 app:
-  modules: [api, rtsp, webrtc, ffmpeg, mjpeg]
+  modules: [api, rtsp, webrtc, ffmpeg, mjpeg, mp4]
 
 api:
   listen: ':1984'
@@ -8,6 +8,9 @@ api:
     - /api/streams
     - /api/webrtc
     - /api/frame.jpeg
+    - /api/stream.mp4
+    # Cuts the videos already open when a camera becomes private.
+    - /api/restart
 
 rtsp:
   listen: ':8554'

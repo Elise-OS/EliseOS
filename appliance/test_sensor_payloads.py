@@ -125,6 +125,12 @@ class ButtonReplayTests(unittest.TestCase):
         # Even if the old press was recent, coming back online is not a press.
         self.assertFalse(mapping.is_new_button_press("unavailable", "2026-11-12T08:00:20.000+00:00", self.NOW))
 
+    def test_press_that_wakes_an_offline_button_is_kept(self):
+        # Not used for a day, the SOS button is marked offline: its next press must still count.
+        self.assertTrue(
+            mapping.is_new_button_press("unavailable", "2026-11-12T08:00:29.512+00:00", self.NOW)
+        )
+
     def test_stale_or_unchanged_timestamp_is_ignored(self):
         self.assertFalse(
             mapping.is_new_button_press("unknown", "2026-11-11T19:00:00.000+00:00", self.NOW)

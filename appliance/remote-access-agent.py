@@ -20,6 +20,13 @@ COMPOSE_DIR = os.environ.get("ELISE_COMPOSE_DIR", "/opt/elise/current")
 SERVE_PORT = 8443
 AUTH_URL: str | None = None
 AUTH_PROCESS: subprocess.Popen[str] | None = None
+# A new Tailscale account must first allow private HTTPS: `tailscale serve` then prints a link
+# and waits for the family's agreement, however long that takes.
+SERVE_URL: str | None = None
+# Kept until the whole activation is over, cameras included.
+SERVE_PROCESS: subprocess.Popen[str] | None = None
+# Shorter than the 8 seconds the mobile app waits for an answer.
+ENABLE_ANSWER_SECONDS = 5
 LOCK = threading.Lock()
 
 
@@ -74,6 +81,8 @@ def status() -> dict[str, Any]:
         "authUrl": AUTH_URL,
         "actionRequired": "RETRY",
     }
+    with LOCK:
+        consent_url, activating = SERVE_URL, SERVE_PROCESS is not None
     try:
         tailscale = command_json("tailscale", "status", "--json")
     except (FileNotFoundError, RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError):
@@ -105,11 +114,16 @@ def status() -> dict[str, Any]:
         enabled = False
     base["httpsAvailable"] = enabled
     base["remoteUrl"] = f"https://{dns_name}:{SERVE_PORT}" if dns_name and enabled else None
-    base["state"] = "READY" if enabled and base["webrtcAvailable"] else (
-        "DEGRADED" if enabled else "CONFIGURING"
-    )
+    if activating:
+        # The camera service restarts: the screens keep asking until it is back.
+        base["remoteUrl"] = None
+        base["state"] = "CONFIGURING"
+    else:
+        base["state"] = "READY" if enabled and base["webrtcAvailable"] else (
+            "DEGRADED" if enabled else "CONFIGURING"
+        )
     base["actionRequired"] = "NONE" if enabled else "ENABLE_HTTPS"
-    base["authUrl"] = None
+    base["authUrl"] = None if enabled else consent_url
     return base
 
 
@@ -148,25 +162,86 @@ def connect(hostname: str | None) -> dict[str, Any]:
     return status()
 
 
-def enable() -> dict[str, Any]:
-    current = status()
-    if current["state"] in {"SIGNED_OUT", "AUTHORIZING", "UNAVAILABLE"}:
-        raise RuntimeError("Tailscale doit d’abord être rattaché au compte de la famille")
-    result = run(
-        "tailscale",
-        "serve",
-        "--bg",
-        "--yes",
-        f"--https={SERVE_PORT}",
-        f"http://127.0.0.1:{TARGET_PORT}",
-    )
-    if result.returncode != 0:
-        raise RuntimeError((result.stderr or result.stdout).strip())
+def follow_serve(process: subprocess.Popen[str], progress: threading.Event, output: list[str]) -> None:
+    """Reads what Tailscale says, then finishes the activation once it has accepted."""
+    global SERVE_PROCESS, SERVE_URL
+    for line in process.stdout or ():
+        output.append(line.strip())
+        match = re.search(r"https://login\.tailscale\.com/\S+", line)
+        if match:
+            with LOCK:
+                if SERVE_PROCESS is process:
+                    SERVE_URL = match.group(0).rstrip(".,")
+            progress.set()
+    process.wait()
+    progress.set()
+    try:
+        if process.returncode == 0:
+            finish_activation()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        # The state then shows that the cameras need attention.
+        print(f"Remote cameras could not be prepared: {error}", flush=True)
+    finally:
+        with LOCK:
+            if SERVE_PROCESS is process:
+                SERVE_PROCESS = None
+
+
+def finish_activation() -> None:
+    global SERVE_URL
+    if not serve_is_enabled(command_json("tailscale", "serve", "status", "--json")):
+        return
+    with LOCK:
+        SERVE_URL = None
     tailscale = command_json("tailscale", "status", "--json")
     self_node = tailscale.get("Self") if isinstance(tailscale.get("Self"), dict) else {}
     full_dns_name = str(self_node.get("DNSName") or "").rstrip(".")
     if full_dns_name:
         configure_webrtc(full_dns_name)
+
+
+def stop_serve_request() -> None:
+    global SERVE_PROCESS, SERVE_URL
+    with LOCK:
+        process, SERVE_PROCESS, SERVE_URL = SERVE_PROCESS, None, None
+    if process is not None and process.poll() is None:
+        process.terminate()
+
+
+def enable() -> dict[str, Any]:
+    global SERVE_PROCESS
+    current = status()
+    if current["state"] in {"SIGNED_OUT", "AUTHORIZING", "UNAVAILABLE"}:
+        raise RuntimeError("Tailscale doit d’abord être rattaché au compte de la famille")
+    with LOCK:
+        finishing = SERVE_PROCESS is not None and SERVE_PROCESS.poll() == 0
+    if finishing:
+        return current
+    # A request left without an answer is asked again: its link may be too old.
+    stop_serve_request()
+    process = subprocess.Popen(
+        [
+            "tailscale",
+            "serve",
+            "--bg",
+            "--yes",
+            f"--https={SERVE_PORT}",
+            f"http://127.0.0.1:{TARGET_PORT}",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        env={**os.environ, "LC_ALL": "C"},
+    )
+    with LOCK:
+        SERVE_PROCESS = process
+    progress = threading.Event()
+    output: list[str] = []
+    threading.Thread(target=follow_serve, args=(process, progress, output), daemon=True).start()
+    progress.wait(ENABLE_ANSWER_SECONDS)
+    if process.poll() not in (None, 0):
+        print(f"tailscale serve: {' '.join(output)}", flush=True)
+        raise RuntimeError("Tailscale a refusé d’ouvrir l’accès privé. Réessayez dans un instant.")
     return status()
 
 
@@ -180,8 +255,11 @@ def configure_webrtc(candidate: str) -> None:
     lines.append(f"ELISE_WEBRTC_CANDIDATE={candidate}")
     temporary = f"{env_file}.tmp"
     with open(temporary, "w", encoding="utf-8") as output:
+        os.chmod(temporary, 0o600)
         output.write("\n".join(lines) + "\n")
-    os.chmod(temporary, 0o600)
+        # A power cut must never leave this file empty: it holds the whole configuration.
+        output.flush()
+        os.fsync(output.fileno())
     os.replace(temporary, env_file)
     compose = [
         "docker", "compose", "--project-name", "elise-os", "--env-file", env_file,
@@ -197,6 +275,7 @@ def configure_webrtc(candidate: str) -> None:
 
 
 def disable() -> dict[str, Any]:
+    stop_serve_request()
     result = run("tailscale", "serve", f"--https={SERVE_PORT}", "off")
     if result.returncode != 0:
         raise RuntimeError((result.stderr or result.stdout).strip())
@@ -224,7 +303,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(404, {"error": "Not found"})
                 return
             self.respond(200, result)
-        except (ValueError, RuntimeError, FileNotFoundError, subprocess.TimeoutExpired) as error:
+        except subprocess.TimeoutExpired:
+            self.respond(503, {"error": "Tailscale ne répond pas. Réessayez dans un instant."})
+        except (ValueError, RuntimeError, OSError) as error:
             self.respond(503, {"error": str(error)})
 
     def respond(self, code: int, payload: dict[str, Any]) -> None:

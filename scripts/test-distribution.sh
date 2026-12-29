@@ -11,6 +11,15 @@ bash -n "$root/install/install-elise.sh" "$root/install/elise" \
   "$root/scripts/install-jitsi.sh" "$root/appliance/elise-screen-session.sh" \
   "$root/appliance/elise-zigbee-setup.sh"
 bash "$root/scripts/detect-zigbee-adapter.test.sh"
+sh -n "$root/scripts/backup.sh" && sh -n "$root/scripts/restore.sh" && sh -n "$root/scripts/restore-database.sh"
+bash "$root/scripts/restore.test.sh"
+# A failed update restores into a new database: `--clean` over the live one keeps the newer
+# release's tables, and every later update then fails.
+if grep -nE 'pg_restore .*--clean' "$root/install/install-elise.sh" "$root/scripts/restore"*.sh | grep -v ':#'; then
+  echo "Use scripts/restore-database.sh instead of pg_restore --clean." >&2
+  exit 1
+fi
+grep -qF -- '"$release_dir/scripts/restore-database.sh" "${old_compose[@]}"' "$root/install/install-elise.sh"
 python3 - <<PY
 for path in ("$root/appliance/remote-access-agent.py", "$root/appliance/elise-update-agent.py", "$root/appliance/elise-zigbee-agent.py", "$root/appliance/elise-preparation.py", "$root/appliance/elise_install_state.py", "$root/appliance/elise_install_texts.py", "$root/appliance/elise_language.py", "$root/appliance/elise-install-screen.py", "$root/appliance/installer_ui/__init__.py", "$root/appliance/installer_ui/preview.py", "$root/appliance/installer_ui/texts.py", "$root/appliance/installer_ui/graphics.py", "$root/appliance/installer_ui/monitor.py", "$root/appliance/minipc-installer/select-target.py"):
     compile(open(path, encoding="utf-8").read(), path, "exec")
@@ -34,6 +43,27 @@ if grep -nE '^[[:space:]]*(\.|source) /etc/os-release' "$root/install/install-el
   echo "install-elise.sh must read /etc/os-release in a subshell." >&2
   exit 1
 fi
+# The TV is installed once, later than the box: updates must then bring it the new files, and
+# never put a TV agent on a box that has none.
+(
+  screen_host="$(mktemp -d)"
+  trap 'rm -rf "$screen_host"' EXIT
+  eval "$(sed -n '/^update_screen_files() {/,/^}/p' "$root/install/install-elise.sh")"
+  update_screen_files "$root" "$screen_host"
+  [[ -z "$(ls -A "$screen_host")" ]]
+  echo old > "$screen_host/elise-screen-agent.py"
+  echo old > "$screen_host/elise-screen-session"
+  update_screen_files "$root" "$screen_host"
+  cmp "$root/appliance/elise-screen-agent.py" "$screen_host/elise-screen-agent.py"
+  cmp "$root/appliance/elise-screen-session.sh" "$screen_host/elise-screen-session"
+)
+grep -qF -- 'update_screen_files "$source"' "$root/install/install-elise.sh"
+# An agent keeps running its old code until it is restarted.
+for agent in remote-access zigbee health screen update; do
+  grep -qF -- "try-restart elise-$agent-agent.service" "$root/install/install-elise.sh"
+  # The API container bind-mounts these folders: a restart must not replace them.
+  grep -q -- '^RuntimeDirectoryPreserve=yes$' "$root/appliance/systemd/elise-$agent-agent.service"
+done
 # Without it, MagicDNS answers arriving on tailscale0 are rejected and the host loses DNS.
 [[ "$(grep -c -- 'ct state established,related accept' "$root/appliance/elise-tailscale-firewall.sh")" -eq 2 ]]
 grep -q -- '^ELISE_SCREEN_ENABLED=true$' "$root/.env.example"

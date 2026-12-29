@@ -114,6 +114,15 @@ def read_env(path: Path | None = None) -> dict[str, str]:
     return values
 
 
+def flush_to_disk(path: Path) -> None:
+    """A box is unplugged at any time: what a later step relies on must already be on the disk."""
+    handle = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(handle)
+    finally:
+        os.close(handle)
+
+
 def write_env(updates: dict[str, str | None], path: Path | None = None) -> None:
     """Atomically sets (or removes, with None) keys of the env file, keeping everything else."""
     target = path or ENV_FILE
@@ -143,6 +152,7 @@ def write_env(updates: dict[str, str | None], path: Path | None = None) -> None:
         os.chmod(temporary, os.stat(target).st_mode & 0o777)
     except OSError:
         os.chmod(temporary, 0o640)
+    flush_to_disk(temporary)
     os.replace(temporary, target)
 
 
@@ -914,6 +924,7 @@ def write_json(path: Path, value: Any) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     os.chmod(temporary, 0o640)
+    flush_to_disk(temporary)
     os.replace(temporary, path)
 
 
@@ -1227,14 +1238,33 @@ def make_backup(backup_id: str) -> dict[str, Any]:
     write_json(folder / "env.json", {key: env.get(key) for key in ENV_KEYS})
     data = z2m_data_dir()
     saved: list[str] = []
+    sizes: dict[str, int] = {}
     if data and data.is_dir():
         for name in Z2M_DATA_FILES:
             source = data / name
             if source.is_file():
                 shutil.copy2(source, folder / name)
+                flush_to_disk(folder / name)
                 saved.append(name)
-    write_json(folder / "manifest.json", {"createdAt": now(), "dataFiles": saved})
+                sizes[name] = (folder / name).stat().st_size
+    # Written last: a backup without its manifest is not complete.
+    write_json(folder / "manifest.json", {"createdAt": now(), "dataFiles": saved, "sizes": sizes})
+    flush_to_disk(folder)
     return {"dataFiles": saved}
+
+
+def complete_backup(backup_id: str) -> bool:
+    """False for a backup cut short by a power failure: it holds nothing worth restoring."""
+    folder = backup_dir(backup_id)
+    manifest = read_json(folder / "manifest.json")
+    if not isinstance(manifest, dict) or not isinstance(read_json(folder / "env.json"), dict):
+        return False
+    sizes = manifest.get("sizes", {})
+    for name in manifest.get("dataFiles", []):
+        copy = folder / name
+        if not copy.is_file() or copy.stat().st_size != sizes.get(name, copy.stat().st_size):
+            return False
+    return True
 
 
 def prune_backups() -> None:
@@ -1248,6 +1278,9 @@ def prune_backups() -> None:
 
 
 def restore_backup(backup_id: str) -> None:
+    if not complete_backup(backup_id):
+        # Restoring it would erase the paired devices instead of bringing them back.
+        raise RuntimeError("La sauvegarde Zigbee est incomplète : rien n’a été remplacé.")
     folder = backup_dir(backup_id)
     stored = read_json(folder / "env.json") or {}
     write_env({key: stored.get(key) for key in ENV_KEYS})
@@ -1503,6 +1536,19 @@ def cancel_install() -> dict[str, Any]:
     return load_install()
 
 
+def recover_at_start() -> None:
+    """The boot-time detection runs in another process: its install is not an interrupted one."""
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with (STATE_DIR / ".lock").open("a+") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            recover_interrupted()
+        except Exception:  # noqa: BLE001 - recovery must never stop the agent
+            pass
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
 def recover_interrupted() -> None:
     """After a crash or a reboot in the middle of an install, the old settings come back."""
     install = load_install()
@@ -1510,7 +1556,8 @@ def recover_interrupted() -> None:
         return
     backup_id = install.get("backupId")
     restored = False
-    if backup_id and backup_dir(backup_id).is_dir():
+    # The settings only change once the backup is complete: before that there is nothing to undo.
+    if backup_id and complete_backup(backup_id):
         try:
             restore_backup(backup_id)
             restored = True
@@ -1751,10 +1798,8 @@ def main() -> None:
     agent_gid = os.environ.get("ELISE_AGENT_GID")
     if agent_gid:
         os.chown(SOCKET_PATH, 0, int(agent_gid))
-    try:
-        recover_interrupted()
-    except Exception:  # noqa: BLE001 - recovery must never prevent the agent from answering
-        pass
+    # Aside, so that the agent answers at once even when the recovery waits for Zigbee2MQTT.
+    threading.Thread(target=recover_at_start, daemon=True).start()
     try:
         server.serve_forever()
     finally:

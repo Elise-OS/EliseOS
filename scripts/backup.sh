@@ -27,6 +27,8 @@ mkdir -p "$work_dir/ai-models" "$work_dir/homeassistant" "$work_dir/zigbee2mqtt"
 docker compose cp ai:/var/lib/elise-ai/. "$work_dir/ai-models/" >/dev/null 2>&1 || true
 docker compose cp homeassistant:/config/. "$work_dir/homeassistant/" >/dev/null 2>&1 || true
 docker compose cp zigbee2mqtt:/app/data/. "$work_dir/zigbee2mqtt/" >/dev/null 2>&1 || true
+# Shipped with each release and mounted read-only: they are not the family's data.
+rm -rf "$work_dir/homeassistant/configuration.yaml" "$work_dir/homeassistant/custom_components"
 tar -C "$work_dir" -cf "$archive" database.dump media ai-models homeassistant zigbee2mqtt
 
 if [ -n "$recipient" ]; then

@@ -805,6 +805,44 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(agent.read_env(harness.env)["ZIGBEE_ADAPTER"], "/dev/serial/by-id/usb-OLD")
             self.assertIn("network_key: [1, 2]", (harness.data / "configuration.yaml").read_text())
 
+    def test_a_backup_cut_short_never_erases_the_paired_devices(self):
+        for damage in ("manifest", "content"):
+            with self.subTest(damage), InstallHarness(self) as harness:
+                before = harness.env.read_text()
+                agent.make_backup("20260101T000000")
+                folder = agent.backup_dir("20260101T000000")
+                if damage == "manifest":
+                    (folder / "manifest.json").unlink()
+                else:
+                    (folder / "database.db").write_text("")
+                interrupted = agent.idle_install()
+                interrupted.update({"state": "RUNNING", "backupId": "20260101T000000", "startedAt": agent.now()})
+                agent.save_install(interrupted)
+                agent.recover_interrupted()
+                install = agent.load_install()
+                self.assertEqual((install["state"], install["errorCode"]), ("FAILED", "INTERRUPTED"))
+                self.assertEqual((harness.data / "database.db").read_text(), "{old}")
+                self.assertEqual(harness.env.read_text(), before)
+
+    def test_the_agent_leaves_the_install_of_the_boot_detection_alone(self):
+        with InstallHarness(self) as harness:
+            agent.make_backup("20260101T000000")
+            running = agent.idle_install()
+            running.update({"state": "RUNNING", "backupId": "20260101T000000", "startedAt": agent.now()})
+            agent.save_install(running)
+            # Another open file of the same lock, as the detection process holds it.
+            with (agent.STATE_DIR / ".lock").open("a+") as detection:
+                agent.fcntl.flock(detection.fileno(), agent.fcntl.LOCK_EX)
+                recovery = agent.threading.Thread(target=agent.recover_at_start, daemon=True)
+                recovery.start()
+                recovery.join(0.3)
+                self.assertTrue(recovery.is_alive())
+                self.assertEqual(harness.events, [])
+                agent.finish(running, "SUCCEEDED")
+            recovery.join(5)
+            self.assertEqual(agent.load_install()["state"], "SUCCEEDED")
+            self.assertEqual(harness.events, [])
+
     def test_only_five_backups_are_kept(self):
         with InstallHarness(self):
             for index in range(8):

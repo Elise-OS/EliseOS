@@ -361,6 +361,16 @@ HOST_FILES="$(cat <<'FILES'
 FILES
 )"
 
+# install-screen.sh runs only once: afterwards the TV files must follow each release too.
+update_screen_files() {
+  local source="$1" host="${2:-/usr/lib/elise}"
+  [[ -f "$host/elise-screen-agent.py" ]] || return 0
+  [[ ! -f "$source/appliance/elise-screen-agent.py" ]] \
+    || install -m 0755 "$source/appliance/elise-screen-agent.py" "$host/elise-screen-agent.py"
+  [[ ! -f "$source/appliance/elise-screen-session.sh" ]] \
+    || install -m 0755 "$source/appliance/elise-screen-session.sh" "$host/elise-screen-session"
+}
+
 install_host_files() {
   local source="$1" mode from to
   # This installer copies another release's files: only what keeps updates working is required,
@@ -374,6 +384,7 @@ install_host_files() {
       echo "Absent de $(basename "$source") : $from" >&2
     fi
   done <<<"$HOST_FILES"
+  update_screen_files "$source"
   udevadm control --reload-rules 2>/dev/null || true
 }
 
@@ -400,9 +411,12 @@ restore_previous_files() {
 restore_previous() {
   restore_previous_files
   [[ -n "$previous" ]] || return 0
-  "${old_compose[@]}" up -d postgres
+  # An unexpected exit can leave the new containers running: they must not write to the database.
+  "${old_compose[@]}" stop api worker || true
+  # `up` alone returns before PostgreSQL accepts connections, and the restore would fail.
+  "${old_compose[@]}" up -d --wait postgres || true
   if [[ -n "$rollback_dump" && -s "$rollback_dump" ]]; then
-    if "${old_compose[@]}" exec -T postgres pg_restore -U elise --clean --if-exists --dbname=elise < "$rollback_dump"; then
+    if "$release_dir/scripts/restore-database.sh" "${old_compose[@]}" < "$rollback_dump"; then
       # The dump holds the family's data in clear: keep it only while it is still needed.
       rm -f -- "$rollback_dump"
       rollback_dump=""
@@ -609,6 +623,8 @@ fi
 # Agents keep running their old code until restarted; their sockets survive it.
 systemctl try-restart elise-remote-access-agent.service || true
 systemctl try-restart elise-zigbee-agent.service || true
+systemctl try-restart elise-health-agent.service || true
+systemctl try-restart elise-screen-agent.service || true
 if [[ "${ELISE_UPDATE_LOCK_HELD:-false}" != true ]]; then
   # A manual `elise update`; the dashboard's runner restarts the update agent itself.
   systemctl try-restart elise-update-agent.service || true
