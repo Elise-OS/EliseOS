@@ -1,7 +1,9 @@
 import {
-  alertRuleSettingsSchema,
-  DEFAULT_ALERT_RULE_SETTINGS,
-  type AlertRuleSettings,
+  alertRulesFor,
+  BEDTIME_HABIT,
+  restHours,
+  WAKE_UP_HABIT,
+  type UsualHours,
 } from '@elise/contracts';
 import { isDosePastConfirmationWindow, missedDoseCopy } from './medication-rules.js';
 import {
@@ -20,22 +22,48 @@ import { enqueueWebhook, syncAlert } from './alerts.js';
 import { pool, type AlertSeverity, type AlertType } from './db.js';
 import { frenchDuration } from './presence.js';
 
-export function parseRules(settings: unknown): AlertRuleSettings {
-  const candidate = (settings as { alertRules?: unknown } | null)?.alertRules;
-  const parsed = alertRuleSettingsSchema.safeParse(candidate);
-  return parsed.success ? parsed.data : DEFAULT_ALERT_RULE_SETTINGS;
+/** The usual bedtime and wake-up time given at setup, as a JSON list for each home `h`. */
+const USUAL_HOURS_SQL = `COALESCE((
+  SELECT jsonb_agg(jsonb_build_object('kind', p.kind, 'startMinute', p."startMinute", 'endMinute', p."endMinute"))
+  FROM "HabitProfile" p
+  WHERE p."homeId" = h.id AND p."validTo" IS NULL AND p.kind IN ('${BEDTIME_HABIT}', '${WAKE_UP_HABIT}')
+), '[]'::jsonb)`;
+
+/**
+ * Runs every item although some of them fail, then reports the failures: one sensor that cannot
+ * be evaluated never hides the alerts of the others.
+ */
+export async function evaluateEach<T>(
+  items: Iterable<T>,
+  evaluate: (item: T) => Promise<void>,
+): Promise<void> {
+  const failures: unknown[] = [];
+  for (const item of items) {
+    try {
+      await evaluate(item);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length)
+    throw new AggregateError(failures, `${failures.length} évaluations en échec`);
 }
 
 export async function evaluateSensorRules(): Promise<void> {
   const now = new Date();
-  const homes = await pool.query<{ homeId: string; timezone: string; settings: unknown }>(
-    `SELECT h.id AS "homeId", h.timezone,
+  const homes = await pool.query<{
+    homeId: string;
+    timezone: string;
+    settings: unknown;
+    usualHours: UsualHours[];
+  }>(
+    `SELECT h.id AS "homeId", h.timezone, ${USUAL_HOURS_SQL} AS "usualHours",
       (SELECT c.settings FROM "ConfigurationRevision" c WHERE c."homeId" = h.id ORDER BY c.version DESC LIMIT 1) AS settings
      FROM "Home" h`,
   );
-  for (const home of homes.rows) {
-    const rules = parseRules(home.settings);
-    const evaluatedSensorKeys = new Set<string>();
+  await evaluateEach(homes.rows, async (home) => {
+    const rules = alertRulesFor(home.settings, home.usualHours);
     const sensors = await pool.query<{
       id: string;
       deviceId: string | null;
@@ -48,12 +76,14 @@ export async function evaluateSensorRules(): Promise<void> {
       lastSeenAt: Date | null;
       roomId: string | null;
       roomName: string | null;
+      roomKind: string | null;
       payload: unknown;
       occurredAt: Date | null;
     }>(
       `SELECT s.id, s."deviceId", s."entityId", COALESCE(d.name, s."entityId") AS name, s.capability,
         s.status, s.available, s."unavailableSince", s."lastSeenAt",
-        r.id AS "roomId", r.name AS "roomName", latest.payload, latest."occurredAt"
+        r.id AS "roomId", r.name AS "roomName", r.kind AS "roomKind",
+        latest.payload, latest."occurredAt"
        FROM "Sensor" s
        LEFT JOIN "Device" d ON d.id = s."deviceId"
        LEFT JOIN "Room" r ON r.id = s."roomId"
@@ -73,8 +103,7 @@ export async function evaluateSensorRules(): Promise<void> {
     );
     const offlineReporters = offlineReporterByDevice(sensors.rows);
     const devicesWithBatteryLevel = devicesWithBatteryPercentage(sensors.rows);
-    for (const sensor of sensors.rows) {
-      evaluatedSensorKeys.add(`sensor-offline:${sensor.id}`);
+    const evaluateSensor = async (sensor: (typeof sensors.rows)[number]) => {
       // Motion sensors can legitimately remain silent for hours. Home Assistant's
       // availability is the connection signal; elapsed time since motion is not.
       await syncAlert({
@@ -99,7 +128,6 @@ export async function evaluateSensorRules(): Promise<void> {
       });
 
       if (sensor.capability === 'contact') {
-        evaluatedSensorKeys.add(`door-open:${sensor.id}`);
         await syncAlert({
           homeId: home.homeId,
           roomId: sensor.roomId,
@@ -117,7 +145,6 @@ export async function evaluateSensorRules(): Promise<void> {
       }
 
       if (sensor.capability === 'battery') {
-        evaluatedSensorKeys.add(`low-battery:${sensor.id}`);
         const battery = numericPayload(sensor.payload);
         // Zigbee battery_low only says "low"; the percentage of the same device already alerts.
         const lowFlagOnly = isBatteryLowFlag(sensor.payload);
@@ -144,17 +171,18 @@ export async function evaluateSensorRules(): Promise<void> {
                 : `La batterie indique ${battery} %. Son remplacement peut être planifié.`,
         });
       }
-    }
+    };
 
-    const temperatures = await pool.query<{
-      sensorId: string;
-      entityId: string;
-      roomName: string | null;
-      roomId: string | null;
-      occurredAt: Date;
-      payload: unknown;
-    }>(
-      `SELECT e."sensorId", s."entityId", r.id AS "roomId", r.name AS "roomName", e."occurredAt", e.payload
+    const evaluateTemperatures = async () => {
+      const temperatures = await pool.query<{
+        sensorId: string;
+        entityId: string;
+        roomName: string | null;
+        roomId: string | null;
+        occurredAt: Date;
+        payload: unknown;
+      }>(
+        `SELECT e."sensorId", s."entityId", r.id AS "roomId", r.name AS "roomName", e."occurredAt", e.payload
        FROM "ObservationEvent" e
        JOIN "Sensor" s ON s.id = e."sensorId"
        LEFT JOIN "Room" r ON r.id = s."roomId"
@@ -170,93 +198,115 @@ export async function evaluateSensorRules(): Promise<void> {
          ))
          AND e."occurredAt" >= NOW() - INTERVAL '24 hours' AND e."occurredAt" <= NOW()
        ORDER BY e."occurredAt" ASC`,
-      [home.homeId],
-    );
-    const bySensor = new Map<string, (typeof temperatures.rows)[number][]>();
-    for (const reading of temperatures.rows) {
-      if (!reading.sensorId) continue;
-      const list = bySensor.get(reading.sensorId) ?? [];
-      list.push(reading);
-      bySensor.set(reading.sensorId, list);
-    }
-    for (const sensor of sensors.rows.filter((item) => item.capability === 'temperature')) {
-      evaluatedSensorKeys.add(`temperature-low:${sensor.id}`);
-      evaluatedSensorKeys.add(`temperature-high:${sensor.id}`);
-      const readings = bySensor.get(sensor.id) ?? [];
-      const values = readings
-        .map((reading) => ({
-          occurredAt: reading.occurredAt,
-          value: numericPayload(reading.payload),
-        }))
-        .filter(
-          (reading): reading is { occurredAt: Date; value: number } =>
-            reading.value !== null && reading.value >= -10 && reading.value <= 60,
+        [home.homeId],
+      );
+      const bySensor = new Map<string, (typeof temperatures.rows)[number][]>();
+      for (const reading of temperatures.rows) {
+        if (!reading.sensorId) continue;
+        const list = bySensor.get(reading.sensorId) ?? [];
+        list.push(reading);
+        bySensor.set(reading.sensorId, list);
+      }
+      const temperatureSensors = sensors.rows.filter((item) => item.capability === 'temperature');
+      await evaluateEach(temperatureSensors, async (sensor) => {
+        const readings = bySensor.get(sensor.id) ?? [];
+        const values = readings
+          .map((reading) => ({
+            occurredAt: reading.occurredAt,
+            value: numericPayload(reading.payload),
+          }))
+          .filter(
+            (reading): reading is { occurredAt: Date; value: number } =>
+              reading.value !== null && reading.value >= -10 && reading.value <= 60,
+          );
+        const low = persistentTemperatureViolation(
+          values,
+          now,
+          rules.lowTemperature.celsius,
+          rules.lowTemperature.minutes,
+          'low',
         );
-      const low = persistentTemperatureViolation(
-        values,
-        now,
-        rules.lowTemperature.celsius,
-        rules.lowTemperature.minutes,
-        'low',
-      );
-      const high = persistentTemperatureViolation(
-        values,
-        now,
-        rules.highTemperature.celsius,
-        rules.highTemperature.minutes,
-        'high',
-      );
-      await syncAlert({
-        homeId: home.homeId,
-        roomId: sensor.roomId,
-        ruleKey: `temperature-low:${sensor.id}`,
-        type: 'TEMPERATURE',
-        severity: 'ATTENTION',
-        active: rules.lowTemperature.enabled && low.active,
-        title: `Température basse dans ${sensor.roomName ?? 'le logement'}`,
-        explanation: `La température est à ${low.latest ?? '—'} °C, sous le seuil de ${rules.lowTemperature.celsius} °C depuis au moins ${rules.lowTemperature.minutes} minutes.`,
+        const high = persistentTemperatureViolation(
+          values,
+          now,
+          rules.highTemperature.celsius,
+          rules.highTemperature.minutes,
+          'high',
+        );
+        await syncAlert({
+          homeId: home.homeId,
+          roomId: sensor.roomId,
+          ruleKey: `temperature-low:${sensor.id}`,
+          type: 'TEMPERATURE',
+          severity: 'ATTENTION',
+          active: rules.lowTemperature.enabled && low.active,
+          title: `Température basse dans ${sensor.roomName ?? 'le logement'}`,
+          explanation: `La température est à ${low.latest ?? '—'} °C, sous le seuil de ${rules.lowTemperature.celsius} °C depuis au moins ${rules.lowTemperature.minutes} minutes.`,
+        });
+        await syncAlert({
+          homeId: home.homeId,
+          roomId: sensor.roomId,
+          ruleKey: `temperature-high:${sensor.id}`,
+          type: 'TEMPERATURE',
+          severity: 'ATTENTION',
+          active: rules.highTemperature.enabled && high.active,
+          title: `Température élevée dans ${sensor.roomName ?? 'le logement'}`,
+          explanation: `La température est à ${high.latest ?? '—'} °C, au-dessus du seuil de ${rules.highTemperature.celsius} °C depuis au moins ${rules.highTemperature.minutes} minutes.`,
+        });
       });
-      await syncAlert({
-        homeId: home.homeId,
-        roomId: sensor.roomId,
-        ruleKey: `temperature-high:${sensor.id}`,
-        type: 'TEMPERATURE',
-        severity: 'ATTENTION',
-        active: rules.highTemperature.enabled && high.active,
-        title: `Température élevée dans ${sensor.roomName ?? 'le logement'}`,
-        explanation: `La température est à ${high.latest ?? '—'} °C, au-dessus du seuil de ${rules.highTemperature.celsius} °C depuis au moins ${rules.highTemperature.minutes} minutes.`,
-      });
-    }
+    };
 
-    const orphanedSensorAlerts = await pool.query<{
-      ruleKey: string;
-      type: AlertType;
-      severity: AlertSeverity;
-      roomId: string | null;
-    }>(
-      `SELECT "ruleKey", type, severity, "roomId" FROM "Alert"
+    const closeOrphanedAlerts = async () => {
+      const evaluatedSensorKeys = new Set(
+        sensors.rows.flatMap(({ id, capability }) => [
+          `sensor-offline:${id}`,
+          ...(capability === 'contact' ? [`door-open:${id}`] : []),
+          ...(capability === 'battery' ? [`low-battery:${id}`] : []),
+          ...(capability === 'temperature'
+            ? [`temperature-low:${id}`, `temperature-high:${id}`]
+            : []),
+        ]),
+      );
+      const orphanedSensorAlerts = await pool.query<{
+        ruleKey: string;
+        type: AlertType;
+        severity: AlertSeverity;
+        roomId: string | null;
+      }>(
+        `SELECT "ruleKey", type, severity, "roomId" FROM "Alert"
        WHERE "homeId" = $1 AND status IN ('OPEN', 'ACKNOWLEDGED')
          AND ("ruleKey" LIKE 'sensor-offline:%' OR "ruleKey" LIKE 'door-open:%'
            OR "ruleKey" LIKE 'low-battery:%' OR "ruleKey" LIKE 'temperature-low:%'
            OR "ruleKey" LIKE 'temperature-high:%')`,
-      [home.homeId],
-    );
-    for (const alert of orphanedSensorAlerts.rows) {
-      if (evaluatedSensorKeys.has(alert.ruleKey)) continue;
-      await syncAlert({
-        homeId: home.homeId,
-        roomId: alert.roomId,
-        ruleKey: alert.ruleKey,
-        type: alert.type,
-        severity: alert.severity,
-        active: false,
-        title: '',
-        explanation: '',
+        [home.homeId],
+      );
+      const orphans = orphanedSensorAlerts.rows.filter(
+        (alert) => !evaluatedSensorKeys.has(alert.ruleKey),
+      );
+      await evaluateEach(orphans, async (alert) => {
+        await syncAlert({
+          homeId: home.homeId,
+          roomId: alert.roomId,
+          ruleKey: alert.ruleKey,
+          type: alert.type,
+          severity: alert.severity,
+          active: false,
+          title: '',
+          explanation: '',
+        });
       });
-    }
+    };
 
-    const nightEvents = await pool.query<{ occurredAt: Date }>(
-      `SELECT e."occurredAt" FROM "ObservationEvent" e
+    const evaluateNight = async () => {
+      // Someone turning over in bed is asleep: only movements outside the bedroom are counted,
+      // unless the bedroom has the only movement sensors of the home.
+      const watchesOutsideBedroom = sensors.rows.some(
+        (sensor) =>
+          ['motion', 'occupancy', 'person_presence'].includes(sensor.capability) &&
+          sensor.roomKind !== 'BEDROOM',
+      );
+      const nightEvents = await pool.query<{ occurredAt: Date }>(
+        `SELECT e."occurredAt" FROM "ObservationEvent" e
        JOIN "Sensor" s ON s.id = e."sensorId" AND s."analysisEnabled" = true
          AND s.available = true AND s.status = 'ONLINE'
          AND s."removedAt" IS NULL
@@ -267,29 +317,42 @@ export async function evaluateSensorRules(): Promise<void> {
                OR (d."installationStatus" = 'ATTENTION' AND d."placementConfirmedAt" IS NOT NULL)
              )
          ))
+       LEFT JOIN "Room" r ON r.id = s."roomId"
        WHERE e."homeId" = $1 AND e.quality = 'good'
          AND e.capability IN ('motion', 'occupancy', 'person_presence')
          AND COALESCE((e.payload->>'active')::boolean, false) = true
+         AND ($2::boolean = false OR r.kind IS DISTINCT FROM 'BEDROOM')
          AND e."occurredAt" >= NOW() - INTERVAL '24 hours'`,
-      [home.homeId],
+        [home.homeId, watchesOutsideBedroom],
+      );
+      const nightCount = countCurrentNightActivity(
+        nightEvents.rows.map((event) => event.occurredAt),
+        now,
+        home.timezone,
+        rules.nightActivity.startMinute,
+        rules.nightActivity.endMinute,
+      );
+      await syncAlert({
+        homeId: home.homeId,
+        ruleKey: 'night-activity',
+        type: 'UNUSUAL_ACTIVITY',
+        severity: 'ATTENTION',
+        active: rules.nightActivity.enabled && nightCount >= rules.nightActivity.minimumEvents,
+        title: 'Activité nocturne inhabituelle',
+        explanation: `${nightCount} mouvements ont été observés pendant la plage nocturne configurée.`,
+      });
+    };
+
+    await evaluateEach(
+      [
+        () => evaluateEach(sensors.rows, evaluateSensor),
+        evaluateTemperatures,
+        closeOrphanedAlerts,
+        evaluateNight,
+      ],
+      (step) => step(),
     );
-    const nightCount = countCurrentNightActivity(
-      nightEvents.rows.map((event) => event.occurredAt),
-      now,
-      home.timezone,
-      rules.nightActivity.startMinute,
-      rules.nightActivity.endMinute,
-    );
-    await syncAlert({
-      homeId: home.homeId,
-      ruleKey: 'night-activity',
-      type: 'UNUSUAL_ACTIVITY',
-      severity: 'ATTENTION',
-      active: rules.nightActivity.enabled && nightCount >= rules.nightActivity.minimumEvents,
-      title: 'Activité nocturne inhabituelle',
-      explanation: `${nightCount} mouvements ont été observés pendant la plage nocturne configurée.`,
-    });
-  }
+  });
 }
 
 export async function resolveClearedSecurityAlerts(): Promise<void> {
@@ -307,7 +370,7 @@ export async function resolveClearedSecurityAlerts(): Promise<void> {
      LIMIT 100`,
   );
 
-  for (const alert of pending.rows) {
+  await evaluateEach(pending.rows, async (alert) => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -326,7 +389,7 @@ export async function resolveClearedSecurityAlerts(): Promise<void> {
       const status = current.rows[0]?.status;
       if (status !== 'OPEN' && status !== 'ACKNOWLEDGED') {
         await client.query('COMMIT');
-        continue;
+        return;
       }
       const resolved = await client.query<{ id: string }>(
         `UPDATE "Alert"
@@ -351,7 +414,7 @@ export async function resolveClearedSecurityAlerts(): Promise<void> {
     } finally {
       client.release();
     }
-  }
+  });
 }
 
 export async function evaluateInactivity(): Promise<void> {
@@ -360,6 +423,10 @@ export async function evaluateInactivity(): Promise<void> {
     timezone: string;
     lastActivity: Date | null;
     lastActivityRoom: string | null;
+    lastActivityRoomKind: string | null;
+    watchesBedroom: boolean;
+    settings: unknown;
+    usualHours: UsualHours[];
     inactivityMinutes: number;
     inactivityEnabled: boolean;
     sensorOfflineMinutes: number;
@@ -369,6 +436,13 @@ export async function evaluateInactivity(): Promise<void> {
     `SELECT h.id AS "homeId", h.timezone AS "timezone",
       activity."occurredAt" AS "lastActivity",
       activity."roomName" AS "lastActivityRoom",
+      activity."roomKind" AS "lastActivityRoomKind",
+      ${USUAL_HOURS_SQL} AS "usualHours",
+      (SELECT c.settings FROM "ConfigurationRevision" c WHERE c."homeId" = h.id ORDER BY c.version DESC LIMIT 1) AS settings,
+      EXISTS (SELECT 1 FROM "Sensor" s JOIN "Room" r ON r.id = s."roomId"
+        WHERE s."homeId" = h.id AND r.kind = 'BEDROOM'
+          AND s."analysisEnabled" = true AND s."removedAt" IS NULL
+          AND s.capability IN ('motion', 'occupancy', 'person_presence')) AS "watchesBedroom",
       COALESCE((SELECT (c.settings#>>'{alertRules,inactivity,minutes}')::int FROM "ConfigurationRevision" c WHERE c."homeId" = h.id ORDER BY version DESC LIMIT 1),
         (SELECT (c.settings->>'inactivityMinutes')::int FROM "ConfigurationRevision" c WHERE c."homeId" = h.id ORDER BY version DESC LIMIT 1), 180) AS "inactivityMinutes",
       COALESCE((SELECT (c.settings#>>'{alertRules,inactivity,enabled}')::boolean FROM "ConfigurationRevision" c WHERE c."homeId" = h.id ORDER BY version DESC LIMIT 1), true) AS "inactivityEnabled",
@@ -396,7 +470,8 @@ export async function evaluateInactivity(): Promise<void> {
         ))) AS "activeSensors"
      FROM "Home" h
      LEFT JOIN LATERAL (
-       SELECT e."occurredAt", COALESCE(sensor_room.name, event_room.name) AS "roomName"
+       SELECT e."occurredAt", COALESCE(sensor_room.name, event_room.name) AS "roomName",
+         COALESCE(sensor_room.kind, event_room.kind) AS "roomKind"
        FROM "ObservationEvent" e
        JOIN "Sensor" active_sensor ON active_sensor.id = e."sensorId"
        LEFT JOIN "Room" sensor_room ON sensor_room.id = active_sensor."roomId"
@@ -488,11 +563,22 @@ export async function evaluateInactivity(): Promise<void> {
       title: 'Données capteurs suffisantes',
       explanation: '',
     });
+    // A resident asleep does not move either. Without a sensor in the bedroom, Élise cannot
+    // tell that they went to bed: the usual hours of sleep then apply to the whole home.
+    const rest =
+      home.lastActivityRoomKind === 'BEDROOM' || !home.watchesBedroom
+        ? restHours(
+            alertRulesFor(home.settings, home.usualHours).nightActivity,
+            home.usualHours,
+            home.inactivityMinutes,
+          )
+        : null;
     const inactive = shouldOpenInactivityAlert(
       home.lastActivity,
       evaluatedAt,
       home.inactivityMinutes,
       coverage,
+      rest && { ...rest, timezone: home.timezone },
     );
     const lastMovementDuration = home.lastActivity
       ? frenchDuration((evaluatedAt.getTime() - home.lastActivity.getTime()) / 1000)
@@ -538,6 +624,10 @@ export async function evaluateMedicationDoses(): Promise<void> {
        AND EXTRACT(DOW FROM calendar.local_date)::int = ANY(schedule."daysOfWeek")
        AND (medication."startsOn" IS NULL OR (medication."startsOn" AT TIME ZONE home.timezone)::date <= calendar.local_date)
        AND (medication."endsOn" IS NULL OR (medication."endsOn" AT TIME ZONE home.timezone)::date >= calendar.local_date)
+       -- A treatment entered at 3 pm has no missed dose this morning: only the times after
+       -- its latest change are planned. Doses planned before that change already exist.
+       AND (calendar.local_date + make_interval(mins => schedule."minuteOfDay")) AT TIME ZONE home.timezone
+         > GREATEST(schedule."updatedAt", medication."updatedAt") AT TIME ZONE 'UTC'
      ON CONFLICT ("scheduleId", "scheduledFor") DO NOTHING`,
   );
 

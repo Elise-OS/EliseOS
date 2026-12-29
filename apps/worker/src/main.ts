@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { createApiWatchdog } from './api-watchdog.js';
 import { pool } from './db.js';
 import {
   evaluateInactivity,
@@ -10,7 +11,7 @@ import { beat, trackFailingTasks } from './heartbeat.js';
 import { evaluateHeatwaveModes } from './heatwave.js';
 import { notifyWeeklyDigests } from './weekly-digest.js';
 import { listenForOutbox } from './outbox-listener.js';
-import { processNextMessage } from './outbox.js';
+import { OUTBOX_LANES, processNextMessage, requeueInterrupted, type OutboxLane } from './outbox.js';
 import {
   calculatePresenceAggregates,
   evaluateBehavioralDwell,
@@ -25,15 +26,16 @@ import { createWakeSignal } from './wake-signal.js';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
-/** Messages handled per cycle before the periodic tasks get their turn again. */
-const OUTBOX_BATCH = 25;
+const startedAt = new Date();
 
 const tasks: PeriodicTask[] = [
+  { name: 'outbox-recovery', everyMs: MINUTE, run: () => requeueInterrupted(startedAt) },
   { name: 'sensor-rules', everyMs: MINUTE, run: evaluateSensorRules },
   { name: 'cleared-security-alerts', everyMs: MINUTE, run: resolveClearedSecurityAlerts },
   { name: 'inactivity', everyMs: MINUTE, run: evaluateInactivity },
   { name: 'medication-doses', everyMs: MINUTE, run: evaluateMedicationDoses },
   { name: 'heatwave', everyMs: MINUTE, run: evaluateHeatwaveModes },
+  { name: 'api-watchdog', everyMs: MINUTE, run: createApiWatchdog() },
   {
     name: 'weekly-digest',
     everyMs: 5 * MINUTE,
@@ -57,15 +59,32 @@ const tasks: PeriodicTask[] = [
 ];
 
 let running = true;
-const wakeSignal = createWakeSignal();
+const schedulerSignal = createWakeSignal();
+const laneSignals = new Map(OUTBOX_LANES.map((lane) => [lane, createWakeSignal()]));
+const wakeLanes = (): void => laneSignals.forEach((signal) => signal.notify());
 const stop = (): void => {
   running = false;
-  wakeSignal.notify();
+  schedulerSignal.notify();
+  wakeLanes();
 };
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
 
-async function main(): Promise<void> {
+/** Sends the queued messages of one lane, whatever the periodic tasks and other lanes are doing. */
+async function runLane(lane: OutboxLane): Promise<void> {
+  const signal = laneSignals.get(lane)!;
+  while (running) {
+    try {
+      if (!(await processNextMessage(lane))) await signal.wait(1_000);
+    } catch (error) {
+      console.error(`Worker outbox lane "${lane}" failed; retrying.`, error);
+      // Not signal.wait: a burst of new messages must not turn into a burst of failures.
+      await delay(5_000);
+    }
+  }
+}
+
+async function runPeriodicTasks(): Promise<void> {
   const taskNames = tasks.map((task) => task.name);
   const failing = trackFailingTasks();
   const heartbeat = (): Promise<void> =>
@@ -78,26 +97,16 @@ async function main(): Promise<void> {
     // A long task (model training, daily aggregates) must not look like a stalled worker.
     afterEach: heartbeat,
   });
-  const listener = listenForOutbox(process.env.DATABASE_URL, () => wakeSignal.notify());
-
   while (running) {
-    // The outbox goes first: a queued SOS push must never wait behind, or be blocked by,
-    // a periodic evaluation.
-    let processed = 0;
-    let outboxFailed = false;
-    try {
-      while (running && processed < OUTBOX_BATCH && (await processNextMessage())) processed += 1;
-    } catch (error) {
-      outboxFailed = true;
-      console.error('Worker outbox cycle failed; retrying.', error);
-    }
-
     failing.record(await scheduler.runDue(), taskNames);
     await heartbeat();
-
-    if (outboxFailed) await delay(5_000);
-    else if (processed < OUTBOX_BATCH) await wakeSignal.wait(1_000);
+    if (running) await schedulerSignal.wait(1_000);
   }
+}
+
+async function main(): Promise<void> {
+  const listener = listenForOutbox(process.env.DATABASE_URL, wakeLanes);
+  await Promise.all([...OUTBOX_LANES.map(runLane), runPeriodicTasks()]);
   await listener.close();
   await pool.end();
 }

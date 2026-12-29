@@ -1,3 +1,4 @@
+import type { NightWindow } from '@elise/contracts';
 import type { SensorCoverageState } from '@elise/shared';
 
 export interface TimedValue {
@@ -36,15 +37,31 @@ export function clearanceConfirmed(
 export { sensorCoverageState } from '@elise/shared';
 export type { SensorCoverageState } from '@elise/shared';
 
+/**
+ * `rest` holds the hours during which the resident is expected to lie still, in the timezone of
+ * the home: they do not count towards the threshold. It is null when the last movement was seen
+ * outside the bedroom: someone who left their bed and no longer moves is reported at any hour.
+ */
 export function shouldOpenInactivityAlert(
   lastActivity: Date | null,
   now: Date,
   minutes: number,
   coverage: SensorCoverageState,
+  rest: (NightWindow & { timezone: string }) | null = null,
 ): boolean {
-  return (
-    coverage === 'READY' && lastActivity !== null && elapsedMinutes(lastActivity, now) >= minutes
-  );
+  if (coverage !== 'READY' || lastActivity === null) return false;
+  const elapsed = elapsedMinutes(lastActivity, now);
+  if (elapsed < minutes) return false;
+  // Whatever the hours given at setup, a full day more than the threshold always alerts.
+  if (!rest || elapsed >= minutes + 1_440) return true;
+  let awake = 0;
+  for (let ago = 0; ago < elapsed; ago += 1) {
+    const minute = localMinute(new Date(now.getTime() - ago * 60_000), rest.timezone);
+    if (isInMinuteWindow(minute, rest.startMinute, rest.endMinute)) continue;
+    awake += 1;
+    if (awake >= minutes) return true;
+  }
+  return false;
 }
 
 export function isDoorOpenTooLong(
@@ -56,6 +73,13 @@ export function isDoorOpenTooLong(
   const open = (payload as { open?: unknown } | null)?.open === true;
   return open && elapsedMinutes(occurredAt, now) >= minutes;
 }
+
+/**
+ * Home Assistant only passes a new value on when it differs from the previous one, and battery
+ * sensors measure about once an hour: a steady cold room stays silent for a while. Sensors that
+ * no longer answer are left out before this rule.
+ */
+const TEMPERATURE_FRESH_MINUTES = 180;
 
 export function persistentTemperatureViolation(
   values: TimedValue[],
@@ -83,7 +107,7 @@ export function persistentTemperatureViolation(
       outsideReadings >= 2 &&
       latestAt !== null &&
       elapsedMinutes(since, latestAt) >= minutes &&
-      elapsedMinutes(latestAt, now) <= Math.max(30, minutes * 2),
+      elapsedMinutes(latestAt, now) <= Math.max(TEMPERATURE_FRESH_MINUTES, minutes * 2),
     since,
     latest,
   };
@@ -106,6 +130,12 @@ function previousDateKey(key: string): string {
   return day.toISOString().slice(0, 10);
 }
 
+/** Movements this close belong to the same time out of bed: a slow trip to the bathroom is one. */
+const NIGHT_TRIP_GAP_MINUTES = 10;
+/** Someone who keeps walking around counts again after this long. */
+const NIGHT_TRIP_REPEAT_MINUTES = 30;
+
+/** Times out of bed since the current night began; an evening that runs late is not one. */
 export function countCurrentNightActivity(
   occurredAt: Date[],
   now: Date,
@@ -129,24 +159,42 @@ export function countCurrentNightActivity(
         anchor(date) === currentAnchor,
     )
     .sort((left, right) => left.getTime() - right.getTime());
+  const first = relevant[0];
+  if (!first) return 0;
+  let previous: Date | null = null;
+  for (const date of occurredAt)
+    if (date.getTime() < first.getTime() && (!previous || date.getTime() > previous.getTime()))
+      previous = date;
   let episodes = 0;
-  let lastEpisodeAt: Date | null = null;
+  let countedAt = first;
   for (const date of relevant) {
-    if (lastEpisodeAt === null || elapsedMinutes(lastEpisodeAt, date) >= 5) {
+    const newTrip = previous === null || elapsedMinutes(previous, date) >= NIGHT_TRIP_GAP_MINUTES;
+    if (newTrip || elapsedMinutes(countedAt, date) >= NIGHT_TRIP_REPEAT_MINUTES) {
       episodes += 1;
-      lastEpisodeAt = date;
+      countedAt = date;
     }
+    previous = date;
   }
   return episodes;
 }
 
-export function localMinute(date: Date, timezone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clockOf(timezone: string): Intl.DateTimeFormat {
+  const known = clocks.get(timezone);
+  if (known) return known;
+  const clock = new Intl.DateTimeFormat('en-GB', {
     timeZone: timezone,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(date);
+  });
+  clocks.set(timezone, clock);
+  return clock;
+}
+
+export function localMinute(date: Date, timezone: string): number {
+  const parts = clockOf(timezone).formatToParts(date);
   const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0) % 24;
   const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
   return hour * 60 + minute;

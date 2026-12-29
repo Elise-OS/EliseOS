@@ -2,15 +2,61 @@ import { captureAlertSnapshot, recordMainEntranceOpening } from './camera.js';
 import { createHmac } from 'node:crypto';
 import { ai, pool, type OutboxRow } from './db.js';
 
-export async function claim(): Promise<OutboxRow | null> {
+/**
+ * Each lane has its own loop, so a slow message only delays messages of its own lane: an SOS
+ * push never waits for a 30-second door recording, an unreachable webhook or the AI service.
+ */
+export type OutboxLane = 'push' | 'relay' | 'background';
+export const OUTBOX_LANES: OutboxLane[] = ['push', 'relay', 'background'];
+
+const LANE_FILTER: Record<OutboxLane, string> = {
+  push: `topic = 'push'`,
+  relay: `topic IN ('webhook', 'push.receipt')`,
+  background: `topic NOT IN ('push', 'webhook', 'push.receipt')`,
+};
+const LANE_ORDER: Record<OutboxLane, string> = {
+  push: `"createdAt"`,
+  relay: `CASE WHEN topic = 'webhook' THEN 0 ELSE 1 END, "createdAt"`,
+  background: `CASE WHEN topic = 'camera.recording' THEN 0 WHEN topic = 'camera.snapshot' THEN 1 ELSE 2 END, "createdAt"`,
+};
+
+const NETWORK_TIMEOUT_MS = 10_000;
+const HOUR = 3_600;
+
+/** Seconds before the next try. A family alert is retried every minute at most. */
+export function retryDelaySeconds(topic: string, previousAttempts: number): number {
+  const longest = topic === 'push' ? 60 : topic === 'webhook' ? 300 : HOUR;
+  return Math.min(longest, 2 ** Math.min(previousAttempts + 1, 12));
+}
+
+/** A failing message older than this is given up instead of being retried for ever. */
+export function maximumAgeSeconds(topic: string): number {
+  // A picture taken long after the event would show something else.
+  if (topic === 'camera.recording') return 120;
+  if (topic === 'camera.snapshot') return 300;
+  return 24 * HOUR;
+}
+
+/** Puts back the messages a crash, an update or a power cut interrupted half-way. */
+export async function requeueInterrupted(workerStartedAt: Date): Promise<void> {
+  await pool.query(
+    `UPDATE "OutboxMessage" SET status = 'PENDING', "updatedAt" = NOW()
+     WHERE status = 'PROCESSING'
+       AND ("updatedAt" < $1::timestamptz AT TIME ZONE 'UTC' OR "updatedAt" < NOW() - INTERVAL '10 minutes')`,
+    [workerStartedAt.toISOString()],
+  );
+}
+
+export async function claim(lane: OutboxLane): Promise<OutboxRow | null> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const result = await client.query<OutboxRow>(
-      `SELECT id, "homeId", topic, payload, attempts
+      `SELECT id, "homeId", topic, payload, attempts,
+              EXTRACT(EPOCH FROM (NOW() - "createdAt"))::float8 AS "ageSeconds"
        FROM "OutboxMessage"
-       WHERE status IN ('PENDING', 'FAILED') AND "availableAt" <= NOW()
-       ORDER BY CASE WHEN topic = 'camera.recording' THEN 0 ELSE 1 END, "createdAt" ASC
+       WHERE status IN ('PENDING', 'FAILED') AND "availableAt" <= NOW() AND ${LANE_FILTER[lane]}
+       ORDER BY ${LANE_ORDER[lane]}
        LIMIT 1 FOR UPDATE SKIP LOCKED`,
     );
     const row = result.rows[0];
@@ -25,7 +71,7 @@ export async function claim(): Promise<OutboxRow | null> {
     await client.query('COMMIT');
     return row;
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => undefined);
     throw error;
   } finally {
     client.release();
@@ -89,6 +135,7 @@ export async function handleWebhook(row: OutboxRow): Promise<void> {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-elise-signature': `sha256=${signature}` },
     body,
+    signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Webhook returned ${response.status}`);
 }
@@ -104,6 +151,15 @@ export interface ExpoTicket {
   message?: string;
   details?: { error?: string };
 }
+
+/** Alerts about something that happened: closing by themselves does not make them irrelevant. */
+const MOMENTARY_EMERGENCIES = new Set([
+  'SOS',
+  'FALL_DETECTION',
+  'SMOKE',
+  'CARBON_MONOXIDE',
+  'WATER_LEAK',
+]);
 
 export async function handlePush(row: OutboxRow): Promise<void> {
   const alertId = typeof row.payload.alertId === 'string' ? row.payload.alertId : null;
@@ -125,16 +181,21 @@ export async function handlePush(row: OutboxRow): Promise<void> {
       status: string;
       type: string;
       title: string;
-    }>(`SELECT severity, status, type, title FROM "Alert" WHERE id = $1 AND "homeId" = $2`, [
-      alertId,
-      row.homeId,
-    ]);
+      closedByPerson: boolean;
+    }>(
+      `SELECT severity, status, type, title,
+              EXISTS (SELECT 1 FROM "AlertTransition" t
+                      WHERE t."alertId" = a.id AND t."userId" IS NOT NULL) AS "closedByPerson"
+       FROM "Alert" a WHERE id = $1 AND "homeId" = $2`,
+      [alertId, row.homeId],
+    );
     if (!alert.rows[0]) return;
-    if (
-      row.payload.event === 'alert.opened' &&
-      !['OPEN', 'ACKNOWLEDGED'].includes(alert.rows[0].status)
-    )
-      return;
+    const closed = !['OPEN', 'ACKNOWLEDGED'].includes(alert.rows[0].status);
+    // An SOS or a fall closes by itself after two minutes. If the Internet was down meanwhile,
+    // the family must still hear about it, unless somebody already took care of it.
+    const missedEmergency =
+      closed && MOMENTARY_EMERGENCIES.has(alert.rows[0].type) && !alert.rows[0].closedByPerson;
+    if (row.payload.event === 'alert.opened' && closed && !missedEmergency) return;
     preferenceColumn =
       {
         FALL_DETECTION: 'fallDetection',
@@ -148,7 +209,9 @@ export async function handlePush(row: OutboxRow): Promise<void> {
       : severity === 'URGENT'
         ? 'Élise · Attention requise'
         : 'Élise · Nouvelle information';
-    body = 'Une situation a été détectée au domicile. Ouvrez Élise pour les détails.';
+    body = missedEmergency
+      ? 'Une situation a été détectée au domicile pendant une coupure. Ouvrez Élise pour les détails.'
+      : 'Une situation a été détectée au domicile. Ouvrez Élise pour les détails.';
   } else if (row.payload.kind === 'weekly_digest') {
     // The weekly digest is part of the notebook: same preference as its messages.
     preferenceColumn = 'liaisonMessages';
@@ -214,6 +277,7 @@ export async function handlePush(row: OutboxRow): Promise<void> {
         },
       })),
     ),
+    signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Expo Push returned ${response.status}`);
   const result = (await response.json()) as { data?: ExpoTicket[] };
@@ -269,6 +333,7 @@ export async function handlePushReceipt(row: OutboxRow): Promise<void> {
         : {}),
     },
     body: JSON.stringify({ ids: [ticketId] }),
+    signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Expo Push receipts returned ${response.status}`);
   const result = (await response.json()) as {
@@ -305,11 +370,23 @@ export async function complete(row: OutboxRow): Promise<void> {
   );
 }
 
+/** Closes a message that can no longer be useful, keeping the reason for the support page. */
+async function giveUp(row: OutboxRow, reason: string): Promise<void> {
+  await pool.query(
+    `UPDATE "OutboxMessage" SET status = 'COMPLETED', "lastError" = $2, "processedAt" = NOW(), "updatedAt" = NOW() WHERE id = $1`,
+    [row.id, `Abandonné : ${reason}`],
+  );
+}
+
 export async function fail(row: OutboxRow, error: unknown): Promise<void> {
-  const seconds = Math.min(3600, 2 ** Math.min(row.attempts + 1, 10));
+  const reason = error instanceof Error ? error.message : String(error);
+  if (row.ageSeconds > maximumAgeSeconds(row.topic)) {
+    await giveUp(row, reason);
+    return;
+  }
   await pool.query(
     `UPDATE "OutboxMessage" SET status = 'FAILED', "lastError" = $2, "availableAt" = NOW() + ($3 || ' seconds')::interval, "updatedAt" = NOW() WHERE id = $1`,
-    [row.id, error instanceof Error ? error.message : String(error), seconds],
+    [row.id, reason, retryDelaySeconds(row.topic, row.attempts)],
   );
 }
 
@@ -327,10 +404,14 @@ async function dispatch(row: OutboxRow): Promise<void> {
   }
 }
 
-/** Processes one queued message. Returns false when the queue is empty. */
-export async function processNextMessage(): Promise<boolean> {
-  const row = await claim();
+/** Processes one queued message of a lane. Returns false when there is none. */
+export async function processNextMessage(lane: OutboxLane): Promise<boolean> {
+  const row = await claim(lane);
   if (!row) return false;
+  if (row.topic.startsWith('camera.') && row.ageSeconds > maximumAgeSeconds(row.topic)) {
+    await giveUp(row, 'demande trop ancienne');
+    return true;
+  }
   try {
     await dispatch(row);
     await complete(row);

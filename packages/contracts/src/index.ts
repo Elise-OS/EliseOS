@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { contactRoleSchema, roomSensorPreferencesSchema } from './room-equipment.js';
 import { calendarRecurrenceSchema } from './calendar.js';
+import { usualNightWindow, type UsualHours } from './night-hours.js';
 import { lightFeaturesSchema } from './night-path.js';
 
 function containsControlCharacters(value: string): boolean {
@@ -17,6 +18,7 @@ export * from './call-quality.js';
 export * from './call-runtime.js';
 export * from './call-ui.js';
 export * from './box-health.js';
+export * from './night-hours.js';
 export * from './night-path.js';
 export * from './notifications.js';
 export * from './room-equipment.js';
@@ -402,6 +404,19 @@ export const DEFAULT_ALERT_RULE_SETTINGS = {
 } satisfies z.infer<typeof alertRuleSettingsSchema>;
 
 export type AlertRuleSettings = z.infer<typeof alertRuleSettingsSchema>;
+
+/** The saved alert rules of a home, or the defaults fitted to the hours given at setup. */
+export function alertRulesFor(settings: unknown, habits: UsualHours[]): AlertRuleSettings {
+  const parsed = alertRuleSettingsSchema.safeParse(
+    (settings as { alertRules?: unknown } | null | undefined)?.alertRules,
+  );
+  if (parsed.success) return parsed.data;
+  const { nightActivity } = DEFAULT_ALERT_RULE_SETTINGS;
+  return {
+    ...DEFAULT_ALERT_RULE_SETTINGS,
+    nightActivity: { ...nightActivity, ...usualNightWindow(nightActivity, habits) },
+  };
+}
 
 export const webhookEnvelopeSchema = z.object({
   schemaVersion: z.literal('1.0'),

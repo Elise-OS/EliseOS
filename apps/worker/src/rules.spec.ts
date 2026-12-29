@@ -70,8 +70,8 @@ describe('deterministic alert rules', () => {
     expect(
       persistentTemperatureViolation(
         [
-          { occurredAt: new Date('2026-08-09T10:00:00Z'), value: 16.5 },
-          { occurredAt: new Date('2026-08-09T10:20:00Z'), value: 16.2 },
+          { occurredAt: new Date('2026-08-09T08:00:00Z'), value: 16.5 },
+          { occurredAt: new Date('2026-08-09T08:20:00Z'), value: 16.2 },
         ],
         now,
         17,
@@ -79,6 +79,14 @@ describe('deterministic alert rules', () => {
         'low',
       ).active,
     ).toBe(false);
+  });
+
+  it('keeps a cold room reported between two measurements of an hourly sensor', () => {
+    const readings = [
+      { occurredAt: new Date('2026-08-09T09:30:00Z'), value: 16.4 },
+      { occurredAt: new Date('2026-08-09T10:35:00Z'), value: 16.3 },
+    ];
+    expect(persistentTemperatureViolation(readings, now, 17, 15, 'low').active).toBe(true);
   });
 
   it('supports an overnight activity window in the home timezone', () => {
@@ -108,7 +116,7 @@ describe('deterministic alert rules', () => {
         22 * 60,
         6 * 60,
       ),
-    ).toBe(3);
+    ).toBe(2);
     expect(
       countCurrentNightActivity(
         [new Date('2026-08-09T21:00:00Z')],
@@ -118,6 +126,74 @@ describe('deterministic alert rules', () => {
         6 * 60,
       ),
     ).toBe(0);
+  });
+
+  describe('times out of bed at night', () => {
+    const night = (times: string[], at = '2026-01-15T04:30:00Z') =>
+      countCurrentNightActivity(
+        times.map((time) => new Date(time)),
+        new Date(at),
+        'Europe/Paris',
+        22 * 60,
+        6 * 60,
+      );
+
+    it('counts a slow trip to the bathroom once', () => {
+      expect(
+        night([
+          '2026-01-15T02:00:00Z',
+          '2026-01-15T02:06:00Z',
+          '2026-01-15T02:12:00Z',
+          '2026-01-15T02:19:00Z',
+        ]),
+      ).toBe(1);
+    });
+
+    it('does not count an evening that goes on after the start of the night', () => {
+      expect(night(['2026-01-14T20:52:00Z', '2026-01-14T21:01:00Z', '2026-01-14T21:09:00Z'])).toBe(
+        0,
+      );
+    });
+
+    it('counts someone who keeps walking around for more than an hour', () => {
+      const start = new Date('2026-01-15T01:00:00Z').getTime();
+      const walking = Array.from({ length: 13 }, (_, index) =>
+        new Date(start + index * 5 * 60_000).toISOString(),
+      );
+      expect(night(walking)).toBe(3);
+    });
+  });
+
+  describe('inactivity and sleep', () => {
+    const rest = { startMinute: 21 * 60, endMinute: 7 * 60 + 30, timezone: 'Europe/Paris' };
+    const bedtime = new Date('2026-01-14T21:30:00Z'); // 22:30 in Paris
+    const alert = (at: string, during: typeof rest | null = rest, last = bedtime) =>
+      shouldOpenInactivityAlert(last, new Date(at), 180, 'READY', during);
+
+    it('does not wake the family while the resident sleeps', () => {
+      expect(alert('2026-01-15T00:30:00Z')).toBe(false);
+      expect(alert('2026-01-15T06:00:00Z')).toBe(false);
+      expect(alert('2026-01-15T09:25:00Z')).toBe(false);
+    });
+
+    it('tells the family when nobody got up in the morning', () => {
+      expect(alert('2026-01-15T09:31:00Z')).toBe(true);
+    });
+
+    it('reports at any hour someone who left the bedroom and no longer moves', () => {
+      expect(alert('2026-01-15T00:30:00Z', null)).toBe(true);
+    });
+
+    it('keeps an alert opened in the day during the night that follows', () => {
+      const afternoon = new Date('2026-01-14T14:00:00Z');
+      expect(alert('2026-01-14T17:00:00Z', rest, afternoon)).toBe(true);
+      expect(alert('2026-01-15T02:00:00Z', rest, afternoon)).toBe(true);
+    });
+
+    it('always alerts after a full day, whatever the hours given at setup', () => {
+      const wholeDay = { startMinute: 0, endMinute: 1_439, timezone: 'Europe/Paris' };
+      expect(alert('2026-01-16T00:31:00Z', wholeDay)).toBe(true);
+    });
   });
 
   it('reads safe numeric values from sensor payloads', () => {

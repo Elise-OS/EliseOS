@@ -34,6 +34,7 @@ export class EliseAiClient {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-elise-secret': this.sharedSecret },
       body: JSON.stringify(input),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Error(`Élise AI returned ${response.status}`);
     return anomalyScoreSchema.parse(await response.json());

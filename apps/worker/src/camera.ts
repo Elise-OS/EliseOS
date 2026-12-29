@@ -21,7 +21,9 @@ export async function captureAlertSnapshot(homeId: string, alertId: string): Pro
   if (!camera) return;
   const go2rtc = process.env.GO2RTC_URL ?? 'http://go2rtc:1984';
   const query = new URLSearchParams({ src: camera.streamKey });
-  const response = await fetch(`${go2rtc}/api/frame.jpeg?${query}`);
+  const response = await fetch(`${go2rtc}/api/frame.jpeg?${query}`, {
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!response.ok) throw new Error(`Snapshot service returned ${response.status}`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length === 0 || bytes.length > 5 * 1024 * 1024) {

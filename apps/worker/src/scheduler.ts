@@ -20,23 +20,28 @@ export interface SchedulerOptions {
 export function createScheduler(tasks: PeriodicTask[], options: SchedulerOptions = {}) {
   const now = options.now ?? Date.now;
   const retryMs = options.retryMs ?? 5_000;
+  const failing = new Set<string>();
   const nextRunAt = new Map<string, number>(tasks.map((task) => [task.name, 0]));
   return {
+    /**
+     * Returns the tasks whose latest run failed. A task that waits for its retry is still
+     * failing: leaving it out would restart the grace period before the family is told.
+     */
     async runDue(): Promise<string[]> {
-      const failed: string[] = [];
       for (const task of tasks) {
         if (now() < (nextRunAt.get(task.name) ?? 0)) continue;
         try {
           await task.run();
+          failing.delete(task.name);
           nextRunAt.set(task.name, now() + task.everyMs);
         } catch (error) {
-          failed.push(task.name);
+          failing.add(task.name);
           nextRunAt.set(task.name, now() + Math.min(retryMs, task.everyMs));
           options.onError?.(task.name, error);
         }
         await options.afterEach?.();
       }
-      return failed;
+      return [...failing];
     },
   };
 }

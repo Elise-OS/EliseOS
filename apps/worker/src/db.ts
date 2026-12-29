@@ -7,6 +7,9 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   options: '-c timezone=UTC',
 });
+// PostgreSQL closes idle connections when it restarts (update, power cut). Without a listener
+// that event would stop the whole worker; the pool simply opens new connections.
+pool.on('error', (error) => console.error('Database connection lost; reconnecting.', error));
 export const ai = new EliseAiClient(
   process.env.AI_BASE_URL ?? 'http://ai:8000',
   process.env.AI_SHARED_SECRET ?? 'development-secret-change-me',
@@ -17,7 +20,9 @@ export interface OutboxRow {
   homeId: string;
   topic: string;
   payload: Record<string, unknown>;
+  /** Attempts made before this one. */
   attempts: number;
+  ageSeconds: number;
 }
 
 export type AlertType =

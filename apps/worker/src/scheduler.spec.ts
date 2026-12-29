@@ -52,4 +52,25 @@ describe('createScheduler', () => {
     await scheduler.runDue();
     expect(run).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps reporting a failing task while it waits for its retry', async () => {
+    let time = 0;
+    let broken = true;
+    const scheduler = createScheduler(
+      [
+        {
+          name: 'broken',
+          everyMs: 60_000,
+          run: () => (broken ? Promise.reject(new Error('down')) : Promise.resolve()),
+        },
+      ],
+      { now: () => time, retryMs: 5_000 },
+    );
+    expect(await scheduler.runDue()).toEqual(['broken']);
+    time = 1_000;
+    expect(await scheduler.runDue()).toEqual(['broken']);
+    broken = false;
+    time = 5_000;
+    expect(await scheduler.runDue()).toEqual([]);
+  });
 });
