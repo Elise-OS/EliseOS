@@ -50,7 +50,7 @@ export function SensorCoverageRecommendations({
   onRetry: () => void;
   onBack?: () => void;
   onContinue?: () => void;
-  onClose?: () => void;
+  onClose?: (() => void) | undefined;
 }) {
   const [chosenType, setChosenType] = useState<CoverageType | null>(null);
   const [previewProduct, setPreviewProduct] = useState<SensorProduct | null>(null);

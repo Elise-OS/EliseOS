@@ -1141,11 +1141,11 @@ function createDemoSession() {
         height: 640,
         scaleCmPerUnit: 5,
         rooms: [
-          room(ROOM_IDS.entry, t('scenario.entrance'), 'ENTRANCE', 0, 0, 150, 170, 7),
-          room(ROOM_IDS.living, t('scenario.livingRoom'), 'LIVING_ROOM', 170, 0, 340, 300, 28),
-          room(ROOM_IDS.kitchen, t('scenario.kitchen'), 'KITCHEN', 530, 0, 210, 250, 16),
-          room(ROOM_IDS.bedroom, t('scenario.bedroom'), 'BEDROOM', 0, 320, 245, 300, 19),
-          room(ROOM_IDS.bathroom, t('scenario.bathroom'), 'BATHROOM', 265, 320, 180, 160, 8),
+          room(ROOM_IDS.entry, t('scenario.entrance'), 'ENTRANCE', 0, 0, 150, 170),
+          room(ROOM_IDS.living, t('scenario.livingRoom'), 'LIVING_ROOM', 170, 0, 340, 300),
+          room(ROOM_IDS.kitchen, t('scenario.kitchen'), 'KITCHEN', 530, 0, 210, 250),
+          room(ROOM_IDS.bedroom, t('scenario.bedroom'), 'BEDROOM', 0, 320, 245, 300),
+          room(ROOM_IDS.bathroom, t('scenario.bathroom'), 'BATHROOM', 265, 320, 180, 160),
         ],
         openings: [
           {
@@ -1331,7 +1331,7 @@ function createDemoSession() {
     ],
     adjacencies: [],
     understanding: {
-      levels: [{ floorId: 'level-ground', roomCount: 5, areaM2: 78, approximate: true }],
+      levels: [{ floorId: 'level-ground', roomCount: 5, areaM2: 0, approximate: true }],
       isolatedRoomIds: [],
       adjacentWithoutPassage: [],
       nearAdjacencyIds: [],
@@ -1718,13 +1718,11 @@ function room(
   y: number,
   width: number,
   height: number,
-  areaM2: number,
 ) {
   return {
     id,
     name,
     kind,
-    areaM2,
     geometry: {
       color: '#E8F0F3',
       points: [
@@ -2527,7 +2525,10 @@ export function mockDemoRequest<T>(path: string, init?: RequestInit): T {
       { id: 'wifi', available: true, native: false },
     ] as T;
   if (pathname === '/household/plan') {
-    if (method === 'PUT') state.homePlan = body as unknown as HomePlan;
+    if (method === 'PUT') {
+      const saved = body as unknown as HomePlan;
+      state.homePlan = { ...saved, revision: saved.revision + 1 };
+    }
     return state.homePlan as T;
   }
   if (pathname === '/household/people' && method === 'POST') {

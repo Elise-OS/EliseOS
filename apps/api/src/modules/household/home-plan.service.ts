@@ -46,16 +46,14 @@ export class HomePlanService {
     }
     if (input.revision !== existingRevision) {
       throw new ConflictException({
-        message: 'Le plan a été modifié depuis un autre écran.',
+        message: 'Le logement a été modifié depuis un autre écran.',
         currentRevision: existingRevision,
       });
     }
 
     this.validateGeometry(input, savedPlan);
     if (input.configured && !input.levels.some(({ rooms }) => rooms.length > 0)) {
-      throw new UnprocessableEntityException(
-        'Le plan doit contenir au moins une pièce avant sa confirmation.',
-      );
+      throw new UnprocessableEntityException('Ajoutez au moins une pièce avant de terminer.');
     }
     const roomEntries = input.levels.flatMap((level) =>
       level.rooms.map((room, sortOrder) => ({ room, floor: level.floor, sortOrder })),
@@ -159,17 +157,17 @@ export class HomePlanService {
       if (placement.kind === 'SENSOR') {
         if (placement.equipmentRefKind === 'DEVICE') {
           if (!deviceIds.has(placement.equipmentId))
-            throw new UnprocessableEntityException('Appareil inconnu dans le plan.');
+            throw new UnprocessableEntityException('Appareil inconnu dans le logement.');
           if (placedDeviceIds.has(placement.equipmentId))
             throw new UnprocessableEntityException(
               'Un appareil ne peut avoir qu’une cible principale.',
             );
           placedDeviceIds.add(placement.equipmentId);
         } else if (!sensorIds.has(placement.equipmentId))
-          throw new UnprocessableEntityException('Capteur inconnu dans le plan.');
+          throw new UnprocessableEntityException('Capteur inconnu dans le logement.');
       }
       if (placement.kind === 'CAMERA' && !cameraIds.has(placement.equipmentId))
-        throw new UnprocessableEntityException('Caméra inconnue dans le plan.');
+        throw new UnprocessableEntityException('Caméra inconnue dans le logement.');
       this.validatePlacementTarget(next, placement);
     }
 
@@ -248,7 +246,7 @@ export class HomePlanService {
               data: next,
             },
           });
-          if (updated.count !== 1) throw new ConflictException('Le plan a déjà été modifié.');
+          if (updated.count !== 1) throw new ConflictException('Le logement a déjà été modifié.');
         } else {
           await tx.homePlan.create({
             data: {
@@ -263,7 +261,7 @@ export class HomePlanService {
     } catch (error) {
       if (error instanceof ConflictException) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Le plan a déjà été créé depuis un autre écran.');
+        throw new ConflictException('Le logement a déjà été configuré depuis un autre écran.');
       }
       throw error;
     }

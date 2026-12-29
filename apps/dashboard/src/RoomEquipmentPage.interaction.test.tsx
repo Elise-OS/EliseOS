@@ -25,6 +25,7 @@ describe('managing a room sensor', () => {
           floor: 0,
           rooms: [{ id: 'salon', name: 'Salon', kind: 'LIVING_ROOM' }],
           openings: [],
+          stairs: [],
         },
       ],
       placements: [],
@@ -80,7 +81,7 @@ describe('managing a room sensor', () => {
           devices={[device]}
           locale="fr"
           onBack={() => undefined}
-          onEditPlan={() => undefined}
+          onEditRoom={() => undefined}
           onRefresh={onRefresh}
           onPlanSaved={() => undefined}
         />,

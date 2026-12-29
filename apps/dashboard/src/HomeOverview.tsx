@@ -1,9 +1,7 @@
 import type {
   EquipmentCoverage,
-  FloorLayout,
   HomePlan,
   NightPathOverview,
-  PlanRoom,
   PresenceEstimate,
   RoomSensorCategory,
   SensorDevice,
@@ -13,8 +11,6 @@ import {
   ArrowRight,
   Camera,
   ChartNoAxesCombined as Stairs,
-  ChevronDown,
-  ChevronUp,
   CircleDot,
   Home,
   MoonStar,
@@ -30,9 +26,8 @@ import { COVERAGE_FAMILIES, coverageNeeds } from './coverage-model';
 import { SensorCoverageRecommendations } from './SensorCoverageRecommendations';
 import { sensorDeviceHealthStatus } from './sensor-ui';
 import { DataLoadingScreen } from './DataLoadingScreen';
-import { roomIcon, roomKindLabel } from './home-visuals';
-import { assembleFloorForOverview, roomLabelBox } from './floor-assembly';
-import { roomAreaLabel, roomLabel } from './plan-labels';
+import { roomIcon } from './home-visuals';
+import { planRoomLinksText } from './home/home-text';
 import './home-overview.css';
 import { type Locale, t, textBlock } from './i18n';
 import { coverageFamilyLabel } from './i18n/data';
@@ -79,15 +74,6 @@ const emptyCoverage: EquipmentCoverage = {
     warnings: [],
   },
 };
-
-export const roomAreaM2 = (room: PlanRoom) =>
-  room.areaM2 ??
-  Math.abs(
-    room.geometry.points.reduce((sum, point, index) => {
-      const next = room.geometry.points[(index + 1) % room.geometry.points.length]!;
-      return sum + point.x * next.y - next.x * point.y;
-    }, 0) / 2,
-  ) / 10_000;
 
 export function locatePlanRoom(plan: HomePlan, roomId: string | null | undefined) {
   if (!roomId) return null;
@@ -155,12 +141,6 @@ export function getCoverageStatus(
 
 export function summarizeHome(plan: HomePlan, devices: SensorDevice[], cameras: CameraItem[]) {
   const rooms = plan.levels.flatMap((level) => level.rooms);
-  const area = plan.understanding.levels.length
-    ? plan.understanding.levels.reduce((sum, level) => sum + level.areaM2, 0)
-    : rooms.reduce((sum, room) => sum + roomAreaM2(room), 0);
-  const approximate = plan.understanding.levels.length
-    ? plan.understanding.levels.some((level) => level.approximate)
-    : plan.levels.some(({ scaleCmPerUnit }) => scaleCmPerUnit === null);
   const states = devices.map(deviceState);
   const online = states.filter((state) => state === 'ONLINE').length;
   const degraded = states.filter((state) => state === 'DEGRADED').length;
@@ -169,8 +149,6 @@ export function summarizeHome(plan: HomePlan, devices: SensorDevice[], cameras: 
   return {
     levels: plan.levels.length,
     rooms: rooms.length,
-    area,
-    approximate,
     physicalDevices: new Set(
       devices.map((device) => device.physicalDeviceId).filter((id): id is string => Boolean(id)),
     ).size,
@@ -180,88 +158,6 @@ export function summarizeHome(plan: HomePlan, devices: SensorDevice[], cameras: 
     onlineCameras,
     activeEquipment: online + degraded + onlineCameras,
   };
-}
-
-const points = (room: PlanRoom) => room.geometry.points.map(({ x, y }) => `${x},${y}`).join(' ');
-
-function MiniPlan({
-  floor,
-  plan,
-  presence,
-  onSelect,
-}: {
-  floor: FloorLayout;
-  plan: HomePlan;
-  presence: PresenceEstimate | null;
-  onSelect: (roomId: string) => void;
-  locale: Locale;
-}) {
-  return (
-    <svg
-      className="home-overview-map"
-      viewBox={`0 0 ${Math.max(floor.width, 400)} ${Math.max(floor.height, 300)}`}
-      role="img"
-      aria-label={t('homeOverview.floorPlan', { name: floor.name })}
-    >
-      {floor.rooms.map((room) => {
-        const box = roomLabelBox(room.geometry.points);
-        const { lines, size } = roomLabel(room.name, box.width);
-        const occupied = room.id === presence?.roomId;
-        // The name, the area and the presence dot are centred together in the room.
-        const height = lines.length * (size + 3) + 24 + (occupied ? 40 : 0);
-        const x = box.x + box.width / 2;
-        const top = box.y + Math.max(0, box.height - height) / 2;
-        const areaY = top + lines.length * (size + 3) + 18;
-        return (
-          <g
-            key={room.id}
-            className={`home-overview-room${occupied ? ' has-presence' : ''}`}
-            onClick={() => onSelect(room.id)}
-            role="button"
-            tabIndex={0}
-            aria-label={`${room.name}, ${roomAreaLabel(roomAreaM2(room))}`}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') onSelect(room.id);
-            }}
-          >
-            <polygon points={points(room)} />
-            <text style={{ fontSize: size }} textAnchor="middle">
-              {lines.map((line, index) => (
-                <tspan key={line} x={x} y={top + size * 0.86 + index * (size + 3)}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-            <text className="room-area" x={x} y={areaY} textAnchor="middle">
-              {roomAreaLabel(roomAreaM2(room))}
-            </text>
-            {occupied && (
-              <g
-                className="presence-marker"
-                transform={`translate(${x} ${areaY + 32})`}
-                aria-label={t('homeOverview.likelyPresenceIn', { name: room.name })}
-              >
-                <circle className="presence-marker-pulse" cx="0" cy="0" r="24" />
-                <circle className="presence-marker-core" cx="0" cy="0" r="13" />
-                <circle className="presence-marker-center" cx="0" cy="0" r="4" />
-              </g>
-            )}
-          </g>
-        );
-      })}
-      {floor.stairs.map((stair) => {
-        const destination = plan.levels.find(({ id }) =>
-          stair.fromFloorId === floor.id ? id === stair.toFloorId : id === stair.fromFloorId,
-        );
-        const upward = (destination?.floor ?? floor.floor) > floor.floor;
-        return upward ? (
-          <ChevronUp key={stair.id} x={stair.x - 18} y={stair.y - 18} size={36} />
-        ) : (
-          <ChevronDown key={stair.id} x={stair.x - 18} y={stair.y - 18} size={36} />
-        );
-      })}
-    </svg>
-  );
 }
 
 export function HomeOverview({
@@ -394,11 +290,7 @@ export function HomeOverview({
     });
   }, [refresh, refreshPresence]);
 
-  const savedFloor = plan?.levels.find(({ id }) => id === floorId) ?? plan?.levels[0] ?? null;
-  const floor = useMemo(
-    () => (savedFloor ? assembleFloorForOverview(savedFloor) : null),
-    [savedFloor],
-  );
+  const floor = plan?.levels.find(({ id }) => id === floorId) ?? plan?.levels[0] ?? null;
   const metrics = useMemo(
     () => (plan ? summarizeHome(plan, devices, cameras) : null),
     [plan, devices, cameras],
@@ -448,6 +340,7 @@ export function HomeOverview({
   const roomById = new Map(
     plan?.levels.flatMap((level) => level.rooms.map((room) => [room.id, room] as const)) ?? [],
   );
+  const severalLevels = (plan?.levels.length ?? 0) > 1;
   const levelById = new Map(plan?.levels.map((level) => [level.id, level] as const) ?? []);
 
   if (loading)
@@ -500,7 +393,7 @@ export function HomeOverview({
         <div className="home-overview-empty">
           <AlertTriangle />
           <div>
-            <h3>{t('homeOverview.thePlanIsTemporarilyUnavailable')}</h3>
+            <h3>{t('homeOverview.roomsAreTemporarilyUnavailable')}</h3>
             <p>{t('homeOverview.otherHomeInformationRemainsAvailable')}</p>
           </div>
           <button className="btn" onClick={() => void refresh(true)}>
@@ -510,50 +403,31 @@ export function HomeOverview({
       ) : (
         <>
           <div className="home-overview-main-grid">
-            <article className="home-overview-plan-card">
-              {!showStairs && (
-                <header>
-                  <div>
-                    <span className="eyebrow">{t('homeOverview.interactivePlan')}</span>
-                    <h3>{t('homeOverview.yourHomeAtAGlance')}</h3>
-                  </div>
-                </header>
-              )}
-              <div className="segmented home-overview-floor-tabs" role="tablist">
-                {[...plan.levels]
-                  .sort((a, b) => a.order - b.order)
-                  .map((level) => (
-                    <button
-                      key={level.id}
-                      role="tab"
-                      aria-selected={!showStairs && floor?.id === level.id}
-                      onClick={() => {
-                        setShowStairs(false);
-                        setFloorId(level.id);
-                      }}
-                    >
-                      {level.name}
-                    </button>
-                  ))}
-                <button role="tab" aria-selected={showStairs} onClick={() => setShowStairs(true)}>
-                  {t('homeOverview.stairs')}
-                </button>
-              </div>
-              {!showStairs && (
-                <div className="home-overview-plan-layout">
-                  {floor && (
-                    <MiniPlan
-                      floor={floor}
-                      plan={plan}
-                      presence={presence}
-                      onSelect={onManage}
-                      locale={locale}
-                    />
-                  )}
+            <article className="home-overview-home">
+              {severalLevels && (
+                <div className="segmented home-overview-floor-tabs" role="tablist">
+                  {[...plan.levels]
+                    .sort((a, b) => a.order - b.order)
+                    .map((level) => (
+                      <button
+                        key={level.id}
+                        role="tab"
+                        aria-selected={!showStairs && floor?.id === level.id}
+                        onClick={() => {
+                          setShowStairs(false);
+                          setFloorId(level.id);
+                        }}
+                      >
+                        {level.name}
+                      </button>
+                    ))}
+                  <button role="tab" aria-selected={showStairs} onClick={() => setShowStairs(true)}>
+                    {t('homeOverview.stairs')}
+                  </button>
                 </div>
               )}
               {!showStairs && (
-                <footer className="home-overview-legend">
+                <div className="home-overview-legend">
                   {activePresenceLocation ? (
                     <button
                       type="button"
@@ -574,7 +448,7 @@ export function HomeOverview({
                       {t('homeOverview.noRecentPresence')}
                     </span>
                   )}
-                </footer>
+                </div>
               )}
 
               <section className="home-overview-rooms">
@@ -586,7 +460,9 @@ export function HomeOverview({
                     <h3>
                       {showStairs
                         ? t('homeOverview.stairsInThisHome')
-                        : t('homeOverview.detailsForThisLevel')}
+                        : severalLevels
+                          ? t('homeOverview.detailsForThisLevel')
+                          : t('homeOverview.theRooms')}
                     </h3>
                   </div>
                   <span>
@@ -657,14 +533,19 @@ export function HomeOverview({
                           ({ room: cameraRoom }) => cameraRoom?.id === room.id,
                         ).length;
                         const RoomIcon = roomIcon(room);
+                        const links = planRoomLinksText(plan, room.id);
                         return (
                           <button key={room.id} onClick={() => onManage(room.id)}>
                             <RoomIcon aria-hidden="true" />
                             <span className="room-card-copy">
                               <strong>{room.name}</strong>
-                              <small>
-                                {roomKindLabel(room.kind)} · {roomAreaLabel(roomAreaM2(room))}
-                              </small>
+                              {room.id === presence?.roomId && (
+                                <em>
+                                  <CircleDot aria-hidden="true" />
+                                  {t('homeOverview.probablePresence')}
+                                </em>
+                              )}
+                              {links && <small>{links}</small>}
                               <i>
                                 {t('homeOverview.sensorCount', { count: sensorCount })} ·{' '}
                                 {t('homeOverview.cameraCount', { count: cameraCount })}
@@ -681,7 +562,7 @@ export function HomeOverview({
                     <p>{t('homeOverview.noStairsHaveBeenAdded')}</p>
                     {canManage && (
                       <button className="btn btn--primary" onClick={() => onManage()}>
-                        <Plus /> {t('homeOverview.addStairsToThePlan')}
+                        <Plus /> {t('homeOverview.linkTwoFloors')}
                       </button>
                     )}
                   </div>

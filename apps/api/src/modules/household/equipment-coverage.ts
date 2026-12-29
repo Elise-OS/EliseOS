@@ -394,7 +394,7 @@ export function equipmentCoverage(plan: HomePlan, devices: CoverageDevice[]): Eq
   if (!rooms.length) warnings.push('EMPTY_PLAN');
   if (!openings.some(({ isMainEntrance }) => isMainEntrance))
     warnings.push('MISSING_MAIN_ENTRANCE');
-  if (rooms.length > 1 && !openings.some(({ roomIds }) => roomIds.length === 2))
+  if (rooms.length > 1 && !stairs.length && !openings.some(({ roomIds }) => roomIds.length === 2))
     warnings.push('MISSING_PASSAGES');
   if (plan.levels.length > 1 && (!stairs.length || plan.understanding.floorsWithoutStairs.length))
     warnings.push('MISSING_STAIRS');

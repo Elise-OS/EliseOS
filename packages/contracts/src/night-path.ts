@@ -226,6 +226,8 @@ const ROOM_ARTICLES: Record<Exclude<ArticleLanguage, 'en' | 'it'>, Record<string
     GARAGE: 'le',
     GARDEN: 'le',
     TERRACE: 'la',
+    OFFICE: 'le',
+    LAUNDRY: 'la',
   },
   es: {
     LIVING_ROOM: 'el',
@@ -239,6 +241,8 @@ const ROOM_ARTICLES: Record<Exclude<ArticleLanguage, 'en' | 'it'>, Record<string
     GARAGE: 'el',
     GARDEN: 'el',
     TERRACE: 'la',
+    OFFICE: 'el',
+    LAUNDRY: 'el',
   },
   // Portuguese contracts the preposition: em + o = no, em + a = na.
   pt: {
@@ -253,6 +257,8 @@ const ROOM_ARTICLES: Record<Exclude<ArticleLanguage, 'en' | 'it'>, Record<string
     GARAGE: 'na',
     GARDEN: 'no',
     TERRACE: 'no',
+    OFFICE: 'no',
+    LAUNDRY: 'na',
   },
 };
 

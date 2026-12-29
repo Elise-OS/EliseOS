@@ -187,6 +187,8 @@ export const ROOM_SENSOR_PRESETS: Record<string, readonly RoomSensorCategory[]> 
   ENTRANCE: ['motion', 'contact', 'button'],
   HALLWAY: ['motion', 'smoke', 'light'],
   DINING_ROOM: ['temperature', 'humidity', 'motion', 'presence', 'button'],
+  OFFICE: ['temperature', 'motion', 'presence', 'button'],
+  LAUNDRY: ['motion', 'water_leak', 'contact'],
   GARAGE: ['temperature', 'motion', 'contact', 'water_leak'],
   GARDEN: ['temperature', 'motion', 'illuminance'],
   TERRACE: ['temperature', 'motion', 'illuminance'],

@@ -1,0 +1,688 @@
+/*
+ * The home and its rooms. .home-setup: the three questions of a new home. .home-manage: the same
+ * answers, corrected later. .room-picks, .room-links and .home-rooms are shared by both.
+ */
+
+/* A new home: one question at a time, in the middle of the page */
+.home-setup {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+  min-height: calc(100dvh - 180px);
+  margin: 0 auto;
+  scroll-margin-top: 100px;
+  color: var(--ink);
+}
+.home-setup :is(h1, h2, p, strong) {
+  color: inherit;
+}
+.home-setup-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.home-setup-top > .btn {
+  margin-right: -18px;
+}
+.home-setup-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.home-setup-progress > i {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--fill-2);
+}
+.home-setup-progress > i::after {
+  display: block;
+  width: var(--done);
+  height: 100%;
+  border-radius: 5px;
+  background: var(--navy);
+  transition: width 420ms var(--ease);
+  content: '';
+}
+
+.home-setup-step {
+  flex: 1;
+  padding: 52px 0 40px;
+  animation: home-setup-in 320ms var(--ease);
+}
+@keyframes home-setup-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.home-setup-step > h1 {
+  margin: 0;
+  outline: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+}
+.home-setup-step > p {
+  max-width: 34em;
+  margin: 14px auto 0;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: pretty;
+}
+.home-setup-step > p + * {
+  margin-top: 36px;
+}
+.home-setup-step > .home-setup-warning {
+  width: fit-content;
+  margin-top: 20px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  color: var(--warn);
+  background: var(--warn-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.home-setup-step > :is(.home-rooms, .home-setup-add, .room-links) {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.home-setup-add {
+  display: flex;
+  margin-top: 14px;
+}
+
+/* The way back on the left, the way on at the right */
+.home-setup-actions {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 18px 0 max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--home-setup-ground, var(--surface));
+}
+.home-setup-actions > span {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.home-setup-actions > .btn {
+  justify-self: start;
+  min-height: 50px;
+  padding-inline: 22px;
+}
+.home-setup-actions > .btn--primary {
+  grid-column: 3;
+  justify-self: end;
+}
+.home-setup-actions > .form-error {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+/* What the home is made of: a touch adds the room, a second one adds another */
+.room-picker > .segmented {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 22px;
+  overflow-x: auto;
+}
+.room-picker > .segmented small {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.room-picker-empty {
+  margin: 0 0 18px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.room-picks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-picks > li {
+  position: relative;
+  min-width: 0;
+}
+.room-picks > li > button:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: space-between;
+  align-items: end;
+  gap: 18px 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 140ms var(--ease);
+}
+.room-picks > li > button:first-child:hover:not(:disabled) {
+  border-color: var(--ink-4);
+  background: var(--fill);
+}
+.room-picks > li > button:first-child:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.room-picks > li > button:first-child:disabled {
+  cursor: default;
+}
+.room-picks > li > button:first-child > svg {
+  grid-column: 1;
+  width: 26px;
+  height: 26px;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+.room-picks > li > button:first-child > span {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.room-picks > li > button:first-child > svg:last-child:not(:first-child) {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+.room-picks > li.is-chosen > button:first-child,
+.room-picks > li.is-chosen > button:first-child:hover:not(:disabled) {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  font-weight: 600;
+}
+.room-picks > li.is-chosen > button:first-child > svg {
+  color: var(--blue);
+}
+.room-picks b {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  justify-self: start;
+  margin-left: 34px;
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--blue);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  text-align: center;
+}
+.room-picks > li > .icon-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: var(--blue);
+}
+.room-picks > li > .icon-btn:hover {
+  background: var(--blue-line);
+}
+.room-picks > .room-pick-other > button:first-child {
+  border-style: dashed;
+}
+.room-picks > .room-pick-other:has(form) {
+  grid-column: 1 / -1;
+}
+.room-pick-other > form {
+  display: flex;
+  gap: 10px;
+}
+.room-pick-other > form > .field-input {
+  flex: 1;
+  min-width: 0;
+}
+.room-picker-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
+  margin-top: 16px;
+}
+.room-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 28px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.room-names > li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+.room-names > li > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+
+/* Where one can walk to: one line, one tick */
+.room-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.room-links + .room-links {
+  margin-top: 26px;
+}
+.room-links > legend {
+  margin: 0 0 10px;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.room-links > label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+.room-links > label:hover {
+  border-color: var(--ink-4);
+  background: var(--fill);
+}
+.room-links input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.room-links > label > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+.room-links > label > span {
+  overflow-wrap: anywhere;
+}
+.room-links i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  color: transparent;
+  background: var(--surface);
+}
+.room-links input[type='radio'] ~ i {
+  border-radius: 50%;
+}
+.room-links i > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+.room-links > label:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  font-weight: 600;
+}
+.room-links > label:has(input:checked) > svg {
+  color: var(--blue);
+}
+.room-links input:checked ~ i {
+  border-color: var(--blue);
+  color: #fff;
+  background: var(--blue);
+}
+.room-links > label:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The rooms and the ones they lead to */
+.home-rooms > h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.home-rooms + .home-rooms {
+  margin-top: 34px;
+}
+.home-rooms > ul {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.home-rooms li > button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.home-rooms li > button > span {
+  flex: 1;
+  min-width: 0;
+}
+.home-rooms-icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  stroke-width: 1.6;
+}
+.home-rooms-more {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ink-4);
+  transition:
+    color 160ms ease,
+    transform 160ms var(--ease);
+}
+.home-rooms li > button:hover > .home-rooms-more {
+  color: var(--ink);
+  transform: translateX(3px);
+}
+.home-rooms strong {
+  margin-right: 12px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.home-rooms em {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-style: normal;
+}
+.home-rooms em > svg {
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+.home-rooms small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.home-rooms small.is-missing {
+  color: var(--warn);
+  font-weight: 600;
+}
+.home-rooms b {
+  flex: none;
+  color: var(--blue);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* « Gérer mon logement » */
+.home-manage {
+  max-width: 860px;
+}
+.home-manage-back {
+  margin: 0 0 0 -18px;
+}
+.home-manage > .page-hero {
+  padding-top: 18px;
+}
+@media (min-width: 961px) {
+  .home-setup,
+  .home-manage {
+    padding-top: 28px;
+  }
+}
+.home-manage > .form-error {
+  margin: -12px 0 24px;
+}
+.home-manage-name {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  margin-bottom: 36px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.home-manage-floor {
+  max-width: 420px;
+  margin-bottom: 12px;
+}
+.home-manage-floor > .field-input {
+  margin-left: -14px;
+  border-color: transparent;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.home-manage-floor > .field-input:is(:hover, :focus) {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.home-manage-empty {
+  margin: 0;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+/* One room, in its sheet */
+.room-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+.room-settings-fields > label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.room-settings-fields > label > span {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.room-settings-links {
+  margin-top: 28px;
+}
+.equipment-dialog .room-settings-links > h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.equipment-dialog .room-settings-links > p {
+  margin: 3px 0 14px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.room-settings-door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  margin-top: 22px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.room-settings-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin: 6px -18px 0;
+}
+.room-settings-more > .is-danger {
+  color: var(--alert);
+}
+.room-settings .equipment-dialog-footer > .form-error {
+  flex: 1 1 100%;
+}
+
+.home-config-error {
+  margin: 0 0 20px;
+}
+.home-config-failed {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 80px 0;
+  color: var(--ink-2);
+  text-align: center;
+}
+.home-config-failed > p {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .room-picks {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .home-setup {
+    min-height: calc(100dvh - 120px);
+  }
+  .home-setup-step {
+    padding: 30px 0 28px;
+  }
+  .home-setup-step > p {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+  .home-setup-step > p + * {
+    margin-top: 24px;
+  }
+  .room-picks {
+    grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+    gap: 8px;
+  }
+  .room-picks > li > button:first-child {
+    gap: 12px 4px;
+    min-height: 98px;
+    padding: 12px;
+    font-size: 0.875rem;
+  }
+  .room-picks > li > .icon-btn {
+    top: 0;
+    right: 0;
+  }
+  .room-names,
+  .room-links,
+  .room-settings-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .room-links {
+    gap: 8px;
+  }
+  .room-links > label {
+    min-height: 54px;
+  }
+  .home-setup-actions {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .home-setup-actions > span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+  .home-setup-actions > .btn {
+    padding-inline: 16px;
+  }
+  .home-setup-actions > .btn--primary {
+    grid-column: 2;
+    justify-self: stretch;
+  }
+  .home-setup-actions > span:first-child ~ .btn--primary {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-setup-step {
+    animation: none;
+  }
+  .home-setup-progress > i::after,
+  .room-picks > li > button:first-child {
+    transition: none;
+  }
+}

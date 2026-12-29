@@ -95,6 +95,11 @@
   color: var(--ink);
   font-weight: 600;
 }
+.room-equipment-links {
+  max-width: 100%;
+  margin: 6px 0 0 -18px;
+  text-align: left;
+}
 
 .room-equipment-section-heading {
   margin: 0 0 22px;

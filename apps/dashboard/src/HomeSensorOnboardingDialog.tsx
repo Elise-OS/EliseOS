@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { roomIcon } from './home-visuals';
-import { dateLocale, type Locale, t } from './i18n';
+import { type Locale, t } from './i18n';
 import { productTexts, sensorCategoryDescription, sensorCategoryLabel } from './i18n/data';
 import {
   BedContactChoice,
@@ -635,19 +635,13 @@ function HomeSensorFlow({
               {level.rooms.map((room) => {
                 const RoomIcon = roomIcon(room);
                 const count = devicesInRoom(room.id);
-                const area =
-                  room.areaM2 != null
-                    ? `${new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 1 }).format(room.areaM2)} m²`
-                    : null;
                 return (
                   <SetupTile
                     key={room.id}
                     icon={<RoomIcon aria-hidden />}
                     title={room.name}
                     detail={
-                      [area, count ? t('sensorSetup.sensorCount', { count }) : null]
-                        .filter(Boolean)
-                        .join(' · ') || t('sensorSetup.noSensorYet')
+                      count ? t('sensorSetup.sensorCount', { count }) : t('sensorSetup.noSensorYet')
                     }
                     onSelect={() => chooseRoom(room.id, room.kind)}
                   />

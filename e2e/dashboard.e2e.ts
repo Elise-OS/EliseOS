@@ -20,7 +20,7 @@ test.describe('caregiver space (demo build)', () => {
     await nav(page, 10).click();
     await expect(page.getByText('Écran et appels')).toBeVisible();
 
-    // Home plan editor: HomePlanEditor is its own chunk.
+    // Home plan editor: HomeConfiguration is its own chunk.
     await nav(page, 3).click();
     await page.getByRole('button', { name: 'Modifier mon logement' }).click();
     await expect(page.getByText('Gérer mon logement')).toBeVisible();

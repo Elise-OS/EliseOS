@@ -15,11 +15,11 @@ import {
   Droplets,
   EyeOff,
   Flame,
-  Grid2X2,
   House,
   Layers,
   Lightbulb,
   LoaderCircle,
+  PencilLine,
   Plus,
   Radio,
   ShieldAlert,
@@ -52,6 +52,7 @@ import {
   sensorRequest,
   type SensorUiDevice,
 } from './sensor-ui';
+import { planRoomLinksText } from './home/home-text';
 import { dateLocale, type Locale, t } from './i18n';
 import {
   contactTypeLabel,
@@ -101,6 +102,8 @@ const roomLabels: Record<string, () => string> = {
   ENTRANCE: () => t('roomEquipmentPage.roomLabels.ENTRANCE'),
   HALLWAY: () => t('roomEquipmentPage.roomLabels.HALLWAY'),
   DINING_ROOM: () => t('roomEquipmentPage.roomLabels.DINING_ROOM'),
+  OFFICE: () => t('roomEquipmentPage.roomLabels.OFFICE'),
+  LAUNDRY: () => t('roomEquipmentPage.roomLabels.LAUNDRY'),
   GARAGE: () => t('roomEquipmentPage.roomLabels.GARAGE'),
   GARDEN: () => t('roomEquipmentPage.roomLabels.GARDEN'),
   TERRACE: () => t('roomEquipmentPage.roomLabels.TERRACE'),
@@ -359,6 +362,7 @@ export function RoomEquipmentPage({
   cameras = [],
   locale,
   onBack,
+  onEditRoom,
   onRefresh,
   onPlanSaved,
   onCameraAdded = () => undefined,
@@ -374,7 +378,8 @@ export function RoomEquipmentPage({
   }>;
   locale: Locale;
   onBack: () => void;
-  onEditPlan?: () => void;
+  /** Its name, its floor and the rooms it leads to. */
+  onEditRoom?: () => void;
   onRefresh: () => Promise<void>;
   onPlanSaved: (plan: HomePlan) => void;
   onCameraAdded?: () => void | Promise<void>;
@@ -657,20 +662,21 @@ export function RoomEquipmentPage({
               <Layers />
               {floor.name}
             </span>
-            {room.areaM2 != null && (
-              <span>
-                <Grid2X2 />
-                {new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 1 }).format(
-                  room.areaM2,
-                )}{' '}
-                m²
-              </span>
-            )}
             <span className="room-equipment-status">
               <Radio />
               {t('roomEquipmentPage.sensorsAssigned', { count })}
             </span>
           </div>
+          {onEditRoom && (
+            <button
+              type="button"
+              className="btn btn--quiet room-equipment-links"
+              onClick={onEditRoom}
+            >
+              <PencilLine />
+              {planRoomLinksText(plan, roomId) || t('homeConfig.room.edit')}
+            </button>
+          )}
         </div>
         <div className="page-hero__actions">
           <button

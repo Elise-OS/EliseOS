@@ -1,4 +1,9 @@
-import type { HomePlan } from '@elise/contracts';
+import {
+  applyHomeSetup,
+  atHomeSetupStep,
+  homeSetupFromPlan,
+  type HomePlan,
+} from '@elise/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { HomePlanService } from './home-plan.service';
 
@@ -500,6 +505,61 @@ describe('HomePlanService first home completion', () => {
       data: { floorCount: 1 },
     });
     expect(tx.homePlan.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves a home described without drawing it, from the phone or the web', async () => {
+    const { prisma, tx } = prismaForDraft();
+    const service = new HomePlanService(prisma as never);
+    const empty = plan();
+    empty.configured = false;
+    empty.levels[0]!.rooms = [];
+    empty.levels[0]!.openings = [];
+    const described = applyHomeSetup(empty, {
+      floors: [
+        { id: 'floor-0', name: 'Rez-de-chaussée', floor: 0 },
+        { id: 'floor-1', name: '1er étage', floor: 1 },
+      ],
+      rooms: [
+        { id: 'entree', name: 'Entrée', kind: 'ENTRANCE', floorId: 'floor-0' },
+        { id: 'salon', name: 'Salon', kind: 'LIVING_ROOM', floorId: 'floor-0' },
+        { id: 'bureau', name: 'Bureau', kind: 'OFFICE', floorId: 'floor-0' },
+        { id: 'chambre', name: 'Chambre', kind: 'BEDROOM', floorId: 'floor-1' },
+      ],
+      links: [
+        ['entree', 'salon'],
+        ['salon', 'bureau'],
+        ['chambre', 'entree'],
+      ],
+      entranceRoomId: 'entree',
+    });
+
+    const draft = await service.save('owner-1', atHomeSetupStep(described, 'REVIEW'));
+
+    expect(draft.configured).toBe(false);
+    expect(draft.setupDraft?.stage).toBe('REVIEW');
+    expect(
+      draft.connections.map(({ kind, fromRoomId, toRoomId }) => [kind, fromRoomId, toRoomId]),
+    ).toEqual([
+      ['PASSAGE', 'entree', 'salon'],
+      ['PASSAGE', 'salon', 'bureau'],
+      ['STAIR', 'entree', 'chambre'],
+    ]);
+    expect(draft.understanding).toMatchObject({
+      isolatedRoomIds: [],
+      floorsWithoutStairs: [],
+      incompleteStairIds: [],
+      mainEntranceOpeningId: 'entrance-1',
+    });
+    expect(homeSetupFromPlan(draft).links).toHaveLength(3);
+    expect(tx.room.create).toHaveBeenCalledTimes(4);
+
+    const done = await service.save('owner-1', {
+      ...draft,
+      revision: 0,
+      configured: true,
+      setupDraft: null,
+    });
+    expect(done.configured).toBe(true);
   });
 
   it('refuses to confirm a plan without a room', async () => {

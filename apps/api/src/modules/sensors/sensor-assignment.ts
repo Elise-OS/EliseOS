@@ -29,7 +29,7 @@ export async function assignSensorToPlan(tx: Prisma.TransactionClient, assignmen
   const record = await tx.homePlan.findUnique({ where: { homeId } });
   if (!record) {
     if (input.target)
-      throw new UnprocessableEntityException('Le logement ne possède pas encore de plan.');
+      throw new UnprocessableEntityException('Le logement n’a pas encore de pièces.');
     return;
   }
   const plan = homePlanSchema.parse(record.data);
@@ -45,7 +45,7 @@ export async function assignSensorToPlan(tx: Prisma.TransactionClient, assignmen
   if (input.roomId) {
     const floor = plan.levels.find(({ rooms }) => rooms.some(({ id }) => id === input.roomId));
     if (!floor)
-      throw new UnprocessableEntityException('La pièce n’existe pas dans le plan enregistré.');
+      throw new UnprocessableEntityException('La pièce n’existe pas dans le logement enregistré.');
     // A rename/reassignment within the same room must not erase an opening binding.
     const target =
       input.target ??
@@ -110,5 +110,5 @@ export async function assignSensorToPlan(tx: Prisma.TransactionClient, assignmen
     data: { data: plan, revision: plan.revision },
   });
   if (result.count !== 1)
-    throw new ConflictException('Le plan a déjà été modifié. Réessayez l’association.');
+    throw new ConflictException('Le logement a déjà été modifié. Réessayez l’association.');
 }

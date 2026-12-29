@@ -99,8 +99,8 @@ export { PeoplePanel } from './PeoplePanel';
 export { activityDescription } from './app-labels';
 
 // Pages a caregiver opens now and then load on first visit: the first screen stays light.
-const HomePlanEditor = lazy(() =>
-  import('./HomePlanEditor').then((module) => ({ default: module.HomePlanEditor })),
+const HomeConfiguration = lazy(() =>
+  import('./home/HomeConfiguration').then((module) => ({ default: module.HomeConfiguration })),
 );
 const ScreenPanel = lazy(() =>
   import('./ScreenPanel').then((module) => ({ default: module.ScreenPanel })),
@@ -1188,14 +1188,10 @@ export function App() {
                 }}
               />
             ) : (
-              <HomePlanEditor
+              <HomeConfiguration
                 key={homeSetupPreview ? 'setup-preview' : 'home-plan'}
                 locale={locale}
                 home={household?.home}
-                sensors={[
-                  ...(household?.unassignedSensors ?? []),
-                  ...(household?.rooms.flatMap((room) => room.sensors) ?? []),
-                ]}
                 cameras={cameras}
                 initialRoomId={homeSection === 'EDITOR' ? homeEditorRoomId : null}
                 initialStairId={homeSection === 'EDITOR' ? homeEditorStairId : null}

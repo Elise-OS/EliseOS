@@ -3,6 +3,7 @@ import {
   Bath,
   BedDouble,
   Boxes,
+  BriefcaseBusiness,
   CookingPot,
   DoorOpen,
   Footprints,
@@ -13,6 +14,7 @@ import {
   Trees,
   Utensils,
   Warehouse,
+  WashingMachine,
 } from 'lucide-react';
 import { t } from './i18n';
 
@@ -25,6 +27,8 @@ const roomIcons: Record<string, typeof Home> = {
   ENTRANCE: DoorOpen,
   HALLWAY: Footprints,
   DINING_ROOM: Utensils,
+  OFFICE: BriefcaseBusiness,
+  LAUNDRY: WashingMachine,
   GARAGE: Warehouse,
   GARDEN: Trees,
   TERRACE: Sun,
@@ -45,6 +49,8 @@ export const roomIconKey = (room: Pick<PlanRoom, 'kind' | 'name'>) => {
   if (/entree|vestibule/.test(name)) return 'ENTRANCE';
   if (/couloir|degagement|palier/.test(name)) return 'HALLWAY';
   if (/salle a manger/.test(name)) return 'DINING_ROOM';
+  if (/bureau/.test(name)) return 'OFFICE';
+  if (/buanderie|lingerie/.test(name)) return 'LAUNDRY';
   if (/garage/.test(name)) return 'GARAGE';
   if (/jardin/.test(name)) return 'GARDEN';
   if (/terrasse|balcon/.test(name)) return 'TERRACE';
@@ -65,6 +71,8 @@ export const roomKindLabel = (kind: string) => {
     ENTRANCE: () => t('homeVisuals.roomKindLabel.labels.ENTRANCE'),
     HALLWAY: () => t('homeVisuals.roomKindLabel.labels.HALLWAY'),
     DINING_ROOM: () => t('homeVisuals.roomKindLabel.labels.DINING_ROOM'),
+    OFFICE: () => t('homeVisuals.roomKindLabel.labels.OFFICE'),
+    LAUNDRY: () => t('homeVisuals.roomKindLabel.labels.LAUNDRY'),
     GARAGE: () => t('homeVisuals.roomKindLabel.labels.GARAGE'),
     GARDEN: () => t('homeVisuals.roomKindLabel.labels.GARDEN'),
     TERRACE: () => t('homeVisuals.roomKindLabel.labels.TERRACE'),

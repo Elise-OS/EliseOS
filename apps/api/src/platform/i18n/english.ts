@@ -61,21 +61,20 @@ const EXACT: Record<string, string> = {
   'Confirmer les changements de niveau.': 'Confirm level changes.',
 
   // Home plan
-  'Le plan a été modifié depuis un autre écran.': 'The plan was changed from another screen.',
-  'Le plan doit contenir au moins une pièce avant sa confirmation.':
-    'The plan needs at least one room before it can be confirmed.',
+  'Le logement a été modifié depuis un autre écran.': 'The home was changed from another screen.',
+  'Ajoutez au moins une pièce avant de terminer.': 'Add at least one room before finishing.',
   'Chaque pièce doit avoir un nom unique.': 'Each room must have a unique name.',
   'Identifiant de pièce invalide.': 'Invalid room identifier.',
   'Un appareil ne peut avoir qu’une cible principale.': 'A device can only have one main target.',
   'Déplacez ou retirez les capteurs installés avant de supprimer leur emplacement.':
     'Move or remove the installed sensors before deleting their location.',
   'Un équipement cible une pièce inexistante.': 'A device targets a room that does not exist.',
-  'Appareil inconnu dans le plan.': 'Unknown device in the plan.',
-  'Capteur inconnu dans le plan.': 'Unknown sensor in the plan.',
-  'Caméra inconnue dans le plan.': 'Unknown camera in the plan.',
-  'Le plan a déjà été modifié.': 'The plan has already been changed.',
-  'Le plan a déjà été créé depuis un autre écran.':
-    'The plan was already created from another screen.',
+  'Appareil inconnu dans le logement.': 'Unknown device in the home.',
+  'Capteur inconnu dans le logement.': 'Unknown sensor in the home.',
+  'Caméra inconnue dans le logement.': 'Unknown camera in the home.',
+  'Le logement a déjà été modifié.': 'The home has already been changed.',
+  'Le logement a déjà été configuré depuis un autre écran.':
+    'The home was already set up from another screen.',
   'Aucune présence fiable pour le moment.': 'No reliable presence yet.',
   'Présence issue du suivi historique.': 'Presence from the tracking history.',
   'Dernière présence connue.': 'Last known presence.',
@@ -95,10 +94,11 @@ const EXACT: Record<string, string> = {
   'Un escalier possède une connexion invalide.': 'A staircase has an invalid connection.',
   'Le niveau de l’équipement est invalide.': 'The device level is invalid.',
   'La cible de l’équipement est invalide.': 'The device target is invalid.',
-  'Le logement ne possède pas encore de plan.': 'The home does not have a plan yet.',
-  'La pièce n’existe pas dans le plan enregistré.': 'The room does not exist in the saved plan.',
-  'Le plan a déjà été modifié. Réessayez l’association.':
-    'The plan has already been changed. Try the assignment again.',
+  'Le logement n’a pas encore de pièces.': 'The home does not have any rooms yet.',
+  'La pièce n’existe pas dans le logement enregistré.':
+    'The room does not exist in the saved home.',
+  'Le logement a déjà été modifié. Réessayez l’association.':
+    'The home has already been changed. Try the assignment again.',
 
   // People and access
   'Accès au logement refusé.': 'Access to the home denied.',

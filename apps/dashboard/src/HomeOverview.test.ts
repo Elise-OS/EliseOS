@@ -1,12 +1,9 @@
 import type { EquipmentCoverage, HomePlan, SensorDevice } from '@elise/contracts';
 import { describe, expect, it } from 'vitest';
-import { assembleFloorForOverview } from './floor-assembly';
-import { roomLabel } from './plan-labels';
 import {
   getCoverageStatus,
   homeRealtimeEventAction,
   locatePlanRoom,
-  roomAreaM2,
   roomIconKey,
   summarizeHome,
 } from './HomeOverview';
@@ -130,14 +127,6 @@ describe('home overview', () => {
     expect(roomIconKey({ kind: 'OTHER', name: 'Cagibi' })).toBe('STORAGE');
   });
 
-  it('keeps the real surface independent from the visual room geometry', () => {
-    const room = structuredClone(plan.levels[0]!.rooms[0]!);
-    room.areaM2 = 18.5;
-    room.geometry.points = room.geometry.points.map(({ x, y }) => ({ x: x * 2, y: y * 2 }));
-
-    expect(roomAreaM2(room)).toBe(18.5);
-  });
-
   it('locates the floor that contains the detected presence room', () => {
     expect(locatePlanRoom(plan, 'living')).toMatchObject({
       level: { id: 'ground' },
@@ -147,118 +136,7 @@ describe('home overview', () => {
     expect(locatePlanRoom(plan, null)).toBeNull();
   });
 
-  it('assembles rooms connected by a logical door without changing the saved floor', () => {
-    const source = structuredClone(plan.levels[0]!);
-    source.rooms[0]!.geometry.points = [
-      { x: 0, y: 0 },
-      { x: 300, y: 0 },
-      { x: 300, y: 200 },
-      { x: 0, y: 200 },
-    ];
-    source.rooms.push({
-      id: 'kitchen',
-      name: 'Cuisine',
-      kind: 'KITCHEN',
-      geometry: {
-        color: '#F5EAD8',
-        points: [
-          { x: 800, y: 0 },
-          { x: 1_000, y: 0 },
-          { x: 1_000, y: 200 },
-          { x: 800, y: 200 },
-        ],
-      },
-    });
-    source.openings = [
-      {
-        id: 'logical-door',
-        kind: 'DOOR',
-        roomIds: ['living', 'kitchen'],
-        hostRoomId: 'living',
-        logical: true,
-        x: 300,
-        y: 100,
-        width: 90,
-        rotation: 90,
-      },
-    ];
-
-    const assembled = assembleFloorForOverview(source);
-    const livingMaxX = Math.max(...assembled.rooms[0]!.geometry.points.map(({ x }) => x));
-    const kitchenMinX = Math.min(...assembled.rooms[1]!.geometry.points.map(({ x }) => x));
-
-    expect(kitchenMinX).toBe(livingMaxX);
-    expect(assembled.openings[0]!.x).toBe(livingMaxX);
-    expect(source.rooms[1]!.geometry.points[0]!.x).toBe(800);
-  });
-
-  it('keeps two rooms with separate doors distinct on the same side of a hallway', () => {
-    const source = structuredClone(plan.levels[0]!);
-    const rectangle = (x: number, y: number, width: number, height: number) => ({
-      color: '#E8F0F3',
-      points: [
-        { x, y },
-        { x: x + width, y },
-        { x: x + width, y: y + height },
-        { x, y: y + height },
-      ],
-    });
-    source.rooms = [
-      { id: 'hall', name: 'Couloir', kind: 'HALLWAY', geometry: rectangle(400, 400, 600, 100) },
-      { id: 'toilet', name: 'Toilettes', kind: 'TOILET', geometry: rectangle(500, 100, 100, 150) },
-      { id: 'storage', name: 'Cagibi', kind: 'OTHER', geometry: rectangle(700, 100, 120, 150) },
-    ];
-    source.openings = [
-      {
-        id: 'toilet-door',
-        kind: 'DOOR',
-        roomIds: ['toilet', 'hall'],
-        hostRoomId: 'toilet',
-        logical: true,
-        x: 550,
-        y: 250,
-        width: 70,
-        rotation: 0,
-      },
-      {
-        id: 'storage-door',
-        kind: 'DOOR',
-        roomIds: ['storage', 'hall'],
-        hostRoomId: 'storage',
-        logical: true,
-        x: 760,
-        y: 250,
-        width: 70,
-        rotation: 0,
-      },
-    ];
-
-    const assembled = assembleFloorForOverview(source);
-    const toilet = assembled.rooms.find(({ id }) => id === 'toilet')!;
-    const storage = assembled.rooms.find(({ id }) => id === 'storage')!;
-    const hallway = assembled.rooms.find(({ id }) => id === 'hall')!;
-    const toiletBox = toilet.geometry.points;
-    const storageBox = storage.geometry.points;
-
-    expect(Math.max(...toiletBox.map(({ y }) => y))).toBe(
-      Math.min(...hallway.geometry.points.map(({ y }) => y)),
-    );
-    expect(Math.max(...storageBox.map(({ y }) => y))).toBe(
-      Math.min(...hallway.geometry.points.map(({ y }) => y)),
-    );
-    expect(Math.max(...toiletBox.map(({ x }) => x))).toBeLessThanOrEqual(
-      Math.min(...storageBox.map(({ x }) => x)),
-    );
-    expect(assembled.openings[0]!.x).not.toBe(assembled.openings[1]!.x);
-  });
-
-  it('keeps a long room name inside a small room', () => {
-    expect(roomLabel('Salon', 300)).toEqual({ lines: ['Salon'], size: 23 });
-    expect(roomLabel('Salle de bains', 150)).toEqual({ lines: ['Salle', 'de bains'], size: 23 });
-    expect(roomLabel('Débarras', 80).lines[0]!.length).toBeLessThan(8);
-  });
-
-  it('summarizes floors, approximate area and physical devices without counting capabilities twice', () => {
+  it('summarizes floors, rooms and physical devices without counting capabilities twice', () => {
     const devices = [
       device('device-1', 'physical-1', 'presence'),
       device('device-2', 'physical-1', 'illuminance'),
@@ -269,8 +147,6 @@ describe('home overview', () => {
 
     expect(result.levels).toBe(1);
     expect(result.rooms).toBe(1);
-    expect(result.area).toBe(20);
-    expect(result.approximate).toBe(true);
     expect(result.physicalDevices).toBe(1);
     expect(result.activeEquipment).toBe(3);
   });
