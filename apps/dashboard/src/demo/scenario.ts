@@ -1136,14 +1136,14 @@ function createDemoSession() {
         floor: 0,
         order: 0,
         width: 760,
-        height: 520,
+        height: 640,
         scaleCmPerUnit: 5,
         rooms: [
           room(ROOM_IDS.entry, t('scenario.entrance'), 'ENTRANCE', 0, 0, 150, 170, 7),
           room(ROOM_IDS.living, t('scenario.livingRoom'), 'LIVING_ROOM', 170, 0, 340, 300, 28),
           room(ROOM_IDS.kitchen, t('scenario.kitchen'), 'KITCHEN', 530, 0, 210, 250, 16),
-          room(ROOM_IDS.bedroom, t('scenario.bedroom'), 'BEDROOM', 0, 190, 245, 300, 19),
-          room(ROOM_IDS.bathroom, t('scenario.bathroom'), 'BATHROOM', 265, 330, 180, 160, 8),
+          room(ROOM_IDS.bedroom, t('scenario.bedroom'), 'BEDROOM', 0, 320, 245, 300, 19),
+          room(ROOM_IDS.bathroom, t('scenario.bathroom'), 'BATHROOM', 265, 320, 180, 160, 8),
         ],
         openings: [
           {
@@ -1178,8 +1178,8 @@ function createDemoSession() {
             id: 'passage-living-bedroom',
             kind: 'PASSAGE',
             roomIds: [ROOM_IDS.living, ROOM_IDS.bedroom],
-            x: 280,
-            y: 300,
+            x: 205,
+            y: 310,
             width: 70,
             rotation: 0,
           },
@@ -1188,7 +1188,7 @@ function createDemoSession() {
             kind: 'DOOR',
             roomIds: [ROOM_IDS.living, ROOM_IDS.bathroom],
             x: 300,
-            y: 325,
+            y: 310,
             width: 65,
             rotation: 0,
           },
@@ -1250,7 +1250,7 @@ function createDemoSession() {
             kind: 'BED',
             roomId: ROOM_IDS.bedroom,
             x: 60,
-            y: 260,
+            y: 390,
             width: 135,
             height: 95,
             rotation: 0,
@@ -1298,7 +1298,7 @@ function createDemoSession() {
             : device.room?.id === ROOM_IDS.bedroom
               ? 70
               : 250),
-        y: 35 + (device.room?.id === ROOM_IDS.bedroom ? 210 : 40),
+        y: 35 + (device.room?.id === ROOM_IDS.bedroom ? 340 : 40),
         rotation: 0,
       })),
     connections: [

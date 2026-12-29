@@ -255,6 +255,12 @@
   font-size: 0.875rem;
   line-height: 1.4;
 }
+.ss-tile-text strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
 .ss-tile-badge {
   display: inline-flex;
   align-items: center;

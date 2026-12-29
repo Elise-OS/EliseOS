@@ -216,7 +216,7 @@ const normalizePlan = (source: HomePlan): HomePlan => {
     items: [],
   }));
   for (const level of levels) expandFloorToRooms(level);
-  return {
+  const normalized: HomePlan = {
     ...value,
     schemaVersion: 4,
     setupDraft: value.setupDraft ?? null,
@@ -236,6 +236,7 @@ const normalizePlan = (source: HomePlan): HomePlan => {
       ...(value.understanding ?? {}),
     },
   };
+  return separateRooms(normalized);
 };
 
 const previewSetupPlan = (): HomePlan => ({
@@ -566,6 +567,31 @@ const settleRoom = (draft: HomePlan, floorId: string, roomId: string) => {
     roomId,
     room.geometry.points.map((point) => ({ x: point.x + x, y: point.y + y })),
   );
+};
+
+/** Rooms saved on top of each other by an earlier version are set side by side. */
+const separateRooms = (source: HomePlan): HomePlan => {
+  const others = (floor: FloorLayout, room: PlanRoom) =>
+    floor.rooms.filter(({ id }) => id !== room.id).map(({ geometry }) => geometry.points);
+  const covered = (floor: FloorLayout) =>
+    floor.rooms.filter((room) =>
+      others(floor, room).some((points) => planRoomsOverlap(room.geometry.points, points)),
+    );
+  if (source.levels.every((floor) => !covered(floor).length)) return source;
+  const draft = clone(source);
+  for (const floor of draft.levels) {
+    // The room with the shortest way out moves first, so the drawing changes as little as possible.
+    // At equal distance, the last one drawn moves.
+    for (let rooms = covered(floor); rooms.length; rooms = covered(floor)) {
+      const [next] = rooms
+        .reverse()
+        .map((room) => ({ room, shift: freeRoomShift(room.geometry.points, others(floor, room)) }))
+        .sort((a, b) => Math.hypot(a.shift.x, a.shift.y) - Math.hypot(b.shift.x, b.shift.y));
+      if (!next || (!next.shift.x && !next.shift.y)) break;
+      settleRoom(draft, floor.id, next.room.id);
+    }
+  }
+  return draft;
 };
 
 /** The room follows the handle and stops at the wall of its neighbours. */

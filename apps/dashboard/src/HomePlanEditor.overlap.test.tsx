@@ -77,6 +77,7 @@ const json = (body: unknown, status = 200) =>
 describe('rooms on the home plan', () => {
   let container: HTMLDivElement;
   let root: Root;
+  let stored: HomePlan;
 
   beforeEach(async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -97,7 +98,7 @@ describe('rooms on the home plan', () => {
       vi.fn((url: string, init?: RequestInit) => {
         if (url === '/api/v1/household/plan' && init?.method === 'PUT')
           return Promise.resolve(json(JSON.parse(init.body as string)));
-        if (url === '/api/v1/household/plan') return Promise.resolve(json(plan));
+        if (url === '/api/v1/household/plan') return Promise.resolve(json(stored));
         if (url === '/api/v1/sensor-devices') return Promise.resolve(json([]));
         return Promise.resolve(json({}, 500));
       }),
@@ -112,6 +113,19 @@ describe('rooms on the home plan', () => {
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
+    stored = plan;
+    await open();
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+    for (const name of ['createSVGPoint', 'getScreenCTM', 'setPointerCapture'])
+      Reflect.deleteProperty(window.SVGElement.prototype, name);
+  });
+
+  const open = async () => {
     act(() =>
       root.render(
         <HomePlanEditor
@@ -124,16 +138,7 @@ describe('rooms on the home plan', () => {
       ),
     );
     await flush();
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-    for (const name of ['createSVGPoint', 'getScreenCTM', 'setPointerCapture'])
-      Reflect.deleteProperty(window.SVGElement.prototype, name);
-  });
-
+  };
   const flush = () =>
     act(async () => {
       for (let index = 0; index < 5; index += 1) await Promise.resolve();
@@ -174,6 +179,38 @@ describe('rooms on the home plan', () => {
     const level = (JSON.parse(saved[1]!.body as string) as HomePlan).levels[0]!;
     expect(planBounds(level.rooms[1]!.geometry.points).minX).toBe(400);
     expect(level.openings[0]).toMatchObject({ x: 400, roomIds: ['kitchen', 'living'] });
+  });
+
+  it('sets side by side the rooms an earlier version saved on top of each other', async () => {
+    act(() => root.render(<div />));
+    stored = structuredClone(plan);
+    const level = stored.levels[0]!;
+    level.rooms[1]!.geometry.points = box(350, 150, 200, 200);
+    level.openings[0]!.x = 350;
+    stored.placements = [
+      {
+        id: 'sensor',
+        kind: 'CAMERA',
+        equipmentId: 'camera',
+        roomId: 'kitchen',
+        floorId: 'ground',
+        openingId: null,
+        targetType: 'ROOM',
+        targetId: 'kitchen',
+        capabilityBindings: [],
+        x: 450,
+        y: 250,
+        rotation: 0,
+      },
+    ];
+    await open();
+
+    expect(overlapping()).toBe(false);
+    expect(planBounds(shape('living')).minX).toBe(100);
+    expect(planBounds(shape('kitchen')).minX).toBe(400);
+    expect(container.querySelector('.plan-equipment')!.getAttribute('transform')).toBe(
+      'translate(500 250)',
+    );
   });
 
   it('stops a room being enlarged at the wall of its neighbour', () => {
