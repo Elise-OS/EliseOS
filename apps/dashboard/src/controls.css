@@ -166,20 +166,22 @@ textarea.field-input {
   border-color: var(--alert);
 }
 
-/* On or off. A real checkbox, drawn as a switch. */
-input.switch {
+/* On or off: a real checkbox, or a button with role="switch". */
+.switch {
   appearance: none;
   position: relative;
   width: 44px;
   height: 26px;
   flex: none;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: var(--ink-4);
   cursor: pointer;
   transition: background 160ms ease;
 }
-input.switch::after {
+.switch::after {
   position: absolute;
   top: 3px;
   left: 3px;
@@ -191,13 +193,13 @@ input.switch::after {
   transition: transform 160ms var(--ease);
   content: '';
 }
-input.switch:checked {
+:is(input:checked, [aria-checked='true']).switch {
   background: var(--navy);
 }
-input.switch:checked::after {
+:is(input:checked, [aria-checked='true']).switch::after {
   transform: translateX(18px);
 }
-input.switch:disabled {
+.switch:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }

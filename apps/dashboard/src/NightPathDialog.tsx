@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BedDouble,
@@ -10,7 +10,7 @@ import {
   MoonStar,
   Pencil,
   Plus,
-  Sparkles,
+  SunDim,
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ import {
 import { EquipmentDialog } from './EquipmentDialog';
 import { sensorJson, sensorRequest } from './sensor-ui';
 import { dateLocale, t } from './i18n';
+import { rangeValue } from './range-value';
 import {
   draftFromPath,
   emptyNightPathDraft,
@@ -124,9 +125,7 @@ export function NightPathEditor({
 
       <fieldset className="night-path-section">
         <legend>
-          <span className="night-path-step" aria-hidden="true">
-            <Footprints />
-          </span>
+          <Footprints aria-hidden="true" />
           {t('nightPath.triggerTitle', { resident: who })}
         </legend>
         <p className="night-path-hint">{t('nightPath.triggerHint')}</p>
@@ -164,9 +163,7 @@ export function NightPathEditor({
 
       <fieldset className="night-path-section">
         <legend>
-          <span className="night-path-step" aria-hidden="true">
-            <MoonStar />
-          </span>
+          <MoonStar aria-hidden="true" />
           {t('nightPath.windowTitle')}
         </legend>
         <div className="night-path-times">
@@ -200,9 +197,7 @@ export function NightPathEditor({
 
       <fieldset className="night-path-section">
         <legend>
-          <span className="night-path-step" aria-hidden="true">
-            <Lightbulb />
-          </span>
+          <Lightbulb aria-hidden="true" />
           {t('nightPath.lightsTitle')}
         </legend>
         <p className="night-path-hint">{t('nightPath.lightsHint')}</p>
@@ -226,9 +221,7 @@ export function NightPathEditor({
 
       <fieldset className="night-path-section">
         <legend>
-          <span className="night-path-step" aria-hidden="true">
-            <Sparkles />
-          </span>
+          <SunDim aria-hidden="true" />
           {t('nightPath.lightTitle')}
         </legend>
         <label className="night-path-slider">
@@ -237,16 +230,13 @@ export function NightPathEditor({
             <strong>{draft.brightnessPercent} %</strong>
           </span>
           <input
+            className="range"
             type="range"
             min={5}
             max={100}
             step={5}
             value={draft.brightnessPercent}
-            style={
-              {
-                '--night-path-fill': `${((draft.brightnessPercent - 5) / 95) * 100}%`,
-              } as CSSProperties
-            }
+            style={rangeValue(draft.brightnessPercent, 5)}
             aria-valuetext={`${draft.brightnessPercent} %`}
             onChange={(event) =>
               onChange({ ...draft, brightnessPercent: Number(event.target.value) })
@@ -254,14 +244,17 @@ export function NightPathEditor({
           />
           <small>{t('nightPath.brightnessHint')}</small>
         </label>
-        <div className="night-path-segment" role="radiogroup" aria-label={t('nightPath.warmth')}>
+        <div
+          className="segmented night-path-options"
+          role="radiogroup"
+          aria-label={t('nightPath.warmth')}
+        >
           {NIGHT_PATH_TEMPERATURES.map((kelvin) => (
             <button
               key={kelvin}
               type="button"
               role="radio"
               aria-checked={draft.colorTemperatureKelvin === kelvin}
-              className={draft.colorTemperatureKelvin === kelvin ? 'is-selected' : ''}
               onClick={() => onChange({ ...draft, colorTemperatureKelvin: kelvin })}
             >
               <span className={`night-path-swatch is-${kelvin}`} aria-hidden="true" />
@@ -274,19 +267,20 @@ export function NightPathEditor({
 
       <fieldset className="night-path-section">
         <legend>
-          <span className="night-path-step" aria-hidden="true">
-            <Clock3 />
-          </span>
+          <Clock3 aria-hidden="true" />
           {t('nightPath.offTitle')}
         </legend>
-        <div className="night-path-segment" role="radiogroup" aria-label={t('nightPath.offTitle')}>
+        <div
+          className="segmented night-path-options"
+          role="radiogroup"
+          aria-label={t('nightPath.offTitle')}
+        >
           {NIGHT_PATH_OFF_DELAYS.map((minutes) => (
             <button
               key={minutes}
               type="button"
               role="radio"
               aria-checked={draft.offDelayMinutes === minutes}
-              className={draft.offDelayMinutes === minutes ? 'is-selected' : ''}
               onClick={() => onChange({ ...draft, offDelayMinutes: minutes })}
             >
               {t('nightPath.minutes', { count: minutes })}
@@ -387,9 +381,7 @@ export function NightPathList({
       )}
       {paths.length === 0 ? (
         <div className="night-path-empty" role="status">
-          <span aria-hidden="true">
-            <MoonStar />
-          </span>
+          <MoonStar aria-hidden="true" />
           <strong>{t('nightPath.emptyTitle')}</strong>
           <p>{t('nightPath.emptyText')}</p>
           {canManage && (
@@ -404,9 +396,7 @@ export function NightPathList({
           {paths.map((path) => (
             <li key={path.id} className={`night-path-card ${path.enabled ? '' : 'is-paused'}`}>
               <header>
-                <span className="night-path-card-icon" aria-hidden="true">
-                  <MoonStar />
-                </span>
+                <MoonStar aria-hidden="true" />
                 <div>
                   <h3>{path.name}</h3>
                   <span
@@ -426,12 +416,10 @@ export function NightPathList({
                     role="switch"
                     aria-checked={path.enabled}
                     aria-label={t('nightPath.toggle', { name: path.name })}
-                    className="night-path-switch"
+                    className="switch"
                     disabled={busyId === path.id}
                     onClick={() => onToggle(path)}
-                  >
-                    <span aria-hidden="true" />
-                  </button>
+                  />
                 )}
               </header>
               <p>{nightPathSummary(path, rooms, resident)}</p>
@@ -475,7 +463,7 @@ export function NightPathList({
         </ul>
       )}
       {paths.length > 0 && canManage && (
-        <button className="night-path-add" onClick={onCreate}>
+        <button className="btn night-path-add" onClick={onCreate}>
           <Plus />
           {t('nightPath.addAnother')}
         </button>
@@ -625,7 +613,9 @@ export function NightPathDialog({
         ) : loadError && !overview ? (
           <div className="equipment-error" role="alert">
             {loadError}
-            <button onClick={() => void load()}>{t('nightPath.retry')}</button>
+            <button className="btn" onClick={() => void load()}>
+              {t('nightPath.retry')}
+            </button>
           </div>
         ) : overview && editing ? (
           <NightPathEditor

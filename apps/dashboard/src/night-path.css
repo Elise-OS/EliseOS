@@ -1,12 +1,11 @@
-/* « Chemin lumineux » — night path lighting. Reuses the equipment dialog tokens:
-   cream / paper, night blue, soft blue and amber for the light itself. */
+/* « Chemin lumineux »: the lit paths of the night, and the form that describes one. */
 .night-path-dialog {
-  padding: 22px 27px 27px;
+  padding: 24px 30px 30px;
 }
-.night-path-intro {
-  margin: 0 0 18px;
+.equipment-dialog .night-path-intro {
+  max-width: 62ch;
+  margin: 0;
   color: var(--ink-2);
-  font-size: 1rem;
 }
 .night-path-loading {
   display: flex;
@@ -22,272 +21,224 @@
 .night-path-requirements {
   display: flex;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-top: 20px;
 }
 .night-path-requirements > svg {
-  flex: 0 0 20px;
   width: 20px;
   height: 20px;
+  flex: none;
   color: var(--warn);
 }
 .night-path-empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 30px 18px;
-  border: 1px dashed var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24px;
+  padding: 44px 24px;
+  border-radius: var(--r-l);
+  background: var(--fill);
   text-align: center;
 }
-.night-path-empty > span,
-.night-path-card-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--r-l);
-  color: var(--ink);
-  background: var(--warn-soft);
-}
-.night-path-empty > span svg,
-.night-path-card-icon svg {
-  width: 22px;
-  height: 22px;
+.night-path-empty > svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 14px;
+  color: var(--navy);
+  stroke-width: 1.6;
 }
 .night-path-empty strong {
-  color: var(--ink);
   font-family: var(--font-display);
   font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
-.night-path-empty p {
-  max-width: 420px;
-  margin: 0 0 8px;
-  color: var(--ink-3);
+.equipment-dialog .night-path-empty p {
+  max-width: 44ch;
+  margin: 6px 0 20px;
+  color: var(--ink-2);
 }
+
+/* One path, said in one sentence */
 .night-path-cards {
-  display: grid;
-  gap: 14px;
-  margin: 0;
+  margin: 24px 0 0;
   padding: 0;
+  border-bottom: 1px solid var(--line);
   list-style: none;
 }
 .night-path-card {
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: none;
-}
-.night-path-card.is-paused {
-  background: var(--fill);
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
 }
 .night-path-card header {
   display: flex;
   align-items: center;
   gap: 14px;
 }
+.night-path-card header > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--navy);
+  stroke-width: 1.7;
+}
+.night-path-card.is-paused header > svg {
+  color: var(--ink-4);
+}
 .night-path-card header > div {
   flex: 1;
   min-width: 0;
 }
-.night-path-card h3 {
+.equipment-dialog .night-path-card h3 {
   margin: 0;
-  color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.night-path-card > p {
-  margin: 12px 0 0;
+.equipment-dialog .night-path-card > p {
+  max-width: 60ch;
+  margin: 14px 0 0 38px;
   color: var(--ink);
+}
+.equipment-dialog .night-path-card.is-paused > p {
+  color: var(--ink-3);
 }
 .night-path-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  margin-top: 2px;
+  color: var(--ink-3);
   font-size: 0.875rem;
-  font-weight: 600;
-}
-.night-path-status svg {
-  width: 14px;
-  height: 14px;
+  font-weight: 500;
 }
 .night-path-status.is-on {
-  color: var(--ink-2);
-  background: var(--fill);
-}
-.night-path-status.is-off {
-  color: var(--ink-3);
-  background: var(--fill);
+  color: var(--ok);
 }
 .night-path-status.is-lit {
   color: var(--warn);
-  background: var(--warn-soft);
 }
-.night-path-switch {
-  position: relative;
-  flex: 0 0 52px;
-  width: 52px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--line);
-  transition: background 160ms ease;
-}
-.night-path-switch span {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: none;
-  transition: transform 160ms ease;
-}
-.night-path-switch[aria-checked='true'] {
-  background: var(--navy);
-}
-.night-path-switch[aria-checked='true'] span {
-  transform: translateX(22px);
-}
-.night-path-switch:focus-visible,
-.night-path-segment button:focus-visible,
-.night-path-room:focus-within,
-.night-path-add:focus-visible {
-  outline: 3px solid var(--amber);
-  outline-offset: 2px;
+.night-path-status svg {
+  width: 15px;
+  height: 15px;
 }
 .night-path-card-actions,
 .night-path-confirm {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 0 38px;
 }
 .night-path-confirm span {
   flex: 1 1 180px;
-  color: var(--ink);
   font-weight: 600;
 }
 .night-path-delete {
-  color: var(--alert) !important;
-}
-.night-path-danger {
-  color: var(--alert) !important;
-  border-color: var(--alert-line) !important;
+  color: var(--alert);
 }
 .night-path-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   width: 100%;
-  min-height: 48px;
-  margin-top: 14px;
-  border: 1px dashed var(--line);
-  border-radius: var(--r-l);
-  color: var(--ink-2);
-  background: var(--surface);
-  font-weight: 600;
+  margin-top: 22px;
 }
-.night-path-add svg,
-.night-path-card-actions svg,
-.night-path-confirm svg {
-  width: 17px;
-  height: 17px;
-}
-.night-path-hint {
+.equipment-dialog .night-path-hint {
+  max-width: 72ch;
   margin: 6px 0 0;
   color: var(--ink-3);
   font-size: 0.9375rem;
 }
-.night-path-disclaimer {
-  margin: 20px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+.equipment-dialog .night-path-disclaimer {
+  margin: 22px 0 0;
   color: var(--ink-3);
   font-size: 0.875rem;
 }
 
-/* Editor */
+/* The form */
+.night-path-editor .equipment-field {
+  margin: 14px 0 0;
+}
 .night-path-section {
-  margin: 22px 0 0;
-  padding: 18px 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-l);
-  background: var(--surface);
+  min-width: 0;
+  margin: 28px 0 0;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 .night-path-section legend {
   display: flex;
   align-items: center;
+  float: left;
   gap: 10px;
-  padding: 0 6px;
-  color: var(--ink);
-  font-family: var(--font-display);
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 0;
   font-size: 1.125rem;
   font-weight: 600;
+  line-height: 1.35;
 }
-.night-path-step {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-m);
-  color: var(--ink);
-  background: var(--warn-soft);
+.night-path-section legend + * {
+  clear: both;
 }
-.night-path-step svg {
-  width: 17px;
-  height: 17px;
+.night-path-section legend + .night-path-options {
+  position: relative;
+  top: 8px;
+  margin-bottom: 16px;
+}
+.night-path-section legend svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ink-3);
 }
 .night-path-rooms {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 .night-path-room {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-l);
-  background: var(--surface);
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
   cursor: pointer;
+  transition: border-color 140ms ease;
+}
+.night-path-room:hover {
+  border-color: var(--ink-4);
 }
 .night-path-room input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
+.night-path-room:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .night-path-room-check {
   display: grid;
-  flex: 0 0 22px;
   place-items: center;
   width: 22px;
   height: 22px;
+  flex: none;
   border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-s);
+  border-radius: 7px;
   color: transparent;
-  background: var(--surface);
 }
 .night-path-room-check svg {
   width: 15px;
   height: 15px;
+  stroke-width: 3;
 }
 .night-path-room.is-checked {
   border-color: var(--navy);
-  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--navy);
 }
 .night-path-room.is-checked .night-path-room-check {
   border-color: var(--navy);
@@ -295,220 +246,168 @@
   background: var(--navy);
 }
 .night-path-room.is-disabled {
+  border-color: var(--line);
+  background: var(--fill);
   cursor: not-allowed;
-  opacity: 0.62;
+}
+.night-path-room.is-disabled .night-path-room-check {
+  border-color: var(--line);
+}
+.night-path-room.is-disabled strong {
+  color: var(--ink-3);
 }
 .night-path-room-copy {
   display: grid;
   min-width: 0;
 }
 .night-path-room-copy strong {
-  color: var(--ink);
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .night-path-room-copy small {
   color: var(--ink-3);
-  font-size: 0.875rem;
 }
 .night-path-checkbox {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 14px;
-  color: var(--ink);
-  font-size: 0.9375rem;
+  min-height: 44px;
+  margin-top: 12px;
+  cursor: pointer;
 }
 .night-path-checkbox input {
   width: 20px;
   height: 20px;
+  flex: none;
   accent-color: var(--navy);
 }
 .night-path-checkbox svg {
-  width: 18px;
-  height: 18px;
-  color: var(--ink-2);
+  width: 19px;
+  height: 19px;
+  flex: none;
+  color: var(--ink-3);
 }
 .night-path-times {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
-.night-path-times .equipment-field {
-  margin: 12px 0 0;
-}
 .night-path-slider {
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  gap: 4px;
+  padding-top: 14px;
 }
 .night-path-slider > span {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  font-weight: 500;
 }
 .night-path-slider strong {
-  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.night-path-slider input {
+.night-path-slider .range {
+  --range-fill: var(--amber);
   width: 100%;
-  height: 8px;
-  margin: 12px 0;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--amber) 0,
-    var(--amber) var(--night-path-fill, 25%),
-    var(--fill-2) var(--night-path-fill, 25%),
-    var(--fill-2) 100%
-  );
-  appearance: none;
-  cursor: pointer;
-}
-.night-path-slider input::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--navy);
-  box-shadow: none;
-  appearance: none;
-}
-.night-path-slider input::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--navy);
-  box-shadow: none;
-}
-.night-path-slider input:focus-visible {
-  outline: 3px solid var(--amber);
-  outline-offset: 6px;
 }
 .night-path-slider small {
   color: var(--ink-3);
-  font-weight: 400;
 }
-.night-path-segment {
+.night-path-options {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 5px;
-  border-radius: var(--r-l);
-  background: var(--fill-2);
+  margin-top: 16px;
 }
-.night-path-segment button {
-  display: inline-flex;
-  flex: 1 1 90px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.night-path-options > button {
+  flex: 1 1 0;
   min-height: 42px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--r-m);
-  color: var(--ink);
-  background: transparent;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.night-path-segment button.is-selected {
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: none;
 }
 .night-path-swatch {
   width: 14px;
   height: 14px;
+  flex: none;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--navy) 8%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(7 24 43 / 14%);
 }
+/* What each warmth of white looks like once lit */
 .night-path-swatch.is-2200 {
-  background: var(--warn-line);
+  background: #f6a04a;
 }
 .night-path-swatch.is-2700 {
-  background: var(--warn-line);
+  background: #fbcb85;
 }
 .night-path-swatch.is-3000 {
-  background: var(--warn-soft);
+  background: #fde7c4;
 }
+
+/* The path as it will happen, read in the dark */
 .night-path-preview {
   display: flex;
-  gap: 14px;
   align-items: flex-start;
-  margin-top: 22px;
-  padding: 18px 20px;
+  gap: 14px;
+  margin-top: 30px;
+  padding: 22px 24px;
   border-radius: var(--r-l);
-  color: var(--warn-line);
-  background:
-    radial-gradient(
-      circle at 12% 20%,
-      color-mix(in srgb, var(--amber) 35%, transparent),
-      transparent 55%
-    ),
-    var(--navy);
+  color: #fff;
+  background: var(--night);
 }
 .night-path-preview svg {
-  flex: 0 0 22px;
   width: 22px;
   height: 22px;
-  color: var(--warn-line);
+  flex: none;
+  margin-top: 3px;
+  color: var(--amber);
 }
 .equipment-dialog .night-path-preview p {
   margin: 0;
-  color: var(--warn-line);
+  color: inherit;
   font-family: var(--font-display);
   font-size: 1.125rem;
-  line-height: 1.55;
+  line-height: 1.5;
 }
-.night-path-test-notice {
+.equipment-dialog .night-path-test-notice {
   margin: 14px 0 0;
   padding: 12px 16px;
-  border-radius: var(--r-m);
-  color: var(--warn);
-  background: var(--fill);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--warn-soft);
   font-size: 0.9375rem;
 }
-.night-path-footer {
+.equipment-dialog .night-path-footer {
   position: sticky;
   z-index: 1;
   bottom: 0;
-  box-shadow: none;
-  margin-inline: -27px;
-  margin-bottom: -27px;
-  padding: 16px 27px 20px;
+  margin: 28px -30px -30px;
+  padding: 16px 30px 20px;
   background: var(--surface);
 }
 
-/* Home overview card */
-
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .night-path-dialog {
-    padding: 16px 18px 22px;
+    padding: 18px 20px 24px;
   }
-  .night-path-section {
-    padding: 14px 12px;
+  .equipment-dialog .night-path-card > p,
+  .night-path-card-actions,
+  .night-path-confirm {
+    margin-left: 0;
   }
-  .night-path-times {
-    grid-template-columns: 1fr;
+  .night-path-confirm span {
+    flex-basis: 100%;
   }
-  .night-path-footer {
-    bottom: 0;
-    margin-inline: -18px;
-    margin-bottom: -22px;
+  .night-path-options > button {
+    padding: 0 6px;
+    white-space: normal;
   }
-  .night-path-footer {
-    gap: 8px;
-    padding: 10px 18px 14px;
+  .equipment-dialog .night-path-footer {
+    margin: 24px -20px -24px;
+    padding: 12px 20px 16px;
   }
-  .night-path-footer button {
+  .night-path-footer > .btn {
     flex: 1 1 40%;
-    min-height: 42px;
   }
-  .night-path-footer .equipment-primary {
+  .night-path-footer > .btn--primary {
     flex-basis: 100%;
   }
 }
