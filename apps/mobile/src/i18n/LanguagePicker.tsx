@@ -1,24 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { FLAG_VIEWBOX, FLAGS } from '@elise/i18n';
+import { Check, ChevronDown } from 'lucide-react-native';
 import { useId, useRef, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type StyleProp,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { LANGUAGES, type Language } from '.';
-
-const ink = '#0B2948';
-const muted = '#586574';
-const line = '#DDE3DE';
-const paper = '#FDFBF7';
+import { colors, radius, shadows } from '../theme';
+import { Text } from '../ui/Text';
 
 /** The flag of a language, the same drawing as on the web dashboard. */
 export function FlagIcon({ language, width = 24 }: { language: Language; width?: number }) {
@@ -63,14 +50,13 @@ function LanguageRow({
   language,
   selected,
   onPress,
-  textStyle,
-  framed = false,
+  divided = false,
 }: {
   language: (typeof LANGUAGES)[number];
   selected: boolean;
   onPress: () => void;
-  textStyle?: StyleProp<TextStyle>;
-  framed?: boolean;
+  /** A hairline above, for a row of a list. */
+  divided?: boolean;
 }) {
   return (
     <Pressable
@@ -78,18 +64,11 @@ function LanguageRow({
       accessibilityRole="button"
       accessibilityLabel={language.name}
       accessibilityState={{ selected }}
-      style={({ pressed }) => [
-        styles.row,
-        framed && styles.rowFramed,
-        selected && styles.rowSelected,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
     >
       <FlagIcon language={language.code} />
-      <Text style={[styles.rowText, selected && styles.rowTextSelected, textStyle]}>
-        {language.name}
-      </Text>
-      {selected ? <Ionicons name="checkmark-circle" size={20} color={ink} /> : null}
+      <Text style={[styles.rowText, selected && styles.rowTextSelected]}>{language.name}</Text>
+      {selected ? <Check size={20} color={colors.navy} strokeWidth={2.2} /> : null}
     </Pressable>
   );
 }
@@ -102,15 +81,11 @@ export function LanguageMenu({
   value,
   onChange,
   label,
-  style,
-  textStyle,
 }: {
   value: Language;
   onChange: (language: Language) => void;
   /** Spoken name of the control ("Langue", "Language"…). */
   label: string;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
 }) {
   const anchor = useRef<View>(null);
   const window = useWindowDimensions();
@@ -132,11 +107,11 @@ export function LanguageMenu({
         accessibilityRole="button"
         accessibilityLabel={`${label} : ${LANGUAGES.find(({ code }) => code === value)?.name ?? value}`}
         accessibilityState={{ expanded: Boolean(menu) }}
-        style={({ pressed }) => [styles.button, style, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
         <FlagIcon language={value} width={22} />
-        <Text style={[styles.buttonText, textStyle]}>{value.toUpperCase()}</Text>
-        <Ionicons name="chevron-down" size={15} color={muted} />
+        <Text style={styles.buttonText}>{value.toUpperCase()}</Text>
+        <ChevronDown size={16} color={colors.ink3} strokeWidth={1.8} />
       </Pressable>
       <Modal
         visible={Boolean(menu)}
@@ -164,7 +139,6 @@ export function LanguageMenu({
                 language={language}
                 selected={language.code === value}
                 onPress={() => choose(language.code)}
-                textStyle={textStyle}
               />
             ))}
           </View>
@@ -186,7 +160,7 @@ export function LanguageList({
 }) {
   return (
     <View style={styles.list} accessibilityLabel={label}>
-      {LANGUAGES.map((language) => (
+      {LANGUAGES.map((language, index) => (
         <LanguageRow
           key={language.code}
           language={language}
@@ -194,7 +168,7 @@ export function LanguageList({
           onPress={() => {
             if (language.code !== value) onChange(language.code);
           }}
-          framed
+          divided={index > 0}
         />
       ))}
     </View>
@@ -204,45 +178,34 @@ export function LanguageList({
 const styles = StyleSheet.create({
   button: {
     minHeight: 44,
-    paddingHorizontal: 10,
-    borderRadius: 13,
+    paddingHorizontal: 12,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: line,
-    backgroundColor: '#F1F3EF',
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
-  buttonText: { color: ink, fontSize: 14, fontWeight: '700', letterSpacing: 0.5 },
-  pressed: { opacity: 0.75 },
+  buttonText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  pressed: { opacity: 0.7 },
   menu: {
     position: 'absolute',
-    minWidth: 190,
-    padding: 6,
-    gap: 2,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: line,
-    backgroundColor: paper,
-    shadowColor: ink,
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    minWidth: 200,
+    paddingVertical: 6,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadows.floating,
   },
-  list: { gap: 8 },
+  list: { borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' },
   row: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    minHeight: 52,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 14,
   },
-  rowFramed: { borderColor: line, backgroundColor: paper },
-  rowSelected: { borderColor: line, backgroundColor: '#EEF2EF' },
-  rowText: { flex: 1, color: muted, fontSize: 15, fontWeight: '600' },
-  rowTextSelected: { color: ink, fontWeight: '800' },
+  divided: { borderTopWidth: 1, borderTopColor: colors.line },
+  rowText: { flex: 1, color: colors.ink2, fontSize: 16, fontWeight: '500' },
+  rowTextSelected: { color: colors.ink, fontWeight: '600' },
 });

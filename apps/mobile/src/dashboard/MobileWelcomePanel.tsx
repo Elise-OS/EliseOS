@@ -9,7 +9,7 @@ import {
 } from '@elise/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { mobileApi, type ActivityItem, type Overview } from '../api';
 import type { SavedServer } from '../discovery/types';
@@ -18,22 +18,9 @@ import { friendlyValue, relativeTime, roomOf } from './formatters';
 import { dateKeyInZone, shiftDate } from './homeDates';
 import { dateLocale, type Language, t } from '../i18n';
 import { useTabBarPadding } from './tabBarSpace';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  cream: '#F5F0E8',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  green: '#4F8569',
-  paleGreen: '#E5EFE8',
-  amber: '#D99A55',
-  paleAmber: '#F7E9D7',
-  red: '#B74747',
-  paleBlue: '#E8F0F3',
-};
 type Page = 'activity' | 'house' | 'alerts' | 'screen' | 'journal';
 type SensorTone = 'entrance' | 'fridge' | 'toilet' | 'shower' | 'bedtime' | 'wakeup';
 type SensorCard = {
@@ -48,12 +35,12 @@ type SensorCard = {
 };
 
 const sensorToneColors: Record<SensorTone, string> = {
-  entrance: '#C36A2F',
-  fridge: '#477BA5',
-  toilet: '#4D7B73',
-  shower: '#327F9B',
-  bedtime: '#786AA1',
-  wakeup: '#D88A45',
+  entrance: colors.warn,
+  fridge: colors.ink3,
+  toilet: colors.ok,
+  shower: colors.blue,
+  bedtime: colors.ink4,
+  wakeup: colors.amber,
 };
 
 // Room names with their article, as they read inside a sentence ("is in the kitchen").
@@ -66,6 +53,8 @@ const ROOM_KINDS_WITH_ARTICLE = [
   'ENTRANCE',
   'HALLWAY',
   'DINING_ROOM',
+  'OFFICE',
+  'LAUNDRY',
   'GARAGE',
   'GARDEN',
   'TERRACE',
@@ -611,7 +600,7 @@ export function MobileWelcomePanel({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[s.scroll, tabBarPadding]}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.blue} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.blue} />
         }
       >
         <View style={s.header}>
@@ -636,7 +625,7 @@ export function MobileWelcomePanel({
                   <Ionicons
                     name="notifications-outline"
                     size={21}
-                    color={homeSummary?.alert ? c.amber : c.blue}
+                    color={homeSummary?.alert ? colors.amber : colors.blue}
                   />
                   {homeSummary?.alert ? <View style={s.notificationDot} /> : null}
                 </Pressable>
@@ -661,7 +650,7 @@ export function MobileWelcomePanel({
                     <Ionicons
                       name="call-outline"
                       size={21}
-                      color={ongoingCall ? c.amber : canStartCall ? c.green : c.muted}
+                      color={ongoingCall ? colors.amber : canStartCall ? colors.ok : colors.ink3}
                     />
                   </Pressable>
                 ) : null}
@@ -700,7 +689,7 @@ export function MobileWelcomePanel({
         {playingMedia ? (
           <View style={s.infoLine}>
             <View style={[s.infoIcon, s.tvInfoIcon]}>
-              <Ionicons name="tv-outline" size={18} color={c.blue} />
+              <Ionicons name="tv-outline" size={18} color={colors.blue} />
             </View>
             <View style={s.infoCopy}>
               <Text style={s.infoHeading}>{t('mobileWelcomePanel.nowPlayingOnTv')}</Text>
@@ -708,18 +697,18 @@ export function MobileWelcomePanel({
                 {playingTitle}
               </Text>
             </View>
-            <Ionicons name="play-circle" size={19} color={c.accent} />
+            <Ionicons name="play-circle" size={19} color={colors.blue} />
           </View>
         ) : null}
         {nextAppointment ? (
           <View style={s.infoLine}>
             <View style={[s.infoIcon, s.appointmentInfoIcon]}>
-              <Ionicons name="medical-outline" size={18} color={c.green} />
+              <Ionicons name="medical-outline" size={18} color={colors.ok} />
             </View>
             <View style={s.infoCopy}>
               <Text style={s.infoHeading}>
                 {t('mobileWelcomePanel.appointment', {
-                  appointmentDay: appointmentDay.toUpperCase(),
+                  appointmentDay,
                 })}
               </Text>
               <Text style={s.infoTitle} numberOfLines={1}>
@@ -741,12 +730,12 @@ export function MobileWelcomePanel({
             {lastPresence ? <Text style={s.body}>{lastPresence}</Text> : null}
             {homeSummary.alert ? (
               <Pressable style={s.alertBanner} onPress={() => onNavigate('alerts')}>
-                <Ionicons name="alert-circle-outline" size={17} color={c.amber} />
+                <Ionicons name="alert-circle-outline" size={17} color={colors.amber} />
                 <Text style={s.alertBannerText}>
                   {homeSummary.alert.title}
                   {homeSummary.alert.roomName ? ` · ${homeSummary.alert.roomName}` : ''}
                 </Text>
-                <Ionicons name="chevron-forward" size={16} color={c.accent} />
+                <Ionicons name="chevron-forward" size={16} color={colors.blue} />
               </Pressable>
             ) : null}
           </View>
@@ -767,7 +756,7 @@ export function MobileWelcomePanel({
           <Text style={s.bodyLarge}>{narrative}</Text>
           <Pressable style={s.linkRow} onPress={() => onNavigate('activity')}>
             <Text style={s.link}>{t('mobileWelcomePanel.viewAllActivity')}</Text>
-            <Ionicons name="chevron-forward" size={17} color={c.blue} />
+            <Ionicons name="chevron-forward" size={17} color={colors.blue} />
           </Pressable>
         </View>
 
@@ -781,8 +770,8 @@ export function MobileWelcomePanel({
           >
             <Defs>
               <LinearGradient id="dailyEssentialsBackground" x1="0%" y1="100%" x2="100%" y2="0%">
-                <Stop offset="0%" stopColor="#FFFFFF" />
-                <Stop offset="100%" stopColor="#F8FAF9" />
+                <Stop offset="0%" stopColor={colors.surface} />
+                <Stop offset="100%" stopColor={colors.fill} />
               </LinearGradient>
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#dailyEssentialsBackground)" />
@@ -814,7 +803,7 @@ export function MobileWelcomePanel({
                         style={[
                           s.healthDot,
                           s.sensorHealthDot,
-                          { backgroundColor: item.available ? '#359457' : '#AAABB0' },
+                          { backgroundColor: item.available ? colors.okMid : colors.lineStrong },
                         ]}
                       />
                     ) : null}
@@ -829,7 +818,7 @@ export function MobileWelcomePanel({
 
         <View style={s.card}>
           <View style={s.cardHeader}>
-            <Ionicons name="time-outline" size={18} color={c.accent} />
+            <Ionicons name="time-outline" size={18} color={colors.blue} />
             <Text style={s.cardTitle}>{t('mobileWelcomePanel.latestEvents')}</Text>
             <Pressable onPress={() => onNavigate('activity')}>
               <Text style={s.link}>{t('mobileWelcomePanel.viewAll')}</Text>
@@ -858,7 +847,7 @@ export function MobileWelcomePanel({
           />
           <View style={s.callModalCard}>
             <View style={s.callModalIcon}>
-              <Ionicons name="videocam-outline" size={22} color={c.blue} />
+              <Ionicons name="videocam-outline" size={22} color={colors.blue} />
             </View>
             <Text style={s.callModalTitle}>{`${t('mobileWelcomePanel.call2')} ${resident} ?`}</Text>
             <Text style={s.callModalBody}>
@@ -913,7 +902,7 @@ export function MobileWelcomePanel({
           />
           <View style={s.callModalCard}>
             <View style={[s.callModalIcon, s.callModalIconBusy]}>
-              <Ionicons name="call-outline" size={22} color={c.amber} />
+              <Ionicons name="call-outline" size={22} color={colors.amber} />
             </View>
             <Text style={s.callModalTitle}>{t('mobileWelcomePanel.aCallIsInProgress')}</Text>
             <Text style={s.callModalBody}>
@@ -1003,7 +992,7 @@ function EventRow({ item, timezone }: { item: ActivityItem; timezone: string }) 
   return (
     <View style={s.eventRow}>
       <View style={s.eventIcon}>
-        <Ionicons name={icon} size={17} color={c.blue} />
+        <Ionicons name={icon} size={17} color={colors.blue} />
       </View>
       <View style={s.flex}>
         <Text style={s.eventTitle}>
@@ -1041,18 +1030,18 @@ function capabilityLabel(capability: string) {
   );
 }
 const s = StyleSheet.create({
-  scroll: { padding: 18, paddingBottom: 34, gap: 12, backgroundColor: c.cream },
+  scroll: { padding: 18, paddingBottom: 34, gap: 12, backgroundColor: colors.ground },
   infoLine: {
     minHeight: 58,
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   infoIcon: {
     width: 36,
@@ -1061,12 +1050,12 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tvInfoIcon: { backgroundColor: c.paleBlue },
-  appointmentInfoIcon: { backgroundColor: c.paleGreen },
+  tvInfoIcon: { backgroundColor: colors.blueSoft },
+  appointmentInfoIcon: { backgroundColor: colors.okSoft },
   infoCopy: { flex: 1, gap: 2 },
-  infoHeading: { color: c.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.45 },
-  infoTitle: { color: c.navy, fontSize: 13, fontWeight: '900' },
-  infoTime: { color: c.blue, fontSize: 13, fontWeight: '900' },
+  infoHeading: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  infoTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  infoTime: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   header: { gap: 10 },
   headerCopy: { gap: 3 },
   greetingRow: {
@@ -1077,8 +1066,8 @@ const s = StyleSheet.create({
   },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   flex: { flex: 1 },
-  eyebrow: { color: c.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
-  greeting: { color: c.navy, flexShrink: 1, fontFamily: 'Georgia', fontSize: 29 },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  greeting: { color: colors.ink, flexShrink: 1, fontSize: 29 },
   connectionBadge: {
     alignItems: 'center',
     borderRadius: 999,
@@ -1089,23 +1078,23 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  connectedBadge: { backgroundColor: c.paleGreen, borderColor: '#C8DDCF' },
-  disconnectedBadge: { backgroundColor: '#F9E8E7', borderColor: '#E9C7C5' },
-  connectionBadgeText: { fontSize: 13, fontWeight: '800' },
-  connectedBadgeText: { color: c.green },
-  disconnectedBadgeText: { color: c.red },
+  connectedBadge: { backgroundColor: colors.okSoft, borderColor: colors.okLine },
+  disconnectedBadge: { backgroundColor: colors.alertSoft, borderColor: colors.alertLine },
+  connectionBadgeText: { fontSize: 13, fontWeight: '600' },
+  connectedBadgeText: { color: colors.ok },
+  disconnectedBadgeText: { color: colors.alert },
   connectionDot: { width: 8, height: 8, borderRadius: 4 },
-  connectedDot: { backgroundColor: c.green },
-  disconnectedDot: { backgroundColor: c.red },
+  connectedDot: { backgroundColor: colors.okMid },
+  disconnectedDot: { backgroundColor: colors.alert },
   headerIconButton: {
     width: 42,
     height: 42,
     borderRadius: 21,
     borderWidth: 1,
-    borderColor: '#C8DDCF',
+    borderColor: colors.okLine,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   notificationDot: {
     position: 'absolute',
@@ -1115,11 +1104,11 @@ const s = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: c.paper,
-    backgroundColor: c.red,
+    borderColor: colors.surface,
+    backgroundColor: colors.alert,
   },
   callIconButtonDisabled: { opacity: 0.5 },
-  callIconButtonBusy: { borderColor: c.amber, backgroundColor: c.paleAmber },
+  callIconButtonBusy: { borderColor: colors.amber, backgroundColor: colors.warnSoft },
   callModalRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22 },
   callModalScrim: {
     ...StyleSheet.absoluteFillObject,
@@ -1130,11 +1119,11 @@ const s = StyleSheet.create({
     maxWidth: 370,
     padding: 18,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     borderRadius: 20,
     alignItems: 'center',
     gap: 11,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   callModalIcon: {
     width: 48,
@@ -1142,17 +1131,17 @@ const s = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  callModalIconBusy: { backgroundColor: c.paleAmber },
-  callModalTitle: { color: c.navy, textAlign: 'center', fontFamily: 'Georgia', fontSize: 22 },
-  callModalBody: { color: c.muted, textAlign: 'center', fontSize: 14, lineHeight: 22 },
+  callModalIconBusy: { backgroundColor: colors.warnSoft },
+  callModalTitle: { color: colors.ink, textAlign: 'center', fontSize: 22 },
+  callModalBody: { color: colors.ink3, textAlign: 'center', fontSize: 14, lineHeight: 22 },
   callModalError: {
     width: '100%',
     padding: 9,
     borderRadius: 10,
-    color: c.red,
-    backgroundColor: '#F9E8E7',
+    color: colors.alert,
+    backgroundColor: colors.alertSoft,
     fontSize: 13,
   },
   callModalActions: { width: '100%', flexDirection: 'row', gap: 8, marginTop: 2 },
@@ -1164,48 +1153,48 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   callModalButtonDisabled: { opacity: 0.5 },
-  callModalCancel: { borderWidth: 1, borderColor: c.line, backgroundColor: c.cream },
-  callModalConfirm: { backgroundColor: c.blue },
-  callModalCancelText: { color: c.navy, fontSize: 14, fontWeight: '800' },
-  callModalConfirmText: { color: '#fff', fontSize: 14, fontWeight: '900' },
-  subtitle: { color: c.muted, fontSize: 14 },
-  caption: { color: c.muted, fontSize: 12, lineHeight: 18 },
+  callModalCancel: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.ground },
+  callModalConfirm: { backgroundColor: colors.navy },
+  callModalCancelText: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  callModalConfirmText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
+  subtitle: { color: colors.ink3, fontSize: 14 },
+  caption: { color: colors.ink3, fontSize: 13, lineHeight: 18 },
   card: {
     padding: 16,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
     gap: 11,
   },
   essentialsCard: {
     overflow: 'hidden',
-    borderColor: '#E5EBE8',
-    backgroundColor: '#F8FAF9',
+    borderColor: colors.line,
+    backgroundColor: colors.fill,
   },
-  essentialsTitle: { color: '#102F59' },
+  essentialsTitle: { color: colors.blue },
   essentialsDot: {
-    backgroundColor: '#329258',
-    shadowColor: '#33995F',
+    backgroundColor: colors.okMid,
+    shadowColor: colors.ink,
     shadowOpacity: 0.1,
     shadowRadius: 4,
   },
   cardHeader: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { flex: 1, color: c.navy, fontSize: 16, fontWeight: '900' },
-  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.green },
-  statusDotWarning: { backgroundColor: c.amber },
+  cardTitle: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '600' },
+  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.okMid },
+  statusDotWarning: { backgroundColor: colors.amber },
   timePill: {
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 11,
-    color: c.accent,
-    backgroundColor: c.paleBlue,
-    fontSize: 11,
-    fontWeight: '800',
+    color: colors.blue,
+    backgroundColor: colors.blueSoft,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  presenceText: { color: c.navy, fontFamily: 'Georgia', fontSize: 22, lineHeight: 30 },
-  body: { color: c.muted, fontSize: 13, lineHeight: 21 },
-  bodyLarge: { color: c.muted, fontSize: 14, lineHeight: 23 },
+  presenceText: { color: colors.ink, fontSize: 22, lineHeight: 30 },
+  body: { color: colors.ink3, fontSize: 13, lineHeight: 21 },
+  bodyLarge: { color: colors.ink3, fontSize: 14, lineHeight: 23 },
   alertBanner: {
     minHeight: 41,
     paddingHorizontal: 10,
@@ -1213,9 +1202,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#FFF8E8',
+    backgroundColor: colors.warnSoft,
   },
-  alertBannerText: { flex: 1, color: '#795418', fontSize: 12, fontWeight: '800' },
+  alertBannerText: { flex: 1, color: colors.warn, fontSize: 13, fontWeight: '600' },
   linkRow: {
     minHeight: 33,
     marginTop: 2,
@@ -1223,7 +1212,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  link: { color: c.blue, fontSize: 13, fontWeight: '900' },
+  link: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   sensorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   sensorCard: {
     width: '48%',
@@ -1231,22 +1220,22 @@ const s = StyleSheet.create({
     padding: 11,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E8EEEA',
+    borderColor: colors.line,
     backgroundColor: 'rgba(255, 255, 255, 0.5)',
     alignItems: 'flex-start',
     gap: 8,
   },
   sensorCopy: { alignSelf: 'stretch', minWidth: 0 },
-  sensorTitle: { color: '#253956', fontSize: 14, fontWeight: '700', lineHeight: 19 },
-  sensorValue: { marginTop: 3, color: '#4F5D70', fontSize: 13, lineHeight: 18 },
-  sensorDetail: { marginTop: 2, color: '#55677B', fontSize: 12, lineHeight: 16 },
+  sensorTitle: { color: colors.ink2, fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  sensorValue: { marginTop: 3, color: colors.ink3, fontSize: 13, lineHeight: 18 },
+  sensorDetail: { marginTop: 2, color: colors.ink3, fontSize: 13, lineHeight: 16 },
   healthDot: { width: 7, height: 7, borderRadius: 4 },
   sensorHealthDot: { position: 'absolute', right: 11, top: 12 },
   eventRow: {
     minHeight: 53,
     paddingVertical: 7,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.line,
+    borderBottomColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -1257,7 +1246,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  eventTitle: { color: c.navy, fontSize: 12, fontWeight: '800' },
+  eventTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
 });

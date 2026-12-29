@@ -10,8 +10,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { calendarCreateSchema, type CalendarRecurrence } from '@elise/contracts';
@@ -22,6 +20,8 @@ import { MobileDateTimePicker } from '../MobileDateTimePicker';
 import { t } from '../i18n';
 import { recurrenceEnd } from './calendar-recurrence';
 import { useTabBarPadding } from './tabBarSpace';
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 type PickerTarget = 'start' | 'end';
 type PickerMode = 'date' | 'time';
@@ -206,7 +206,7 @@ export function MobileCalendarPanel({
     >
       <View style={s.header}>
         <Pressable onPress={onBack} accessibilityRole="button">
-          <Ionicons name="arrow-back" size={24} color="#12385F" />
+          <Ionicons name="arrow-back" size={24} color={colors.blue} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={s.eyebrow}>{t('mobileCalendarPanel.notebook')}</Text>
@@ -216,7 +216,7 @@ export function MobileCalendarPanel({
         </View>
         {calendar.data?.canWrite && (
           <Pressable style={s.add} onPress={toggleForm}>
-            <Ionicons name="add" size={20} color="#fff" />
+            <Ionicons name="add" size={20} color={colors.onDark} />
             <Text style={s.addText}>{t('mobileCalendarPanel.add')}</Text>
           </Pressable>
         )}
@@ -255,7 +255,7 @@ export function MobileCalendarPanel({
                   onPress={() => setEndsAt(null)}
                   style={s.clearEnd}
                 >
-                  <Ionicons name="close-circle-outline" size={18} color="#516981" />
+                  <Ionicons name="close-circle-outline" size={18} color={colors.ink3} />
                   <Text style={s.clearEndText}>{t('mobileCalendarPanel.remove')}</Text>
                 </Pressable>
               )}
@@ -281,7 +281,7 @@ export function MobileCalendarPanel({
                 onPress={() => setEndsAt(new Date(startsAt.getTime() + 60 * 60 * 1000))}
                 style={s.addEnd}
               >
-                <Ionicons name="add-circle-outline" size={19} color="#315A82" />
+                <Ionicons name="add-circle-outline" size={19} color={colors.blue} />
                 <Text style={s.addEndText}>{t('mobileCalendarPanel.addAnEndTime')}</Text>
               </Pressable>
             )}
@@ -382,7 +382,7 @@ export function MobileCalendarPanel({
       {calendar.isPending && <Text style={s.muted}>{t('mobileCalendarPanel.loading')}</Text>}
       {!events.length && !calendar.isPending && (
         <View style={s.empty}>
-          <Ionicons name="calendar-outline" size={42} color="#8ab1c8" />
+          <Ionicons name="calendar-outline" size={42} color={colors.ink4} />
           <Text style={s.emptyTitle}>{t('mobileCalendarPanel.noAppointmentsPlanned')}</Text>
           <Text style={s.muted}>{t('mobileCalendarPanel.addAnAppointmentForThe')}</Text>
         </View>
@@ -390,7 +390,7 @@ export function MobileCalendarPanel({
       {events.map((event) => (
         <View style={s.card} key={event.id}>
           <View style={s.icon}>
-            <Ionicons name="calendar-outline" size={22} color="#214b85" />
+            <Ionicons name="calendar-outline" size={22} color={colors.blue} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.cardTitle}>{event.title}</Text>
@@ -403,7 +403,7 @@ export function MobileCalendarPanel({
               hitSlop={12}
               onPress={() => confirmRemoval(event)}
             >
-              <Ionicons name="trash-outline" size={20} color="#9a5550" />
+              <Ionicons name="trash-outline" size={20} color={colors.alert} />
             </Pressable>
           )}
         </View>
@@ -429,7 +429,7 @@ function Field({
         {...props}
         multiline={multiline}
         style={[s.input, multiline && s.textarea]}
-        placeholderTextColor="#8a98a7"
+        placeholderTextColor={colors.ink4}
       />
     </View>
   );
@@ -458,7 +458,7 @@ function PickerButton({
           {value}
         </Text>
       </View>
-      <Ionicons name={icon} size={19} color="#315A82" />
+      <Ionicons name={icon} size={19} color={colors.blue} />
     </Pressable>
   );
 }
@@ -480,8 +480,8 @@ function Choice({
 const s = StyleSheet.create({
   page: { padding: 18, gap: 12, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-  eyebrow: { color: '#55687B', fontSize: 14, fontWeight: '700', letterSpacing: 0.6 },
-  title: { color: '#0B2948', fontSize: 30, fontWeight: '700' },
+  eyebrow: { color: colors.ink3, fontSize: 14, fontWeight: '600' },
+  title: { color: colors.ink, fontSize: 30, fontWeight: '600' },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -489,10 +489,10 @@ const s = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#214b85',
+    backgroundColor: colors.blue,
   },
-  addText: { color: '#fff', fontWeight: '700' },
-  form: { gap: 12, borderRadius: 16, padding: 15, backgroundColor: '#F3F8FB' },
+  addText: { color: colors.onDark, fontWeight: '600' },
+  form: { gap: 12, borderRadius: 16, padding: 15, backgroundColor: colors.fill },
   dateTimeGroup: { gap: 6 },
   dateTimeRow: { flexDirection: 'row', gap: 8 },
   dateTimeButton: {
@@ -506,19 +506,17 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 7,
     borderWidth: 1,
-    borderColor: '#d1dee7',
+    borderColor: colors.line,
     borderRadius: 12,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   dateTimeButtonCopy: { minWidth: 0, flex: 1, gap: 3 },
   dateTimeButtonLabel: {
-    color: '#55687B',
+    color: colors.ink3,
     fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    fontWeight: '600',
   },
-  dateTimeButtonValue: { color: '#17325d', fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  dateTimeButtonValue: { color: colors.blue, fontSize: 16, fontWeight: '600', flexShrink: 1 },
   endHeading: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -526,7 +524,7 @@ const s = StyleSheet.create({
     gap: 8,
   },
   clearEnd: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-  clearEndText: { color: '#516981', fontSize: 15, fontWeight: '600' },
+  clearEndText: { color: colors.ink3, fontSize: 15, fontWeight: '600' },
   addEnd: {
     minHeight: 48,
     paddingHorizontal: 12,
@@ -535,40 +533,40 @@ const s = StyleSheet.create({
     gap: 8,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#b9cbd9',
+    borderColor: colors.lineStrong,
     borderRadius: 12,
-    backgroundColor: '#f9fcfe',
+    backgroundColor: colors.surface,
   },
-  addEndText: { color: '#315A82', fontSize: 16, fontWeight: '600' },
+  addEndText: { color: colors.blue, fontSize: 16, fontWeight: '600' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: {
     minWidth: 112,
     flexGrow: 1,
     flexBasis: '45%',
     borderWidth: 1,
-    borderColor: '#d1dee7',
+    borderColor: colors.line,
     borderRadius: 9,
     padding: 10,
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
-  choiceActive: { backgroundColor: '#e6f1fa', borderColor: '#7ca8ca' },
-  choiceText: { color: '#536880', fontSize: 15 },
-  choiceTextActive: { color: '#214b85', fontWeight: '700' },
-  label: { color: '#526b84', fontSize: 15, fontWeight: '700', marginBottom: 5 },
+  choiceActive: { backgroundColor: colors.blueSoft, borderColor: colors.lineStrong },
+  choiceText: { color: colors.ink3, fontSize: 15 },
+  choiceTextActive: { color: colors.blue, fontWeight: '600' },
+  label: { color: colors.ink3, fontSize: 15, fontWeight: '600', marginBottom: 5 },
   input: {
     borderWidth: 1,
-    borderColor: '#d1dee7',
+    borderColor: colors.line,
     borderRadius: 9,
     padding: 10,
-    backgroundColor: '#fff',
-    color: '#17325d',
+    backgroundColor: colors.surface,
+    color: colors.blue,
   },
   textarea: { minHeight: 70, textAlignVertical: 'top' },
-  save: { alignItems: 'center', borderRadius: 10, padding: 12, backgroundColor: '#214b85' },
+  save: { alignItems: 'center', borderRadius: 10, padding: 12, backgroundColor: colors.blue },
   disabled: { opacity: 0.6 },
-  saveText: { color: '#fff', fontWeight: '700' },
-  error: { color: '#9a5550' },
+  saveText: { color: colors.onDark, fontWeight: '600' },
+  error: { color: colors.alert },
   pickerOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(12, 28, 45, 0.42)' },
   pickerSheet: {
     paddingTop: 14,
@@ -577,7 +575,7 @@ const s = StyleSheet.create({
     gap: 8,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   pickerHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
   pickerHeaderButton: {
@@ -586,26 +584,26 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pickerCancel: { color: '#526b84', fontSize: 17, fontWeight: '600' },
+  pickerCancel: { color: colors.ink3, fontSize: 17, fontWeight: '600' },
   pickerTitle: {
     minWidth: 0,
     flex: 1,
-    color: '#17325d',
+    color: colors.blue,
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
-  pickerConfirm: { color: '#214b85', fontSize: 17, fontWeight: '700' },
+  pickerConfirm: { color: colors.blue, fontSize: 17, fontWeight: '600' },
   picker: { width: '100%' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     borderWidth: 1,
-    borderColor: '#dce7e9',
+    borderColor: colors.line,
     borderRadius: 15,
     padding: 14,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   icon: {
     width: 44,
@@ -613,11 +611,11 @@ const s = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#edf6ff',
+    backgroundColor: colors.blueSoft,
   },
-  cardTitle: { color: '#17325d', fontSize: 19, fontWeight: '700' },
-  muted: { color: '#52677F', fontSize: 16 },
-  note: { color: '#526b84', marginTop: 4 },
+  cardTitle: { color: colors.blue, fontSize: 19, fontWeight: '600' },
+  muted: { color: colors.ink3, fontSize: 16 },
+  note: { color: colors.ink3, marginTop: 4 },
   empty: { alignItems: 'center', paddingVertical: 70, gap: 8 },
-  emptyTitle: { color: '#21416d', fontSize: 20, fontWeight: '700' },
+  emptyTitle: { color: colors.blue, fontSize: 20, fontWeight: '600' },
 });

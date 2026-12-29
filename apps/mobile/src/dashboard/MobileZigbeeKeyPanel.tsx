@@ -39,7 +39,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
@@ -52,6 +52,8 @@ import {
   ss,
 } from '../sensors/ui';
 import { ZigbeeKeyArt } from './ZigbeeKeyArt';
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 const MIN_TOUCH = 48;
 
@@ -283,15 +285,15 @@ function KeyPicture({
           style={[
             s.pictureBadge,
             badge === 'new' && { backgroundColor: ss.accent },
-            badge === 'warn' && { backgroundColor: '#c27a17' },
+            badge === 'warn' && { backgroundColor: colors.amber },
           ]}
         >
           {badge === 'ok' ? (
-            <Check size={16} color="#fff" strokeWidth={3.4} />
+            <Check size={16} color={colors.onDark} strokeWidth={3.4} />
           ) : badge === 'new' ? (
-            <PlugZap size={15} color="#fff" strokeWidth={2.6} />
+            <PlugZap size={15} color={colors.onDark} strokeWidth={2.6} />
           ) : (
-            <CircleAlert size={16} color="#fff" strokeWidth={2.6} />
+            <CircleAlert size={16} color={colors.onDark} strokeWidth={2.6} />
           )}
         </View>
       ) : null}
@@ -301,8 +303,8 @@ function KeyPicture({
 
 function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'neutral'; children: string }) {
   const palette = {
-    ok: { bg: ss.successSoft, fg: '#17744f' },
-    warn: { bg: ss.warningSoft, fg: '#8a520c' },
+    ok: { bg: ss.successSoft, fg: colors.ok },
+    warn: { bg: ss.warningSoft, fg: colors.warn },
     neutral: { bg: ss.fill, fg: ss.ink2 },
   }[tone];
   return (
@@ -314,7 +316,7 @@ function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'neutral'; children: s
 }
 
 function OriginTag({ kind, address }: { kind: Kind; address?: string | null }) {
-  const color = kind === 'network' ? '#3d6aa8' : ss.accent;
+  const color = kind === 'network' ? colors.blue : ss.accent;
   const Icon = kind === 'network' ? Wifi : Usb;
   return (
     <View style={s.origin}>
@@ -364,15 +366,13 @@ function KeyHero({
   const notes = zigbeeKnownNotes(current?.model?.notes ?? []);
   const primary = status.state === 'NEW_KEY' || status.state === 'NO_KEY';
   const searchLabel = busy ? t('zigbeeKey.searching') : t('zigbeeKey.search');
-  const searchIcon = <ScanSearch size={20} color={primary ? '#fff' : ss.ink} />;
+  const searchIcon = <ScanSearch size={20} color={primary ? colors.onDark : ss.ink} />;
   return (
     <View style={[s.card, s.hero, headline.tone === 'warn' && s.heroWarn]}>
       <View style={s.heroTop}>
         <KeyPicture kind={current ? kind : 'usb'} badge={badge} muted={status.state === 'NO_KEY'} />
         <View style={s.flex}>
-          {current ? (
-            <Text style={s.eyebrow}>{t('zigbeeKey.currentKey').toUpperCase()}</Text>
-          ) : null}
+          {current ? <Text style={s.eyebrow}>{t('zigbeeKey.currentKey')}</Text> : null}
           {service ? (
             <Pill tone={service === 'running' ? 'ok' : service === 'starting' ? 'warn' : 'neutral'}>
               {t(
@@ -459,7 +459,7 @@ function Tips({ notes }: { notes: ZigbeeNoteCode[] }) {
     <View style={s.tips} accessibilityLabel={t('zigbeeKey.tips')}>
       {notes.map((note) => (
         <View key={note} style={s.tipRow}>
-          <Lightbulb size={17} color="#b07a12" strokeWidth={2.2} />
+          <Lightbulb size={17} color={colors.warn} strokeWidth={2.2} />
           <Text style={s.tipText}>{t(`zigbeeKey.note.${note}`)}</Text>
         </View>
       ))}
@@ -584,7 +584,7 @@ function InstallProgress({ install, onStop }: { install: ZigbeeInstall; onStop: 
         </Radar>
       </View>
       <Text style={[s.eyebrow, s.textCenter]}>
-        {`${t('zigbeeKey.installingTitle')} · ${progress} %`.toUpperCase()}
+        {`${t('zigbeeKey.installingTitle')} · ${progress} %`}
       </Text>
       <Text style={[s.cardTitle, s.textCenter]}>{name}</Text>
       <Text style={[s.body, s.textCenter]}>{t('zigbeeKey.installingHint')}</Text>
@@ -638,7 +638,7 @@ function InstallResult({
         </View>
       )}
       {succeeded ? (
-        <Text style={[s.eyebrow, s.textCenter]}>{t('zigbeeKey.successEyebrow').toUpperCase()}</Text>
+        <Text style={[s.eyebrow, s.textCenter]}>{t('zigbeeKey.successEyebrow')}</Text>
       ) : null}
       <Text style={[s.resultTitle, s.textCenter]} accessibilityRole="header">
         {succeeded
@@ -668,7 +668,7 @@ function InstallResult({
       <View style={s.fullWidth}>
         <PrimaryButton
           label={succeeded ? t('zigbeeKey.done') : t('zigbeeKey.dismiss')}
-          icon={succeeded ? <Check size={20} color="#fff" strokeWidth={2.8} /> : undefined}
+          icon={succeeded ? <Check size={20} color={colors.onDark} strokeWidth={2.8} /> : undefined}
           onPress={onDismiss}
         />
       </View>
@@ -792,7 +792,7 @@ function Candidate({
             label={t('zigbeeKey.tipsCount', { count: notes.length })}
             open={tips}
             onToggle={() => setTips(!tips)}
-            icon={<Lightbulb size={17} color="#b07a12" strokeWidth={2.2} />}
+            icon={<Lightbulb size={17} color={colors.warn} strokeWidth={2.2} />}
           />
           {tips ? <Tips notes={notes} /> : null}
         </>
@@ -802,14 +802,14 @@ function Candidate({
         <PrimaryButton
           label={probing ? t('zigbeeKey.identifying') : t('zigbeeKey.identify')}
           busy={probing}
-          icon={<ScanSearch size={20} color="#fff" />}
+          icon={<ScanSearch size={20} color={colors.onDark} />}
           onPress={() => void identify()}
         />
       ) : null}
       {choice && !confirming && !candidate.busy ? (
         <PrimaryButton
           label={replacing ? t('zigbeeKey.useKeyInstead') : t('zigbeeKey.useKey')}
-          icon={<PlugZap size={20} color="#fff" />}
+          icon={<PlugZap size={20} color={colors.onDark} />}
           onPress={() => setConfirming(true)}
         />
       ) : null}
@@ -853,7 +853,7 @@ function Candidate({
           <PrimaryButton
             label={t('zigbeeKey.install')}
             busy={installing}
-            icon={<ShieldCheck size={20} color="#fff" />}
+            icon={<ShieldCheck size={20} color={colors.onDark} />}
             onPress={() => void install()}
           />
           <SecondaryButton label={t('zigbeeKey.cancel')} onPress={() => setConfirming(false)} />
@@ -973,7 +973,7 @@ const s = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: ss.bg,
     gap: 14,
-    shadowColor: '#102e49',
+    shadowColor: colors.ink,
     shadowOpacity: 0.06,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -982,22 +982,20 @@ const s = StyleSheet.create({
   // The sensor radar, a little smaller inside a card.
   radar: { marginVertical: -34, transform: [{ scale: 0.72 }] },
   hero: { gap: 16 },
-  heroWarn: { borderColor: '#f0dcbc', backgroundColor: '#fffdf9' },
-  resultOk: { backgroundColor: '#fbfefc' },
+  heroWarn: { borderColor: colors.warnLine, backgroundColor: colors.surface },
+  resultOk: { backgroundColor: colors.surface },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   titles: { gap: 6 },
-  eyebrow: { color: ss.accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 },
+  eyebrow: { color: ss.accent, fontSize: 13, fontWeight: '600' },
   heroTitle: {
     color: ss.ink,
-    fontFamily: 'Georgia',
     fontSize: 25,
     lineHeight: 30,
     fontWeight: '600',
-    letterSpacing: -0.3,
   },
-  cardTitle: { color: ss.ink, fontSize: 20, lineHeight: 25, fontWeight: '700' },
-  sectionTitle: { color: ss.ink, fontSize: 20, lineHeight: 25, fontWeight: '700' },
-  resultTitle: { color: ss.ink, fontSize: 24, lineHeight: 29, fontWeight: '700' },
+  cardTitle: { color: ss.ink, fontSize: 20, lineHeight: 25, fontWeight: '600' },
+  sectionTitle: { color: ss.ink, fontSize: 20, lineHeight: 25, fontWeight: '600' },
+  resultTitle: { color: ss.ink, fontSize: 24, lineHeight: 29, fontWeight: '600' },
   body: { color: ss.ink2, fontSize: 16, lineHeight: 23 },
   small: { color: ss.ink2, fontSize: 15, lineHeight: 21 },
   heroIcon: {
@@ -1013,7 +1011,7 @@ const s = StyleSheet.create({
   pictureTile: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eef3f6',
+    backgroundColor: colors.fill,
   },
   pictureBadge: {
     position: 'absolute',
@@ -1026,7 +1024,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ss.success,
     borderWidth: 3,
-    borderColor: '#fff',
+    borderColor: colors.surface,
   },
   pill: {
     alignSelf: 'flex-start',
@@ -1040,7 +1038,7 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   pillDot: { width: 8, height: 8, borderRadius: 4 },
-  pillText: { fontSize: 13, fontWeight: '700' },
+  pillText: { fontSize: 13, fontWeight: '600' },
   origin: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   originText: { fontSize: 15, fontWeight: '600' },
   address: {
@@ -1065,7 +1063,7 @@ const s = StyleSheet.create({
   },
   factRowLast: { borderBottomWidth: 0 },
   factLabel: { color: ss.ink2, fontSize: 15 },
-  factValue: { flexShrink: 1, color: ss.ink, fontSize: 15, fontWeight: '700', textAlign: 'right' },
+  factValue: { flexShrink: 1, color: ss.ink, fontSize: 15, fontWeight: '600', textAlign: 'right' },
   tips: { gap: 8, padding: 14, borderRadius: 16, backgroundColor: ss.fill },
   tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   tipText: { flex: 1, color: ss.ink2, fontSize: 14, lineHeight: 20 },
@@ -1117,13 +1115,13 @@ const s = StyleSheet.create({
   foundHeader: { gap: 4, paddingHorizontal: 4, paddingTop: 6 },
   candidateTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   candidateCopy: { gap: 0 },
-  candidateTitle: { color: ss.ink, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  candidateTitle: { color: ss.ink, fontSize: 17, lineHeight: 22, fontWeight: '600' },
   candidateInfo: { gap: 4 },
   meta: { color: ss.ink3, fontSize: 14 },
   confirm: { gap: 12, padding: 14, borderRadius: 18, backgroundColor: ss.fill },
   confirmTitle: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   choices: { gap: 8 },
-  choicesLegend: { color: ss.ink, fontSize: 15, fontWeight: '700' },
+  choicesLegend: { color: ss.ink, fontSize: 15, fontWeight: '600' },
   choice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -1132,10 +1130,10 @@ const s = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: ss.line,
     borderRadius: 14,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   choiceOn: { borderColor: ss.accent },
-  choiceTitle: { color: ss.ink, fontSize: 16, fontWeight: '700' },
+  choiceTitle: { color: ss.ink, fontSize: 16, fontWeight: '600' },
   radio: {
     width: 22,
     height: 22,
@@ -1160,14 +1158,14 @@ const s = StyleSheet.create({
   },
   advancedGroup: { gap: 10, padding: 14, borderRadius: 18, backgroundColor: ss.fill },
   advancedTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  fieldLabel: { marginTop: 4, color: ss.ink, fontSize: 14, fontWeight: '700' },
+  fieldLabel: { marginTop: 4, color: ss.ink, fontSize: 14, fontWeight: '600' },
   input: {
     minHeight: 50,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#d3dee5',
+    borderColor: colors.line,
     borderRadius: 14,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     color: ss.ink,
     fontSize: 16,
   },
@@ -1177,6 +1175,6 @@ const s = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
 });

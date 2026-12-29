@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { keepTogether, tidyChildren } from './typography';
+
+describe('keepTogether', () => {
+  it('never leaves French punctuation alone on a line', () => {
+    expect(keepTogether('Quelles pièces y a-t-il ?')).toBe('Quelles pièces y a-t-il\u00a0?');
+    expect(keepTogether('Suivant : « le salon »')).toBe('Suivant\u00a0: «\u00a0le salon\u00a0»');
+  });
+
+  it('keeps hyphenated words whole in titles only', () => {
+    expect(keepTogether('où peut-on aller ?', true)).toBe('où peut\u2011on aller\u00a0?');
+    expect(keepTogether('peut-on')).toBe('peut-on');
+    expect(keepTogether('9-10 h - Jeanne', true)).toBe('9-10 h - Jeanne');
+  });
+
+  it('leaves the texts of the other languages as they are', () => {
+    expect(keepTogether('Which rooms are there?', true)).toBe('Which rooms are there?');
+  });
+});
+
+describe('tidyChildren', () => {
+  it('joins plain words and leaves anything else untouched', () => {
+    expect(tidyChildren(['Lit', ' : ', 2])).toBe('Lit\u00a0: 2');
+    expect(tidyChildren(['a ?', null])).toEqual(['a ?', null]);
+    expect(tidyChildren(null)).toBeNull();
+  });
+});

@@ -1,22 +1,13 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { isMobileApiAuthError, mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
-import { colors } from '../theme';
+import { PrimaryButton, SetupNotice } from '../sensors/ui';
+import { StartScreen, startStyles } from '../start/StartScreen';
+import { Field } from '../ui/Field';
 import { newPasswordIssue } from './new-password';
+import { Text } from '../ui/Text';
 
 /** First sign-in of an invited person: their temporary password is replaced before the home. */
 export function MobilePasswordChange({
@@ -57,112 +48,40 @@ export function MobilePasswordChange({
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <StartScreen
+      name={t('app.firstSignIn')}
+      backLabel={t('dashboardApp.signOut2')}
+      onBack={() => void onCancel()}
+      footer={
+        <PrimaryButton label={t('app.saveAndContinue')} busy={busy} onPress={() => void save()} />
+      }
     >
-      <SafeAreaView style={styles.screen}>
-        <View style={styles.nav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('dashboardApp.signOut2')}
-            style={styles.iconButton}
-            onPress={() => void onCancel()}
-          >
-            <Ionicons name="arrow-back" size={21} color={colors.navy} />
-          </Pressable>
-        </View>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Text style={styles.eyebrow}>{t('app.firstSignIn')}</Text>
-          <Text style={styles.title}>{t('app.chooseYourPassword')}</Text>
-          <Text style={styles.text}>{t('app.temporaryPasswordMustBeReplaced')}</Text>
-          <Text style={styles.label}>{t('app.newPassword')}</Text>
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="new-password"
-            accessibilityLabel={t('app.newPassword')}
-          />
-          <Text style={styles.hint}>{t('app.useAtLeast12Characters')}</Text>
-          <Text style={styles.label}>{t('app.confirmPassword')}</Text>
-          <TextInput
-            style={styles.input}
-            value={confirmation}
-            onChangeText={setConfirmation}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="new-password"
-            accessibilityLabel={t('app.confirmPassword')}
-          />
-          {error ? (
-            <Text style={styles.error} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            style={styles.primary}
-            disabled={busy}
-            onPress={() => void save()}
-          >
-            {busy ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.primaryText}>{t('app.saveAndContinue')}</Text>
-            )}
-          </Pressable>
-        </ScrollView>
-      </SafeAreaView>
-    </KeyboardAvoidingView>
+      <Text style={startStyles.title}>{t('app.chooseYourPassword')}</Text>
+      <Text style={startStyles.intro}>{t('app.temporaryPasswordMustBeReplaced')}</Text>
+      <View style={styles.form}>
+        <Field
+          label={t('app.newPassword')}
+          hint={t('app.useAtLeast12Characters')}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+        />
+        <Field
+          label={t('app.confirmPassword')}
+          value={confirmation}
+          onChangeText={setConfirmation}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+        />
+        {error ? <SetupNotice tone="danger">{error}</SetupNotice> : null}
+      </View>
+    </StartScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F7F4EE' },
-  nav: { height: 62, paddingHorizontal: 20, justifyContent: 'center' },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-  },
-  body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingBottom: 45 },
-  eyebrow: { color: colors.accent, fontSize: 13, letterSpacing: 0.6, fontWeight: '800' },
-  title: {
-    color: colors.navy,
-    fontFamily: 'Georgia',
-    fontSize: 32,
-    lineHeight: 40,
-    marginTop: 7,
-  },
-  text: { color: colors.muted, fontSize: 16, lineHeight: 25, marginTop: 9, marginBottom: 26 },
-  label: { color: colors.navy, fontSize: 14, fontWeight: '800', marginBottom: 7 },
-  input: {
-    height: 49,
-    paddingHorizontal: 13,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.line,
-    color: colors.navy,
-    backgroundColor: '#fff',
-    marginBottom: 6,
-  },
-  hint: { color: colors.muted, fontSize: 14, marginBottom: 16 },
-  error: { color: colors.red, fontSize: 14, marginTop: 8 },
-  primary: {
-    minHeight: 52,
-    marginTop: 18,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blue,
-  },
-  primaryText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  form: { marginTop: 28, gap: 24 },
 });

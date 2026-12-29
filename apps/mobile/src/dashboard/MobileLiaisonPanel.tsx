@@ -10,8 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Modal,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -27,37 +25,39 @@ import { dateLocale } from '../locale';
 import { t } from '../i18n';
 import { useTabBarPadding } from './tabBarSpace';
 import { MobileWeeklyDigestCard } from '../weekly-digest/MobileWeeklyDigest';
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 const MOODS = [
   {
     id: 'HAPPY',
     icon: Laugh,
-    color: '#22795E',
-    background: '#EAF6EF',
+    color: colors.ok,
+    background: colors.okSoft,
   },
   {
     id: 'GOOD',
     icon: Smile,
-    color: '#3A6B89',
-    background: '#EAF3F8',
+    color: colors.ink3,
+    background: colors.blueSoft,
   },
   {
     id: 'NEUTRAL',
     icon: Meh,
-    color: '#54687D',
-    background: '#EFF2F5',
+    color: colors.ink3,
+    background: colors.fill,
   },
   {
     id: 'LOW',
     icon: Annoyed,
-    color: '#B27831',
-    background: '#FBF1E4',
+    color: colors.warn,
+    background: colors.warnSoft,
   },
   {
     id: 'SAD',
     icon: Frown,
-    color: '#4A6793',
-    background: '#EDF1FA',
+    color: colors.ink3,
+    background: colors.blueSoft,
   },
 ] as const;
 
@@ -229,7 +229,7 @@ export function MobileLiaisonPanel({
               onPress={onCalendar}
               style={s.heroNavigationButton}
             >
-              <Ionicons name="calendar-outline" size={20} color="#214b85" />
+              <Ionicons name="calendar-outline" size={20} color={colors.blue} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -237,7 +237,7 @@ export function MobileLiaisonPanel({
               onPress={onJournal}
               style={s.heroNavigationButton}
             >
-              <Ionicons name="book-outline" size={20} color="#214b85" />
+              <Ionicons name="book-outline" size={20} color={colors.blue} />
             </Pressable>
           </View>
         </View>
@@ -250,7 +250,7 @@ export function MobileLiaisonPanel({
                 onPress={() => setMoodOpen(true)}
                 style={[s.heroAction, s.secondaryAction]}
               >
-                <Ionicons name="happy-outline" size={19} color="#214b85" />
+                <Ionicons name="happy-outline" size={19} color={colors.blue} />
                 <Text style={s.secondaryActionText}>{t('mobileLiaisonPanel.addAMood')}</Text>
               </Pressable>
               <Pressable
@@ -258,7 +258,7 @@ export function MobileLiaisonPanel({
                 onPress={() => setNoteOpen(true)}
                 style={[s.heroAction, s.primaryAction]}
               >
-                <Ionicons name="create-outline" size={19} color="#fff" />
+                <Ionicons name="create-outline" size={19} color={colors.onDark} />
                 <Text style={s.primaryActionText}>{t('mobileLiaisonPanel.addANote')}</Text>
               </Pressable>
             </>
@@ -334,7 +334,7 @@ export function MobileLiaisonPanel({
           {!reminderCount && (
             <View style={[s.reminderCard, compact && s.reminderCardCompact, s.reminderGreen]}>
               <View style={[s.reminderIcon, compact && s.reminderIconCompact, s.reminderIconGreen]}>
-                <Ionicons name="checkmark" size={23} color="#24694C" />
+                <Ionicons name="checkmark" size={23} color={colors.ok} />
               </View>
               <View style={[s.reminderCopy, compact && s.reminderCopyCompact]}>
                 <Text style={s.reminderTitle}>{t('mobileLiaisonPanel.nothingToReport')}</Text>
@@ -376,7 +376,7 @@ export function MobileLiaisonPanel({
                 onPress={() => setNoteOpen(false)}
                 style={s.moodClose}
               >
-                <Ionicons name="close" size={22} color="#385577" />
+                <Ionicons name="close" size={22} color={colors.ink3} />
               </Pressable>
             </View>
             <Text style={s.label}>{t('mobileLiaisonPanel.yourMessage')}</Text>
@@ -435,7 +435,7 @@ export function MobileLiaisonPanel({
                 onPress={() => setMoodOpen(false)}
                 style={s.moodClose}
               >
-                <Ionicons name="close" size={22} color="#385577" />
+                <Ionicons name="close" size={22} color={colors.ink3} />
               </Pressable>
             </View>
             <Text style={s.moodDialogPrompt}>
@@ -586,7 +586,7 @@ export function MobileLiaisonPanel({
                               <Ionicons
                                 name={item.completedAt ? 'refresh-outline' : 'checkmark-outline'}
                                 size={14}
-                                color="#214b85"
+                                color={colors.blue}
                               />
                               <Text style={s.timelineTaskActionText}>
                                 {item.completedAt
@@ -631,7 +631,7 @@ function ReminderCard({
   detail: string;
 }) {
   const compact = useWindowDimensions().width <= 520;
-  const iconColor = tone === 'green' ? '#24694C' : tone === 'amber' ? '#B95B18' : '#1F5DA1';
+  const iconColor = tone === 'green' ? colors.ok : tone === 'amber' ? colors.warn : colors.blue;
   return (
     <View
       style={[
@@ -658,7 +658,7 @@ function ReminderCard({
         <Text style={[s.reminderBody, compact && s.reminderBodyCompact]}>{body}</Text>
         <Text style={[s.muted, compact && s.compactText]}>{detail}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={compact ? 18 : 20} color="#315A82" />
+      <Ionicons name="chevron-forward" size={compact ? 18 : 20} color={colors.blue} />
     </View>
   );
 }
@@ -689,15 +689,14 @@ const s = StyleSheet.create({
   hero: { gap: 5 },
   heroHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroHeadingCopy: { minWidth: 0, flex: 1 },
-  heroEyebrow: { color: '#376884', fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
+  heroEyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   title: {
     marginTop: 4,
-    color: '#0B2948',
-    fontFamily: 'Georgia',
+    color: colors.ink,
     fontSize: 28,
     flexShrink: 1,
   },
-  heroCopy: { fontSize: 16, lineHeight: 23, color: '#596779', flexShrink: 1 },
+  heroCopy: { fontSize: 16, lineHeight: 23, color: colors.ink3, flexShrink: 1 },
   heroNavigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   heroNavigationButton: {
     width: 44,
@@ -705,9 +704,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#D8E5EA',
+    borderColor: colors.line,
     borderRadius: 14,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: colors.fill,
   },
   heroFooter: {
     marginTop: 8,
@@ -731,25 +730,25 @@ const s = StyleSheet.create({
     borderRadius: 14,
   },
   primaryAction: {
-    backgroundColor: '#173968',
+    backgroundColor: colors.navy,
   },
-  primaryActionText: { color: '#fff', fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  primaryActionText: { color: colors.onDark, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   secondaryAction: {
     borderWidth: 1,
-    borderColor: '#cbdbea',
-    backgroundColor: '#fff',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
-  secondaryActionText: { color: '#214b85', fontSize: 13, fontWeight: '700', flexShrink: 1 },
-  subtitle: { fontSize: 20, fontWeight: '600', color: '#0B2948', flexShrink: 1 },
-  muted: { color: '#596779', fontSize: 13, lineHeight: 21, flexShrink: 1 },
+  secondaryActionText: { color: colors.blue, fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  subtitle: { fontSize: 20, fontWeight: '600', color: colors.ink, flexShrink: 1 },
+  muted: { color: colors.ink3, fontSize: 13, lineHeight: 21, flexShrink: 1 },
   compactText: { fontSize: 15, lineHeight: 23 },
   reminderSection: {
     padding: 17,
     gap: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#EBE3D7',
-    backgroundColor: '#FFFCF7',
+    borderColor: colors.warnLine,
+    backgroundColor: colors.fill,
   },
   reminderSectionCompact: { padding: 14, gap: 10 },
   sectionHeading: {
@@ -761,10 +760,10 @@ const s = StyleSheet.create({
   sectionHeadingCompact: { flexWrap: 'wrap', gap: 8 },
   headingTitle: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   headingTitleCompact: { flex: 1 },
-  sectionTitle: { color: '#17345F', fontSize: 23, fontWeight: '700', flexShrink: 1 },
+  sectionTitle: { color: colors.blue, fontSize: 23, fontWeight: '600', flexShrink: 1 },
   sectionTitleCompact: { fontSize: 20 },
-  amberDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#F6A22B' },
-  greenDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#3BA46C' },
+  amberDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.amber },
+  greenDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.okMid },
   reminderCard: {
     minHeight: 96,
     padding: 15,
@@ -775,9 +774,9 @@ const s = StyleSheet.create({
     borderWidth: 1,
   },
   reminderCardCompact: { minHeight: 84, padding: 12, gap: 8 },
-  reminderBlue: { borderColor: '#CFE1EF', backgroundColor: '#EDF6FF' },
-  reminderGreen: { borderColor: '#CCE4D4', backgroundColor: '#EEF9F2' },
-  reminderAmber: { borderColor: '#F2CF9E', backgroundColor: '#FFF6E9' },
+  reminderBlue: { borderColor: colors.blueLine, backgroundColor: colors.blueSoft },
+  reminderGreen: { borderColor: colors.okLine, backgroundColor: colors.okSoft },
+  reminderAmber: { borderColor: colors.warnLine, backgroundColor: colors.warnSoft },
   reminderIcon: {
     width: 48,
     height: 48,
@@ -787,32 +786,31 @@ const s = StyleSheet.create({
     flexShrink: 0,
   },
   reminderIconCompact: { width: 38, height: 38, borderRadius: 19 },
-  reminderIconBlue: { backgroundColor: '#DCEBFC' },
-  reminderIconGreen: { backgroundColor: '#DCEFE2' },
-  reminderIconAmber: { backgroundColor: '#FFE5C1' },
+  reminderIconBlue: { backgroundColor: colors.blueSoft },
+  reminderIconGreen: { backgroundColor: colors.okSoft },
+  reminderIconAmber: { backgroundColor: colors.warnSoft },
   reminderCopy: { minWidth: 0, flex: 1, gap: 2 },
   reminderCopyCompact: { gap: 1 },
-  reminderTitle: { color: '#17375F', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  reminderTitle: { color: colors.blue, fontSize: 14, fontWeight: '600', flexShrink: 1 },
   reminderTitleCompact: { fontSize: 13 },
-  reminderBody: { color: '#23456F', fontSize: 16, lineHeight: 21, flexShrink: 1 },
+  reminderBody: { color: colors.blue, fontSize: 16, lineHeight: 21, flexShrink: 1 },
   reminderBodyCompact: { fontSize: 15, lineHeight: 20 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 16,
     padding: 18,
     gap: 14,
     borderWidth: 1,
-    borderColor: '#D9E5EB',
+    borderColor: colors.line,
   },
   cardCompact: { padding: 14, gap: 12 },
   timelineList: { gap: 7 },
   timelineEvent: { gap: 5 },
   timelineDay: {
     marginLeft: 58,
-    color: '#4F6982',
+    color: colors.ink3,
     fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.25,
+    fontWeight: '600',
     textTransform: 'capitalize',
   },
   timelineRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
@@ -822,9 +820,9 @@ const s = StyleSheet.create({
     top: 2,
     left: 0,
     width: 37,
-    color: '#52687E',
-    fontSize: 12,
-    fontWeight: '700',
+    color: colors.ink3,
+    fontSize: 13,
+    fontWeight: '600',
     textAlign: 'right',
   },
   timelineDot: {
@@ -835,18 +833,18 @@ const s = StyleSheet.create({
     height: 9,
     borderRadius: 5,
     borderWidth: 2,
-    borderColor: '#E8F2ED',
-    backgroundColor: '#5D9B76',
+    borderColor: colors.okLine,
+    backgroundColor: colors.okMid,
   },
-  timelineDotTask: { borderColor: '#E9F0F9', backgroundColor: '#4776A8' },
-  timelineDotMood: { borderColor: '#F9F0E4', backgroundColor: '#C58A42' },
+  timelineDotTask: { borderColor: colors.line, backgroundColor: colors.blue },
+  timelineDotMood: { borderColor: colors.warnLine, backgroundColor: colors.amber },
   timelineConnector: {
     position: 'absolute',
     top: 15,
     right: 9,
     bottom: -11,
     width: 1,
-    backgroundColor: '#DCE6E8',
+    backgroundColor: colors.fill2,
   },
   timelineCard: {
     minWidth: 0,
@@ -855,9 +853,9 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#E1E9EB',
+    borderColor: colors.line,
     borderRadius: 13,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
   timelineCardCompact: { gap: 4, paddingHorizontal: 10, paddingVertical: 8 },
   timelineHeader: {
@@ -867,31 +865,31 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 7,
   },
-  timelineAuthor: { minWidth: 0, flex: 1, color: '#315A82', fontSize: 13, fontWeight: '700' },
+  timelineAuthor: { minWidth: 0, flex: 1, color: colors.blue, fontSize: 13, fontWeight: '600' },
   timelineState: {
     overflow: 'hidden',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 99,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
-  timelineStateOpen: { color: '#8B5B1B', backgroundColor: '#FFF2DD' },
-  timelineStateDone: { color: '#28664B', backgroundColor: '#E9F5ED' },
-  timelineBody: { color: '#17345F', fontSize: 13, lineHeight: 19, flexShrink: 1 },
+  timelineStateOpen: { color: colors.warn, backgroundColor: colors.warnSoft },
+  timelineStateDone: { color: colors.ok, backgroundColor: colors.okSoft },
+  timelineBody: { color: colors.blue, fontSize: 13, lineHeight: 19, flexShrink: 1 },
   timelineTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   timelineTag: {
     overflow: 'hidden',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 99,
-    color: '#536F88',
-    backgroundColor: '#F0F5F7',
-    fontSize: 12,
+    color: colors.ink3,
+    backgroundColor: colors.fill,
+    fontSize: 13,
     fontWeight: '600',
   },
-  timelineDetail: { color: '#54687D', fontSize: 13, lineHeight: 18, flexShrink: 1 },
-  timelineDetailLate: { color: '#925817' },
+  timelineDetail: { color: colors.ink3, fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  timelineDetailLate: { color: colors.warn },
   timelineTaskAction: {
     minHeight: 30,
     alignSelf: 'flex-start',
@@ -900,34 +898,34 @@ const s = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     borderRadius: 9,
-    backgroundColor: '#EFF5FA',
+    backgroundColor: colors.fill,
   },
-  timelineTaskActionText: { color: '#214b85', fontSize: 13, fontWeight: '700' },
+  timelineTaskActionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   noteDialog: {
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 20,
     padding: 18,
     gap: 14,
     borderWidth: 1,
-    borderColor: '#D8E5EA',
+    borderColor: colors.line,
   },
   noteDialogCompact: { padding: 16, gap: 12 },
-  label: { color: '#12385F', fontWeight: '600', fontSize: 14, flexShrink: 1 },
+  label: { color: colors.blue, fontWeight: '600', fontSize: 14, flexShrink: 1 },
   input: {
     width: '100%',
-    backgroundColor: '#FAFCFD',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 14,
     minHeight: 48,
     fontSize: 16,
-    color: '#0B2948',
-    borderColor: '#DED8CE',
+    color: colors.ink,
+    borderColor: colors.line,
     borderWidth: 1,
   },
   textarea: { minHeight: 130 },
-  modalError: { color: '#9A5550', fontSize: 13, lineHeight: 18 },
+  modalError: { color: colors.alert, fontSize: 13, lineHeight: 18 },
   modalOverlay: {
     flex: 1,
     padding: 20,
@@ -941,14 +939,14 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     padding: 22,
     borderRadius: 20,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     gap: 16,
   },
   moodDialogCompact: { padding: 16, gap: 14 },
   moodDialogHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   moodDialogCopy: { flex: 1, gap: 5 },
-  moodEyebrow: { color: '#4E6985', fontSize: 14, fontWeight: '700', letterSpacing: 0.6 },
-  moodDialogTitle: { color: '#17345F', fontSize: 23, fontWeight: '700', flexShrink: 1 },
+  moodEyebrow: { color: colors.ink3, fontSize: 14, fontWeight: '600' },
+  moodDialogTitle: { color: colors.blue, fontSize: 23, fontWeight: '600', flexShrink: 1 },
   moodDialogTitleCompact: { fontSize: 20 },
   moodClose: {
     width: 40,
@@ -956,15 +954,15 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E0E7ED',
+    borderColor: colors.line,
     borderRadius: 12,
   },
-  moodDialogPrompt: { color: '#52688D', fontSize: 15 },
+  moodDialogPrompt: { color: colors.ink3, fontSize: 15 },
   offlineMoodHint: {
     padding: 10,
     borderRadius: 10,
-    color: '#80521E',
-    backgroundColor: '#FFF6E9',
+    color: colors.warn,
+    backgroundColor: colors.warnSoft,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -980,9 +978,9 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: '#E0E9EE',
+    borderColor: colors.line,
     borderRadius: 14,
-    backgroundColor: '#F8FBFC',
+    backgroundColor: colors.fill,
   },
   moodOptionCompact: { minHeight: 84, paddingHorizontal: 0, paddingVertical: 5, gap: 4 },
   moodPictogram: {
@@ -992,16 +990,16 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moodLabel: { color: '#31527D', fontSize: 14, textAlign: 'center', flexShrink: 1 },
+  moodLabel: { color: colors.blue, fontSize: 14, textAlign: 'center', flexShrink: 1 },
   action: {
-    backgroundColor: '#E8F0F3',
+    backgroundColor: colors.fill2,
     borderRadius: 12,
     padding: 14,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionText: { color: '#12385F', fontWeight: '600', fontSize: 14, flexShrink: 1 },
+  actionText: { color: colors.blue, fontWeight: '600', fontSize: 14, flexShrink: 1 },
   disabled: { opacity: 0.5 },
-  warning: { backgroundColor: '#F7E9D7', padding: 14, borderRadius: 12, color: '#714414' },
+  warning: { backgroundColor: colors.warnSoft, padding: 14, borderRadius: 12, color: colors.warn },
 });

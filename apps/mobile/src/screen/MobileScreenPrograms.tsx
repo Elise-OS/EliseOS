@@ -3,23 +3,14 @@ import type { ScreenMedia, ScreenProgram, ScreenSnapshot, TvChannel } from '@eli
 import { Ionicons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
 import { dateLocale } from '../locale';
 import { MobileDateTimePicker } from '../MobileDateTimePicker';
-
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  paleBlue: '#E8F0F3',
-  teal: '#347D8B',
-};
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 /** Monday first; 0 is Sunday as in Date.getDay(). */
 const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -167,7 +158,7 @@ export function MobileScreenPrograms({
     <View style={s.card}>
       <View style={s.heading}>
         <View style={s.headingIcon}>
-          <Ionicons name="alarm-outline" size={19} color={c.blue} />
+          <Ionicons name="alarm-outline" size={19} color={colors.blue} />
         </View>
         <View style={s.flex}>
           <Text style={s.title}>{t('mobileScreenPrograms.title')}</Text>
@@ -192,7 +183,7 @@ export function MobileScreenPrograms({
                 style={[s.chip, active && s.chipActive]}
                 onPress={() => setChoice(item.key)}
               >
-                <Ionicons name={item.icon} size={15} color={active ? '#fff' : c.accent} />
+                <Ionicons name={item.icon} size={15} color={active ? colors.onDark : colors.blue} />
                 <Text numberOfLines={1} style={[s.chipText, active && s.chipTextActive]}>
                   {item.label}
                 </Text>
@@ -217,7 +208,11 @@ export function MobileScreenPrograms({
             style={[s.toggleButton, repeat === value && s.toggleButtonActive]}
             onPress={() => setRepeat(value)}
           >
-            <Ionicons name={icon} size={15} color={repeat === value ? '#fff' : c.muted} />
+            <Ionicons
+              name={icon}
+              size={15}
+              color={repeat === value ? colors.onDark : colors.ink3}
+            />
             <Text style={[s.toggleText, repeat === value && s.chipTextActive]}>{label}</Text>
           </Pressable>
         ))}
@@ -248,7 +243,7 @@ export function MobileScreenPrograms({
         </View>
       ) : (
         <Pressable style={s.timeButton} onPress={() => openPicker('date')}>
-          <Ionicons name="calendar-outline" size={17} color={c.blue} />
+          <Ionicons name="calendar-outline" size={17} color={colors.blue} />
           <Text style={s.timeValue}>
             {new Intl.DateTimeFormat(dateLocale(), {
               weekday: 'long',
@@ -278,7 +273,7 @@ export function MobileScreenPrograms({
         style={[s.primaryButton, (busy || !valid) && s.disabledButton]}
         onPress={() => void submit()}
       >
-        <Ionicons name="add" size={18} color="#fff" />
+        <Ionicons name="add" size={18} color={colors.onDark} />
         <Text style={s.primaryButtonText}>{t('mobileScreenPrograms.add')}</Text>
       </Pressable>
 
@@ -302,7 +297,7 @@ export function MobileScreenPrograms({
                           : 'radio-outline'
                     }
                     size={19}
-                    color={c.teal}
+                    color={colors.blue}
                   />
                 </View>
                 <View style={s.flex}>
@@ -326,7 +321,7 @@ export function MobileScreenPrograms({
                     )
                   }
                 >
-                  <Ionicons name="trash-outline" size={17} color="#B74747" />
+                  <Ionicons name="trash-outline" size={17} color={colors.alert} />
                 </Pressable>
               </View>
             );
@@ -390,8 +385,8 @@ const s = StyleSheet.create({
     padding: 13,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
     gap: 11,
   },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -401,12 +396,12 @@ const s = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  title: { color: c.navy, fontFamily: 'Georgia', fontSize: 20 },
-  detail: { color: c.muted, fontSize: 13, lineHeight: 20 },
-  fieldLabel: { marginTop: 2, color: c.navy, fontSize: 13, fontWeight: '900' },
-  emptyText: { paddingVertical: 9, color: c.muted, textAlign: 'center', fontSize: 13 },
+  title: { color: colors.ink, fontSize: 20 },
+  detail: { color: colors.ink3, fontSize: 13, lineHeight: 20 },
+  fieldLabel: { marginTop: 2, color: colors.ink, fontSize: 13, fontWeight: '600' },
+  emptyText: { paddingVertical: 9, color: colors.ink3, textAlign: 'center', fontSize: 13 },
   row: { gap: 7, paddingVertical: 2 },
   chip: {
     maxWidth: 210,
@@ -414,23 +409,23 @@ const s = StyleSheet.create({
     paddingHorizontal: 11,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
-  chipActive: { borderColor: c.blue, backgroundColor: c.blue },
-  chipText: { color: c.navy, fontSize: 13, fontWeight: '800' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { borderColor: colors.navy, backgroundColor: colors.navy },
+  chipText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: colors.onDark },
   toggle: {
     padding: 4,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     gap: 4,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   toggleButton: {
     flex: 1,
@@ -441,36 +436,36 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  toggleButtonActive: { backgroundColor: c.blue },
-  toggleText: { color: c.muted, fontSize: 13, fontWeight: '800' },
+  toggleButtonActive: { backgroundColor: colors.navy },
+  toggleText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   days: { flexDirection: 'row', gap: 5 },
   day: {
     flex: 1,
     minHeight: 40,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
-  dayActive: { borderColor: c.teal, backgroundColor: c.teal },
-  dayText: { color: c.navy, fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  dayActive: { borderColor: colors.navy, backgroundColor: colors.navy },
+  dayText: { color: colors.ink, fontSize: 13, fontWeight: '600', textTransform: 'capitalize' },
   hours: { flexDirection: 'row', gap: 8 },
   timeButton: {
     minHeight: 46,
     paddingHorizontal: 12,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
-  timeLabel: { color: c.muted, fontSize: 12, fontWeight: '800' },
-  timeValue: { color: c.navy, fontSize: 15, fontWeight: '900', textTransform: 'capitalize' },
-  footnote: { color: c.muted, fontSize: 12, lineHeight: 18 },
+  timeLabel: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  timeValue: { color: colors.ink, fontSize: 15, fontWeight: '600', textTransform: 'capitalize' },
+  footnote: { color: colors.ink3, fontSize: 13, lineHeight: 18 },
   primaryButton: {
     minHeight: 46,
     paddingHorizontal: 12,
@@ -479,10 +474,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
   disabledButton: { opacity: 0.45 },
-  primaryButtonText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  primaryButtonText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
   list: { gap: 8 },
   programRow: {
     minHeight: 58,
@@ -493,26 +488,26 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: '#F6F4EF',
+    backgroundColor: colors.fill,
   },
-  programRowPlaying: { borderColor: '#9BC1CC', backgroundColor: '#EEF6F7' },
+  programRowPlaying: { borderColor: colors.lineStrong, backgroundColor: colors.fill },
   programIcon: {
     width: 40,
     height: 40,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
-  programTitle: { color: c.navy, fontSize: 14, fontWeight: '900' },
-  programWhen: { marginTop: 3, color: c.muted, fontSize: 12 },
+  programTitle: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  programWhen: { marginTop: 3, color: colors.ink3, fontSize: 13 },
   iconAction: {
     width: 34,
     height: 34,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F0EC',
+    backgroundColor: colors.fill2,
   },
   pickerOverlay: { flex: 1, justifyContent: 'flex-end' },
   pickerBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 22, 36, 0.38)' },
@@ -520,20 +515,20 @@ const s = StyleSheet.create({
     paddingBottom: 24,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   pickerHeader: {
     minHeight: 54,
     paddingHorizontal: 15,
     borderBottomWidth: 1,
-    borderBottomColor: c.line,
+    borderBottomColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   pickerHeaderButton: { minWidth: 62, paddingVertical: 9 },
-  pickerCancel: { color: c.muted, fontSize: 15 },
-  pickerTitle: { color: c.navy, fontSize: 16, fontWeight: '800' },
-  pickerConfirm: { color: c.blue, textAlign: 'right', fontSize: 15, fontWeight: '900' },
+  pickerCancel: { color: colors.ink3, fontSize: 15 },
+  pickerTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
+  pickerConfirm: { color: colors.blue, textAlign: 'right', fontSize: 15, fontWeight: '600' },
   picker: { height: 210 },
 });

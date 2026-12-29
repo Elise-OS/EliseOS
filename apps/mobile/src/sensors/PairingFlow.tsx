@@ -29,7 +29,7 @@ import {
   Sun,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
 import { t, textBlock } from '../i18n';
 import { pairingErrorText } from './errors';
 import { sensorImage } from './images';
@@ -60,6 +60,8 @@ import {
   ss,
   useSheetControls,
 } from './ui';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 export type SensorRoom = { id: string; name: string; kind: string; floor?: number };
 export type PairingProgress = { offset: number; total: number };
@@ -360,7 +362,7 @@ export function SensorPairingFlow({
                     ? t('sensorSetup.installIn', { name: room.name })
                     : t('sensorSetup.chooseARoom')
               }
-              icon={<Check size={20} color="#fff" strokeWidth={3} />}
+              icon={<Check size={20} color={colors.onDark} strokeWidth={3} />}
               busy={busy}
               disabled={!canFinish}
               onPress={finish}
@@ -560,7 +562,7 @@ export function SensorPairingFlow({
             <PrimaryButton
               label={t('sensorSetup.retrySearch')}
               busy={busy}
-              icon={<RefreshCw size={20} color="#fff" />}
+              icon={<RefreshCw size={20} color={colors.onDark} />}
               onPress={() =>
                 void controller.start(productChoice?.protocol ?? 'zigbee', productChoice?.model)
               }
@@ -688,7 +690,7 @@ export function SensorPairingFlow({
         <PrimaryButton
           label={busy ? t('sensorSetup.starting') : t('sensorSetup.findMySensor')}
           busy={busy}
-          icon={<Radio size={20} color="#fff" />}
+          icon={<Radio size={20} color={colors.onDark} />}
           onPress={() => {
             setMoved('forward');
             void controller.start(productChoice?.protocol ?? 'zigbee', productChoice?.model);

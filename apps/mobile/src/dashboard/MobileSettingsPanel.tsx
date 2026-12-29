@@ -16,8 +16,6 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { mobileApi, type SimulationScenario } from '../api';
@@ -35,25 +33,12 @@ import { canManageBox } from './box-health-view';
 import { dateLocale, type Language, t } from '../i18n';
 import { LanguageList } from '../i18n/LanguagePicker';
 import { useTabBarPadding } from './tabBarSpace';
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 type SettingsSection =
   'general' | 'heatwave' | 'zigbee' | 'health' | 'rules' | 'notifications' | 'about' | 'legal';
 type Locale = Language;
-
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  cream: '#F5F0E8',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  green: '#4F8569',
-  paleGreen: '#E5EFE8',
-  amber: '#D99A55',
-  paleAmber: '#F7E9D7',
-  red: '#B74747',
-};
 
 function defaultRules(): AlertRuleSettings {
   return {
@@ -353,8 +338,8 @@ export function MobileSettingsPanel({
             <RefreshControl
               refreshing={healthRefreshing}
               onRefresh={() => setHealthRefreshSignal((signal) => signal + 1)}
-              tintColor={c.blue}
-              colors={[c.blue]}
+              tintColor={colors.blue}
+              colors={[colors.blue]}
             />
           ) : undefined
         }
@@ -378,7 +363,7 @@ export function MobileSettingsPanel({
                 onPress={() => setGeneralExpanded((expanded) => !expanded)}
               >
                 <View style={s.cardIcon}>
-                  <Ionicons name="settings-outline" size={19} color={c.blue} />
+                  <Ionicons name="settings-outline" size={19} color={colors.blue} />
                 </View>
                 <View style={s.flex}>
                   <Text style={s.eyebrow}>{t('mobileSettingsPanel.applicationPreferences')}</Text>
@@ -387,7 +372,7 @@ export function MobileSettingsPanel({
                 <Ionicons
                   name={generalExpanded ? 'chevron-down' : 'chevron-forward'}
                   size={19}
-                  color={c.muted}
+                  color={colors.ink3}
                 />
               </Pressable>
               {generalExpanded ? (
@@ -425,14 +410,14 @@ export function MobileSettingsPanel({
                 onPress={() => setSection('zigbee')}
               >
                 <View style={[s.cardIcon, s.homeLandmarksIcon]}>
-                  <Ionicons name="key-outline" size={19} color={c.accent} />
+                  <Ionicons name="key-outline" size={19} color={colors.blue} />
                 </View>
                 <View style={s.flex}>
                   <Text style={s.eyebrow}>{t('zigbeeKey.eyebrow')}</Text>
                   <Text style={s.cardTitle}>{t('zigbeeKey.tab')}</Text>
                   <Text style={s.body}>{t('zigbeeKey.intro')}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={19} color={c.muted} />
+                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
               </Pressable>
             ) : null}
             {canManage ? (
@@ -444,14 +429,14 @@ export function MobileSettingsPanel({
                 onPress={() => setSection('health')}
               >
                 <View style={[s.cardIcon, s.healthSettingsIcon]}>
-                  <Ionicons name="pulse-outline" size={19} color={c.green} />
+                  <Ionicons name="pulse-outline" size={19} color={colors.ok} />
                 </View>
                 <View style={s.flex}>
                   <Text style={s.eyebrow}>{t('boxHealth.settingsRow.eyebrow')}</Text>
                   <Text style={s.cardTitle}>{t('boxHealth.settingsRow.title')}</Text>
                   <Text style={s.body}>{t('boxHealth.settingsRow.body')}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={19} color={c.muted} />
+                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
               </Pressable>
             ) : null}
             <Pressable
@@ -460,13 +445,13 @@ export function MobileSettingsPanel({
               onPress={() => onOpenPage('people')}
             >
               <View style={[s.cardIcon, s.peopleSettingsIcon]}>
-                <Ionicons name="people-outline" size={19} color={c.accent} />
+                <Ionicons name="people-outline" size={19} color={colors.blue} />
               </View>
               <View style={s.flex}>
                 <Text style={s.cardTitle}>{t('mobileSettingsPanel.people')}</Text>
                 <Text style={s.body}>{t('mobileSettingsPanel.manageTrustedPeopleAndTheir')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={19} color={c.muted} />
+              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -474,13 +459,13 @@ export function MobileSettingsPanel({
               onPress={() => setSection('rules')}
             >
               <View style={[s.cardIcon, s.homeLandmarksIcon]}>
-                <Ionicons name="notifications-outline" size={19} color={c.accent} />
+                <Ionicons name="notifications-outline" size={19} color={colors.blue} />
               </View>
               <View style={s.flex}>
                 <Text style={s.eyebrow}>{t('mobileSettingsPanel.homeLandmarks')}</Text>
                 <Text style={s.cardTitle}>{t('mobileSettingsPanel.situationsToFlag')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={19} color={c.muted} />
+              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -488,14 +473,14 @@ export function MobileSettingsPanel({
               onPress={() => setSection('notifications')}
             >
               <View style={[s.cardIcon, s.notificationSettingsIcon]}>
-                <Ionicons name="phone-portrait-outline" size={19} color={c.accent} />
+                <Ionicons name="phone-portrait-outline" size={19} color={colors.blue} />
               </View>
               <View style={s.flex}>
                 <Text style={s.eyebrow}>{t('mobileSettingsPanel.accountNotifications')}</Text>
                 <Text style={s.cardTitle}>{t('mobileSettingsPanel.pushNotifications')}</Text>
                 <Text style={s.body}>{t('mobileSettingsPanel.fallsSmokeWaterLeaksAnd')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={19} color={c.muted} />
+              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
             </Pressable>
             {canManage ? (
               <Card
@@ -637,13 +622,13 @@ export function MobileSettingsPanel({
               onPress={() => setSection('about')}
             >
               <View style={s.cardIcon}>
-                <Ionicons name="information-circle-outline" size={19} color={c.accent} />
+                <Ionicons name="information-circle-outline" size={19} color={colors.blue} />
               </View>
               <View style={s.flex}>
                 <Text style={s.cardTitle}>{t('mobileSettingsPanel.about')}</Text>
                 <Text style={s.body}>{t('mobileSettingsPanel.learnAboutEliseOsAnd')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={19} color={c.muted} />
+              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
             </Pressable>
           </>
         ) : null}
@@ -655,7 +640,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('general')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
             </Pressable>
             <HeatwavePanel server={server} token={token} />
@@ -669,7 +654,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('general')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
             </Pressable>
             <MobileZigbeeKeyPanel server={server} token={token} />
@@ -683,7 +668,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('general')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
             </Pressable>
             <MobileBoxHealthPanel
@@ -704,7 +689,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('general')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
             </Pressable>
             {!canManage ? (
@@ -930,7 +915,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('general')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
             </Pressable>
             <Card
@@ -1049,7 +1034,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('general')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
             </Pressable>
             <View style={s.aboutActions}>
@@ -1059,13 +1044,13 @@ export function MobileSettingsPanel({
                 onPress={() => void Linking.openURL(privacyPolicyUrl)}
               >
                 <View style={s.cardIcon}>
-                  <Ionicons name="shield-checkmark-outline" size={19} color={c.accent} />
+                  <Ionicons name="shield-checkmark-outline" size={19} color={colors.blue} />
                 </View>
                 <View style={s.flex}>
                   <Text style={s.cardTitle}>{t('mobileSettingsPanel.privacyPolicy')}</Text>
                   <Text style={s.body}>{t('mobileSettingsPanel.dataProcessingAndRetention')}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={19} color={c.muted} />
+                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -1073,7 +1058,7 @@ export function MobileSettingsPanel({
                 onPress={() => setSection('legal')}
               >
                 <View style={s.cardIcon}>
-                  <Ionicons name="document-text-outline" size={19} color={c.accent} />
+                  <Ionicons name="document-text-outline" size={19} color={colors.blue} />
                 </View>
                 <View style={s.flex}>
                   <Text style={s.cardTitle}>{t('mobileSettingsPanel.legalInformation')}</Text>
@@ -1081,7 +1066,7 @@ export function MobileSettingsPanel({
                     {t('mobileSettingsPanel.publisherLicenceAndAppleEula')}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={19} color={c.muted} />
+                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
               </Pressable>
             </View>
             <Card
@@ -1117,7 +1102,7 @@ export function MobileSettingsPanel({
               style={s.settingsBack}
               onPress={() => setSection('about')}
             >
-              <Ionicons name="chevron-back" size={18} color={c.blue} />
+              <Ionicons name="chevron-back" size={18} color={colors.blue} />
               <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToAbout')}</Text>
             </Pressable>
             <Card
@@ -1169,7 +1154,7 @@ export function MobileSettingsPanel({
           onPress={onLogout}
         >
           <View style={[s.cardIcon, s.logoutSettingsIcon]}>
-            <Ionicons name="log-out-outline" size={19} color={c.red} />
+            <Ionicons name="log-out-outline" size={19} color={colors.alert} />
           </View>
           <View style={s.flex}>
             <Text style={[s.cardTitle, s.logoutSettingsTitle]}>
@@ -1204,7 +1189,7 @@ function Card({
   const headerContent = (
     <>
       <View style={s.cardIcon}>
-        <Ionicons name={icon} size={19} color={c.blue} />
+        <Ionicons name={icon} size={19} color={colors.blue} />
       </View>
       <View style={s.flex}>
         {eyebrow ? <Text style={s.eyebrow}>{eyebrow}</Text> : null}
@@ -1227,7 +1212,7 @@ function Card({
           <Ionicons
             name={expanded ? 'chevron-down' : 'chevron-forward'}
             size={19}
-            color={c.muted}
+            color={colors.ink3}
           />
         </Pressable>
       ) : (
@@ -1310,8 +1295,8 @@ function RuleToggle({
         value={value}
         onValueChange={onChange}
         style={disabled ? s.disabled : undefined}
-        trackColor={{ false: '#C8CFD1', true: c.green }}
-        thumbColor="#fff"
+        trackColor={{ false: colors.fill2, true: colors.okMid }}
+        thumbColor={colors.surface}
       />
     </View>
   );
@@ -1360,34 +1345,33 @@ const s = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 28,
     gap: 12,
-    backgroundColor: c.cream,
+    backgroundColor: colors.ground,
   },
   hero: { gap: 5 },
   heroHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroHeadingCopy: { minWidth: 0, flex: 1 },
-  heroEyebrow: { color: '#376884', fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
+  heroEyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   heroTitle: {
     marginTop: 4,
-    color: '#0B2948',
-    fontFamily: 'Georgia',
+    color: colors.ink,
     fontSize: 28,
     flexShrink: 1,
   },
-  heroSubtitle: { fontSize: 16, lineHeight: 23, color: '#596779', flexShrink: 1 },
-  eyebrow: { color: c.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  heroSubtitle: { fontSize: 16, lineHeight: 23, color: colors.ink3, flexShrink: 1 },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   card: {
     padding: 16,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   settingsDisclosure: {
     overflow: 'hidden',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   settingsDisclosureHeader: {
     minHeight: 76,
@@ -1404,7 +1388,7 @@ const s = StyleSheet.create({
   languageSetting: {
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.line,
+    borderTopColor: colors.line,
     gap: 8,
   },
   settingsNavRow: {
@@ -1412,20 +1396,20 @@ const s = StyleSheet.create({
     padding: 14,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  logoutSettingsRow: { borderColor: '#E6C7C1' },
-  logoutSettingsIcon: { backgroundColor: '#F7E9E6' },
-  logoutSettingsTitle: { color: c.red },
+  logoutSettingsRow: { borderColor: colors.alertLine },
+  logoutSettingsIcon: { backgroundColor: colors.alertSoft },
+  logoutSettingsTitle: { color: colors.alert },
   aboutActions: { gap: 9 },
-  peopleSettingsIcon: { backgroundColor: c.paleGreen },
-  homeLandmarksIcon: { backgroundColor: c.paleAmber },
-  notificationSettingsIcon: { backgroundColor: '#E8F0F3' },
-  healthSettingsIcon: { backgroundColor: c.paleGreen },
+  peopleSettingsIcon: { backgroundColor: colors.okSoft },
+  homeLandmarksIcon: { backgroundColor: colors.warnSoft },
+  notificationSettingsIcon: { backgroundColor: colors.fill2 },
+  healthSettingsIcon: { backgroundColor: colors.okSoft },
   settingsBack: {
     alignSelf: 'flex-start',
     paddingVertical: 6,
@@ -1433,7 +1417,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 3,
   },
-  settingsBackLabel: { color: c.blue, fontSize: 13, fontWeight: '800' },
+  settingsBackLabel: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardIcon: {
     width: 38,
@@ -1441,31 +1425,31 @@ const s = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E8F0F3',
+    backgroundColor: colors.fill2,
   },
   flex: { flex: 1 },
-  cardTitle: { marginTop: 4, color: c.navy, fontSize: 16, fontWeight: '900' },
+  cardTitle: { marginTop: 4, color: colors.ink, fontSize: 16, fontWeight: '600' },
   badge: {
     maxWidth: 100,
     paddingHorizontal: 8,
     paddingVertical: 5,
     overflow: 'hidden',
     borderRadius: 12,
-    color: c.green,
-    backgroundColor: c.paleGreen,
-    fontSize: 11,
-    fontWeight: '900',
+    color: colors.ok,
+    backgroundColor: colors.okSoft,
+    fontSize: 13,
+    fontWeight: '600',
     textAlign: 'center',
   },
   cardBody: { marginTop: 14, gap: 11 },
-  body: { color: c.muted, fontSize: 13, lineHeight: 21 },
-  caption: { color: c.muted, fontSize: 12, lineHeight: 18 },
+  body: { color: colors.ink3, fontSize: 13, lineHeight: 21 },
+  caption: { color: colors.ink3, fontSize: 13, lineHeight: 18 },
   notice: {
     padding: 10,
     borderRadius: 10,
-    color: '#8D4827',
-    backgroundColor: c.paleAmber,
-    fontSize: 12,
+    color: colors.alert,
+    backgroundColor: colors.warnSoft,
+    fontSize: 13,
     lineHeight: 19,
   },
   smallButton: {
@@ -1474,40 +1458,40 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E8F0F3',
+    backgroundColor: colors.fill2,
   },
-  smallButtonText: { color: c.blue, fontSize: 12, fontWeight: '900' },
-  linkBox: { padding: 11, borderRadius: 11, backgroundColor: '#F1EEE8', gap: 4 },
-  linkText: { color: c.blue, fontSize: 13, fontWeight: '800' },
+  smallButtonText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  linkBox: { padding: 11, borderRadius: 11, backgroundColor: colors.fill, gap: 4 },
+  linkText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   action: {
     minHeight: 43,
     paddingHorizontal: 13,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  actionOutline: { borderWidth: 1, borderColor: c.blue, backgroundColor: c.paper },
-  actionLabel: { color: '#fff', fontSize: 13, fontWeight: '900', textAlign: 'center' },
-  actionLabelOutline: { color: c.blue },
+  actionOutline: { borderWidth: 1, borderColor: colors.navy, backgroundColor: colors.surface },
+  actionLabel: { color: colors.onDark, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  actionLabelOutline: { color: colors.blue },
   disabled: { opacity: 0.45 },
   field: { gap: 5 },
-  fieldLabel: { color: c.navy, fontSize: 12, fontWeight: '800' },
+  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   input: {
     minHeight: 42,
     paddingHorizontal: 11,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
-    color: c.navy,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    color: colors.ink,
     fontSize: 13,
   },
   ruleRow: {
     minHeight: 62,
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.line,
+    borderTopColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -1525,10 +1509,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: c.line,
-    color: c.navy,
+    borderColor: colors.line,
+    color: colors.ink,
     textAlign: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
     fontSize: 14,
   },
   timeRow: { flexDirection: 'row', gap: 10 },
@@ -1536,7 +1520,7 @@ const s = StyleSheet.create({
     minHeight: 60,
     paddingVertical: 9,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.line,
+    borderTopColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

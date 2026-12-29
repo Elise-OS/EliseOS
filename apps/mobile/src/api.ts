@@ -516,6 +516,15 @@ export const mobileApi = {
     request<HomeSummary>(server, '/home-summary', token),
   household: (server: SavedServer, token: string) =>
     request<Household | null>(server, '/household', token),
+  updateHome: (
+    server: SavedServer,
+    token: string,
+    input: { name: string; type: string; address: string; timezone: string },
+  ) =>
+    request<unknown>(server, '/household/home', token, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
   homePlan: (server: SavedServer, token: string) =>
     request<HomePlan>(server, '/household/plan', token),
   saveHomePlan: (server: SavedServer, token: string, plan: HomePlan) =>

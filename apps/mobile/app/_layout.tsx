@@ -6,6 +6,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { Platform } from 'react-native';
 import { isMobileApiNetworkError } from '../src/api';
+import { useAppFonts } from '../src/ui/fonts';
 
 if (Platform.OS !== 'web') {
   // NetInfo can report no internet while the saved Tailscale endpoint is reachable.
@@ -34,6 +35,8 @@ const persister = createAsyncStoragePersister({
 });
 
 export default function Layout() {
+  // The native launch screen stays until the texts have their font.
+  if (!useAppFonts()) return null;
   return (
     <PersistQueryClientProvider
       client={queryClient}

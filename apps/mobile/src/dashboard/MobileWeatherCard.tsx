@@ -1,24 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ScreenSnapshot } from '@elise/contracts';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { mobileApi, type WeatherCity } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { type Language, t } from '../i18n';
-
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  cream: '#F5F0E8',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  green: '#4F8569',
-  paleGreen: '#E5EFE8',
-  paleBlue: '#E8F0F3',
-  red: '#B74747',
-};
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 type Locale = Language;
 
@@ -116,7 +104,7 @@ export function MobileWeatherCard({
       <View style={s.card}>
         <View style={s.header}>
           <View style={s.headerIcon}>
-            <Ionicons name="partly-sunny-outline" size={19} color={c.blue} />
+            <Ionicons name="partly-sunny-outline" size={19} color={colors.blue} />
           </View>
           <View style={s.flex}>
             <Text style={s.eyebrow}>{t('mobileWeatherCard.homeWeather')}</Text>
@@ -128,7 +116,11 @@ export function MobileWeatherCard({
         {weatherCity ? (
           <View style={s.summary}>
             <View style={s.weatherIcon}>
-              <Ionicons name={weatherIcon(weather?.weatherCode ?? 0)} size={25} color={c.accent} />
+              <Ionicons
+                name={weatherIcon(weather?.weatherCode ?? 0)}
+                size={25}
+                color={colors.blue}
+              />
             </View>
             <View style={s.flex}>
               <Text style={s.temperature}>
@@ -156,7 +148,7 @@ export function MobileWeatherCard({
 
         {canManage ? (
           <Pressable style={s.configureButton} onPress={openWeather}>
-            <Ionicons name="pencil-outline" size={16} color={c.blue} />
+            <Ionicons name="pencil-outline" size={16} color={colors.blue} />
             <Text style={s.configureLabel}>
               {weatherCity
                 ? t('mobileWeatherCard.changeCity')
@@ -181,7 +173,7 @@ export function MobileWeatherCard({
               <Text style={s.modalTitle}>{t('mobileWeatherCard.chooseACity')}</Text>
             </View>
             <Pressable style={s.close} onPress={() => setWeatherOpen(false)}>
-              <Ionicons name="close" size={22} color={c.navy} />
+              <Ionicons name="close" size={22} color={colors.ink} />
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={s.modalContent} keyboardShouldPersistTaps="handled">
@@ -196,7 +188,7 @@ export function MobileWeatherCard({
                 setNotice('');
               }}
               placeholder={t('mobileWeatherCard.eGOrleansTours')}
-              placeholderTextColor="#8b9299"
+              placeholderTextColor={colors.ink4}
             />
             {weatherBusy ? <Text style={s.body}>{t('mobileWeatherCard.searching')}</Text> : null}
             {weatherSearch.map((city) => (
@@ -209,12 +201,12 @@ export function MobileWeatherCard({
                   setWeatherSearch([]);
                 }}
               >
-                <Ionicons name="location-outline" size={18} color={c.accent} />
+                <Ionicons name="location-outline" size={18} color={colors.blue} />
                 <View style={s.flex}>
                   <Text style={s.cityResult}>{city.name}</Text>
                   <Text style={s.caption}>{city.label}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={c.muted} />
+                <Ionicons name="chevron-forward" size={16} color={colors.ink3} />
               </Pressable>
             ))}
             {notice ? <Text style={s.notice}>{notice}</Text> : null}
@@ -262,8 +254,8 @@ const s = StyleSheet.create({
     padding: 16,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headerIcon: {
@@ -272,24 +264,24 @@ const s = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   flex: { flex: 1 },
-  eyebrow: { color: c.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
-  title: { marginTop: 4, color: c.navy, fontSize: 16, fontWeight: '900' },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  title: { marginTop: 4, color: colors.ink, fontSize: 16, fontWeight: '600' },
   badge: {
     maxWidth: 100,
     paddingHorizontal: 8,
     paddingVertical: 5,
     overflow: 'hidden',
     borderRadius: 12,
-    color: c.green,
-    backgroundColor: c.paleGreen,
-    fontSize: 11,
-    fontWeight: '900',
+    color: colors.ok,
+    backgroundColor: colors.okSoft,
+    fontSize: 13,
+    fontWeight: '600',
     textAlign: 'center',
   },
-  badgeMuted: { color: c.accent, backgroundColor: c.paleBlue },
+  badgeMuted: { color: colors.blue, backgroundColor: colors.blueSoft },
   summary: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   weatherIcon: {
     width: 48,
@@ -297,12 +289,12 @@ const s = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  temperature: { color: c.navy, fontFamily: 'Georgia', fontSize: 24 },
-  city: { color: c.navy, fontSize: 13, fontWeight: '900' },
-  body: { marginTop: 12, color: c.muted, fontSize: 13, lineHeight: 21 },
-  caption: { marginTop: 5, color: c.muted, fontSize: 12, lineHeight: 18 },
+  temperature: { color: colors.ink, fontSize: 24 },
+  city: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  body: { marginTop: 12, color: colors.ink3, fontSize: 13, lineHeight: 21 },
+  caption: { marginTop: 5, color: colors.ink3, fontSize: 13, lineHeight: 18 },
   configureButton: {
     minHeight: 40,
     marginTop: 13,
@@ -312,10 +304,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  configureLabel: { color: c.blue, fontSize: 12, fontWeight: '900' },
-  modalShell: { flex: 1, backgroundColor: c.cream },
+  configureLabel: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  modalShell: { flex: 1, backgroundColor: colors.ground },
   modalHeader: {
     minHeight: 74,
     paddingHorizontal: 18,
@@ -323,14 +315,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  modalTitle: { marginTop: 5, color: c.navy, fontSize: 19, fontWeight: '900' },
+  modalTitle: { marginTop: 5, color: colors.ink, fontSize: 19, fontWeight: '600' },
   close: {
     width: 40,
     height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   modalContent: { padding: 18, paddingBottom: 32, gap: 12 },
   input: {
@@ -338,9 +330,9 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
-    color: c.navy,
-    backgroundColor: '#fff',
+    borderColor: colors.line,
+    color: colors.ink,
+    backgroundColor: colors.surface,
     fontSize: 13,
   },
   cityRow: {
@@ -350,18 +342,18 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  cityResult: { color: c.navy, fontSize: 14, fontWeight: '900' },
-  notice: { color: c.red, fontSize: 12, lineHeight: 19 },
+  cityResult: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  notice: { color: colors.alert, fontSize: 13, lineHeight: 19 },
   saveButton: {
     minHeight: 43,
     marginTop: 5,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  saveLabel: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  saveLabel: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
   disabled: { opacity: 0.45 },
 });

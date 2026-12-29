@@ -22,7 +22,6 @@ import {
   Modal,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -49,6 +48,8 @@ import {
   parseCallMessage,
   reduceCall,
 } from './callSession';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 /** How the call ended, for the caller (no "could not end the call" alert when the TV hung up). */
 export type MobileCallEnd = 'hangup' | 'remote-ended' | 'failed';
@@ -447,7 +448,11 @@ export function MobileCallOverlay({
               ) : call.remoteVideoPending ? (
                 <CenterNotice landscape={landscape}>
                   <CallAvatar name={residentName} size={landscape ? 72 : 120} />
-                  <ActivityIndicator color="#D7E8E8" size="large" style={styles.spinner} />
+                  <ActivityIndicator
+                    color={colors.onDarkSoft}
+                    size="large"
+                    style={styles.spinner}
+                  />
                 </CenterNotice>
               ) : null
             ) : (
@@ -481,7 +486,11 @@ export function MobileCallOverlay({
                 )}
                 {/* Landscape has no room for it under the text: the "…" already says "wait". */}
                 {landscape ? null : (
-                  <ActivityIndicator color="#D7E8E8" size="large" style={styles.spinner} />
+                  <ActivityIndicator
+                    color={colors.onDarkSoft}
+                    size="large"
+                    style={styles.spinner}
+                  />
                 )}
               </CenterNotice>
             )}
@@ -527,7 +536,7 @@ export function MobileCallOverlay({
                         <Ionicons
                           name="mic-off"
                           size={16}
-                          color="#F5C9A3"
+                          color={colors.onDarkSoft}
                           accessibilityLabel={t('mobileCallOverlay.remoteMicrophoneOff', {
                             residentName,
                           })}
@@ -542,7 +551,7 @@ export function MobileCallOverlay({
             {/* One single, plain banner for what needs attention. */}
             {phase === 'reconnecting' && connectionTrouble && call.connectedAt && !hangingUp ? (
               <Banner frame={bannerFrame}>
-                <ActivityIndicator color="#0B2948" size="small" />
+                <ActivityIndicator color={colors.ink} size="small" />
                 <Text style={styles.bannerText}>
                   {call.offline
                     ? t('mobileCallOverlay.offlineBanner')
@@ -551,7 +560,7 @@ export function MobileCallOverlay({
               </Banner>
             ) : call.cameraProblem && call.joined && !hangingUp ? (
               <Banner frame={bannerFrame}>
-                <Ionicons name="videocam-off" size={20} color="#0B2948" />
+                <Ionicons name="videocam-off" size={20} color={colors.ink} />
                 <Text style={styles.bannerText}>
                   {call.cameraProblem === 'permission'
                     ? t('mobileCallOverlay.cameraBlocked', { residentName })
@@ -674,7 +683,7 @@ export function MobileCallOverlay({
                     hangingUp && styles.disabled,
                   ]}
                 >
-                  <Ionicons name="call" size={24} color="#fff" style={styles.hangupIcon} />
+                  <Ionicons name="call" size={24} color={colors.onDark} style={styles.hangupIcon} />
                   <Text style={styles.wideHangupText}>
                     {accepted ? t('mobileCallOverlay.hangUp') : t('mobileCallOverlay.cancelCall')}
                   </Text>
@@ -766,7 +775,7 @@ function Banner({
   );
 }
 
-const NETWORK_COLORS = { good: '#6FD39B', fair: '#F2B45C', poor: '#F0827C' } as const;
+const NETWORK_COLORS = { good: colors.okMid, fair: colors.amber, poor: colors.alert } as const;
 
 function NetworkBars({ level }: { level: 'good' | 'fair' | 'poor' }) {
   const lit = level === 'good' ? 3 : level === 'fair' ? 2 : 1;
@@ -847,7 +856,7 @@ function FailurePanel({
         <Ionicons
           name={permission ? 'mic-off' : 'cloud-offline'}
           size={landscape ? 34 : 44}
-          color="#0B2948"
+          color={colors.ink}
         />
       </View>
       <View style={[styles.panelCopy, landscape && styles.panelCopyLandscape]}>
@@ -899,7 +908,9 @@ function PanelButton({
         pressed && styles.pressed,
       ]}
     >
-      {icon ? <Ionicons name={icon} size={20} color={primary ? '#0B2948' : '#fff'} /> : null}
+      {icon ? (
+        <Ionicons name={icon} size={20} color={primary ? colors.ink : colors.onDark} />
+      ) : null}
       <Text style={[styles.panelButtonText, primary && styles.panelButtonTextPrimary]}>
         {label}
       </Text>
@@ -954,7 +965,7 @@ function CallControl({
         <Ionicons
           name={icon}
           size={28}
-          color={off && !danger ? '#0B2948' : '#fff'}
+          color={off && !danger ? colors.ink : colors.onDark}
           style={danger ? styles.hangupIcon : undefined}
         />
       </View>
@@ -973,8 +984,8 @@ function CallControl({
 const PANEL = 'rgba(8, 27, 48, 0.84)';
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: '#06192D' },
-  webView: { flex: 1, backgroundColor: '#06192D' },
+  shell: { flex: 1, backgroundColor: colors.night },
+  webView: { flex: 1, backgroundColor: colors.night },
   center: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
@@ -987,9 +998,9 @@ const styles = StyleSheet.create({
   centerDetailLandscape: { marginTop: 6, fontSize: 15, lineHeight: 21, maxWidth: 460 },
   centerTitle: {
     marginTop: 26,
-    color: '#fff',
+    color: colors.onDark,
     fontSize: 25,
-    fontWeight: '800',
+    fontWeight: '600',
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.35)',
     textShadowRadius: 8,
@@ -997,7 +1008,7 @@ const styles = StyleSheet.create({
   centerDetail: {
     maxWidth: 340,
     marginTop: 10,
-    color: '#D7E6E9',
+    color: colors.onDarkSoft,
     fontSize: 17,
     lineHeight: 25,
     textAlign: 'center',
@@ -1009,9 +1020,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 18,
     overflow: 'hidden',
-    color: '#fff',
+    color: colors.onDark,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     backgroundColor: PANEL,
   },
   avatarHalo: {
@@ -1019,8 +1030,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(36, 82, 122, 0.55)',
   },
-  avatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#DCE9E5' },
-  avatarText: { color: '#12385F', fontWeight: '800' },
+  avatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.okSoft },
+  avatarText: { color: colors.blue, fontWeight: '600' },
   topBar: { position: 'absolute', flexDirection: 'row' },
   identity: {
     flexShrink: 1,
@@ -1034,14 +1045,19 @@ const styles = StyleSheet.create({
     backgroundColor: PANEL,
   },
   identityCopy: { flexShrink: 1, gap: 1 },
-  identityName: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  identityName: { color: colors.onDark, fontSize: 18, fontWeight: '600' },
   identityStatus: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  duration: { color: '#D7E6E9', fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  duration: {
+    color: colors.onDarkSoft,
+    fontSize: 15,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
   network: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 14 },
   bar: { width: 4, borderRadius: 2 },
   barOff: { backgroundColor: 'rgba(255,255,255,0.28)' },
-  networkText: { fontSize: 13, fontWeight: '700' },
+  networkText: { fontSize: 13, fontWeight: '600' },
   bannerWrap: { position: 'absolute', alignItems: 'center' },
   banner: {
     maxWidth: 520,
@@ -1052,17 +1068,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 24,
-    backgroundColor: '#F5F0E8',
+    backgroundColor: colors.fill,
   },
-  bannerText: { flexShrink: 1, color: '#0B2948', fontSize: 15, fontWeight: '700', lineHeight: 20 },
+  bannerText: { flexShrink: 1, color: colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   bannerAction: {
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: 22,
-    backgroundColor: '#0B2948',
+    backgroundColor: colors.navy,
   },
-  bannerActionText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  bannerActionText: { color: colors.onDark, fontSize: 15, fontWeight: '600' },
   bottomArea: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   controls: {
     flexDirection: 'row',
@@ -1083,10 +1099,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   controlOn: { backgroundColor: 'rgba(255,255,255,0.17)' },
-  controlOff: { backgroundColor: '#F5F0E8' },
-  controlDanger: { backgroundColor: '#C8443F' },
+  controlOff: { backgroundColor: colors.fill },
+  controlDanger: { backgroundColor: colors.alert },
   hangupIcon: { transform: [{ rotate: '135deg' }] },
-  controlLabel: { color: '#F1F6F7', fontSize: 13, fontWeight: '700' },
+  controlLabel: { color: colors.onDarkSoft, fontSize: 13, fontWeight: '600' },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.96 }] },
   wideHangup: {
@@ -1098,23 +1114,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
-    backgroundColor: '#C8443F',
+    backgroundColor: colors.alert,
   },
-  wideHangupText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  wideHangupText: { color: colors.onDark, fontSize: 18, fontWeight: '600' },
   panel: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
-    backgroundColor: '#0B2948',
+    backgroundColor: colors.navy,
   },
   panelLandscape: { flexDirection: 'row', gap: 36, paddingHorizontal: 64 },
   panelCopy: { alignItems: 'center', marginTop: 28, maxWidth: 360 },
   panelCopyLandscape: { alignItems: 'flex-start', marginTop: 0, flexShrink: 1, maxWidth: 440 },
-  panelTitle: { color: '#fff', fontSize: 25, fontWeight: '800', textAlign: 'center' },
+  panelTitle: { color: colors.onDark, fontSize: 25, fontWeight: '600', textAlign: 'center' },
   panelText: {
     marginTop: 10,
-    color: '#D7E6E9',
+    color: colors.onDarkSoft,
     fontSize: 17,
     lineHeight: 25,
     textAlign: 'center',
@@ -1132,21 +1148,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  panelButtonPrimary: { backgroundColor: '#F5F0E8' },
+  panelButtonPrimary: { backgroundColor: colors.fill },
   panelButtonSecondary: {
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
   },
-  panelButtonText: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  panelButtonTextPrimary: { color: '#0B2948' },
+  panelButtonText: { color: colors.onDark, fontSize: 17, fontWeight: '600' },
+  panelButtonTextPrimary: { color: colors.ink },
   failureIcon: {
     width: 104,
     height: 104,
     borderRadius: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE9E5',
+    backgroundColor: colors.okSoft,
   },
   failureIconLandscape: { width: 84, height: 84, borderRadius: 42 },
 });

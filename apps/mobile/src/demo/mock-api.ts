@@ -11,6 +11,7 @@ import {
   type CalendarPage,
   type HomePlan,
   type HomeSummary,
+  type Household,
   type LiaisonPage,
   type NightPath,
   type NightPathOverview,
@@ -1090,13 +1091,13 @@ function createDemoSession() {
         order: 0,
         width: 760,
         height: 520,
-        scaleCmPerUnit: 5,
+        scaleCmPerUnit: null,
         rooms: [
-          room(ROOM_IDS.entry, t('mockApi.entrance'), 'ENTRANCE', 0, 0, 150, 170, 7),
-          room(ROOM_IDS.living, t('mockApi.livingRoom'), 'LIVING_ROOM', 170, 0, 340, 300, 28),
-          room(ROOM_IDS.kitchen, t('mockApi.kitchen'), 'KITCHEN', 530, 0, 210, 250, 16),
-          room(ROOM_IDS.bedroom, t('mockApi.bedroom'), 'BEDROOM', 0, 190, 245, 300, 19),
-          room(ROOM_IDS.bathroom, t('mockApi.bathroom'), 'BATHROOM', 265, 330, 180, 160, 8),
+          room(ROOM_IDS.entry, t('mockApi.entrance'), 'ENTRANCE', 0, 0, 150, 170),
+          room(ROOM_IDS.living, t('mockApi.livingRoom'), 'LIVING_ROOM', 170, 0, 340, 300),
+          room(ROOM_IDS.kitchen, t('mockApi.kitchen'), 'KITCHEN', 530, 0, 210, 250),
+          room(ROOM_IDS.bedroom, t('mockApi.bedroom'), 'BEDROOM', 0, 190, 245, 300),
+          room(ROOM_IDS.bathroom, t('mockApi.bathroom'), 'BATHROOM', 265, 330, 180, 160),
         ],
         openings: [
           {
@@ -1147,78 +1148,7 @@ function createDemoSession() {
           },
         ],
         stairs: [],
-        items: [
-          {
-            id: 'item-armchair',
-            kind: 'ARMCHAIR',
-            roomId: ROOM_IDS.living,
-            x: 250,
-            y: 80,
-            width: 65,
-            height: 70,
-            rotation: 0,
-          },
-          {
-            id: 'item-sofa',
-            kind: 'SOFA',
-            roomId: ROOM_IDS.living,
-            x: 350,
-            y: 70,
-            width: 125,
-            height: 50,
-            rotation: 0,
-          },
-          {
-            id: 'item-tv',
-            kind: 'TV_STAND',
-            roomId: ROOM_IDS.living,
-            x: 445,
-            y: 205,
-            width: 65,
-            height: 35,
-            rotation: 0,
-          },
-          {
-            id: 'item-fridge',
-            kind: 'FRIDGE',
-            roomId: ROOM_IDS.kitchen,
-            x: 550,
-            y: 25,
-            width: 48,
-            height: 68,
-            rotation: 0,
-          },
-          {
-            id: 'item-table',
-            kind: 'TABLE',
-            roomId: ROOM_IDS.kitchen,
-            x: 610,
-            y: 120,
-            width: 90,
-            height: 68,
-            rotation: 0,
-          },
-          {
-            id: 'item-bed',
-            kind: 'BED',
-            roomId: ROOM_IDS.bedroom,
-            x: 60,
-            y: 260,
-            width: 135,
-            height: 95,
-            rotation: 0,
-          },
-          {
-            id: 'item-toilet',
-            kind: 'TOILET',
-            roomId: ROOM_IDS.bathroom,
-            x: 365,
-            y: 360,
-            width: 35,
-            height: 45,
-            rotation: 0,
-          },
-        ],
+        items: [],
       },
     ],
     placements: sensorDevices
@@ -1276,7 +1206,7 @@ function createDemoSession() {
     ],
     adjacencies: [],
     understanding: {
-      levels: [{ floorId: 'level-ground', roomCount: 5, areaM2: 78, approximate: true }],
+      levels: [{ floorId: 'level-ground', roomCount: 5, areaM2: 0, approximate: true }],
       isolatedRoomIds: [],
       adjacentWithoutPassage: [],
       nearAdjacencyIds: [],
@@ -1665,13 +1595,11 @@ function room(
   y: number,
   width: number,
   height: number,
-  areaM2: number,
 ) {
   return {
     id,
     name,
     kind,
-    areaM2,
     geometry: {
       color: '#E8F0F3',
       points: [
@@ -2517,8 +2445,35 @@ export function mockDemoRequest<T>(path: string, init?: RequestInit): T {
       { id: 'matter', available: false, native: true },
       { id: 'wifi', available: true, native: false },
     ] as T;
+  if (pathname === '/household') {
+    const household: Household = {
+      home: {
+        id: 'home-martin',
+        name: state.overview.home?.name ?? t('mockApi.martinHome'),
+        timezone: 'Europe/Paris',
+        type: 'HOUSE',
+        address: null,
+        floorCount: state.homePlan.levels.length,
+        installationStatus: 'ACTIVE',
+        learningStartedAt: iso(-42 * DAY),
+      },
+      rooms: [],
+      unassignedSensors: [],
+      residents: [],
+      caregivers: [],
+      trustedContacts: [],
+    };
+    return household as T;
+  }
+  if (pathname === '/household/home' && method === 'PATCH') {
+    if (state.overview.home && typeof body.name === 'string') state.overview.home.name = body.name;
+    return null as T;
+  }
   if (pathname === '/household/plan') {
-    if (method === 'PUT') state.homePlan = body as unknown as HomePlan;
+    if (method === 'PUT') {
+      const sent = body as unknown as HomePlan;
+      state.homePlan = { ...sent, revision: state.homePlan.revision + 1 };
+    }
     return state.homePlan as T;
   }
   if (pathname === '/household/people' && method === 'POST') {

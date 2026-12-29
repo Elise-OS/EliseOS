@@ -52,7 +52,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { mobileApi } from '../api';
@@ -82,6 +81,7 @@ import {
   type BoxHealthDestination,
   type BoxHealthTone,
 } from './box-health-view';
+import { Text } from '../ui/Text';
 
 type BoxHealthLevel = BoxHealthCheckLevel;
 
@@ -92,10 +92,15 @@ const tones: Record<
   BoxHealthTone | 'unavailable',
   { soft: string; ink: string; dot: string; line: string }
 > = {
-  ok: { soft: '#E7F1EB', ink: '#2E5C45', dot: '#4F8569', line: '#CFE1D5' },
-  warning: { soft: '#FBF0E3', ink: '#80511A', dot: '#D99A55', line: '#F0D9BB' },
-  critical: { soft: '#F8E7E7', ink: '#8E3434', dot: '#B74747', line: '#EDCACA' },
-  unavailable: { soft: '#EEF0F2', ink: '#45505B', dot: '#B9874C', line: '#D9DEE3' },
+  ok: { soft: colors.okSoft, ink: colors.ok, dot: colors.ok, line: colors.okLine },
+  warning: { soft: colors.warnSoft, ink: colors.warn, dot: colors.amber, line: colors.warnLine },
+  critical: {
+    soft: colors.alertSoft,
+    ink: colors.alert,
+    dot: colors.alert,
+    line: colors.alertLine,
+  },
+  unavailable: { soft: colors.fill2, ink: colors.ink3, dot: colors.amber, line: colors.line },
 };
 
 const bannerTone = (banner: BoxHealthBanner) =>
@@ -356,7 +361,7 @@ export function MobileBoxHealthPanel({
             label={checking ? t('boxHealth.checking') : t('boxHealth.checkNow')}
             busy={checking}
             onPress={() => void load('manual')}
-            icon={<RefreshCw size={18} color="#FFFFFF" strokeWidth={2.2} />}
+            icon={<RefreshCw size={18} color={colors.onDark} strokeWidth={2.2} />}
           />
           <ToolbarButton
             label={
@@ -375,7 +380,7 @@ export function MobileBoxHealthPanel({
 
       {backupWatch ? (
         <View
-          style={[styles.notice, { backgroundColor: colors.paleBlue }]}
+          style={[styles.notice, { backgroundColor: colors.blueSoft }]}
           accessibilityLiveRegion="polite"
         >
           <ActivityIndicator color={colors.blue} />
@@ -463,7 +468,7 @@ function VerdictBanner({
       accessibilityLabel={[title, body, time].filter(Boolean).join('. ')}
     >
       <View style={styles.bannerRow}>
-        <View style={[styles.bannerIcon, { backgroundColor: '#FFFFFF' }]}>
+        <View style={[styles.bannerIcon, { backgroundColor: colors.surface }]}>
           <Icon size={26} color={tone.ink} strokeWidth={2.1} />
         </View>
         <View style={styles.flex}>
@@ -482,9 +487,9 @@ function VerdictBanner({
           style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
         >
           {checking ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.onDark} />
           ) : (
-            <RefreshCw size={18} color="#FFFFFF" strokeWidth={2.2} />
+            <RefreshCw size={18} color={colors.onDark} strokeWidth={2.2} />
           )}
           <Text style={styles.retryText}>{t('boxHealth.retry')}</Text>
         </Pressable>
@@ -520,10 +525,10 @@ function ToolbarButton({
         pressed && styles.pressed,
       ]}
     >
-      {busy ? <ActivityIndicator color={primary ? '#FFFFFF' : colors.blue} /> : icon}
+      {busy ? <ActivityIndicator color={primary ? colors.onDark : colors.blue} /> : icon}
       <Text
         numberOfLines={2}
-        style={[styles.toolbarText, { color: primary ? '#FFFFFF' : colors.blue }]}
+        style={[styles.toolbarText, { color: primary ? colors.onDark : colors.blue }]}
       >
         {label}
       </Text>
@@ -615,9 +620,9 @@ function TechnicalDetails({
           <Text style={styles.technicalHint}>{t('boxHealth.technical.hint')}</Text>
         </View>
         {open ? (
-          <ChevronUp size={20} color={colors.muted} />
+          <ChevronUp size={20} color={colors.ink3} />
         ) : (
-          <ChevronDown size={20} color={colors.muted} />
+          <ChevronDown size={20} color={colors.ink3} />
         )}
       </Pressable>
       {open ? (
@@ -726,9 +731,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bannerTitle: { fontSize: 24, lineHeight: 29, fontWeight: '800', letterSpacing: -0.3 },
-  bannerTime: { marginTop: 3, color: colors.muted, fontSize: 13, fontWeight: '600' },
-  bannerBody: { color: colors.navy, fontSize: 16, lineHeight: 23 },
+  bannerTitle: { fontSize: 24, lineHeight: 29, fontWeight: '600' },
+  bannerTime: { marginTop: 3, color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  bannerBody: { color: colors.ink, fontSize: 16, lineHeight: 23 },
   retry: {
     minHeight: 48,
     alignSelf: 'flex-start',
@@ -737,9 +742,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
   },
-  retryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  retryText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
   toolbar: { gap: 10 },
   toolbarButton: {
     minHeight: 52,
@@ -751,9 +756,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  toolbarPrimary: { backgroundColor: colors.blue },
-  toolbarSecondary: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  toolbarText: { flexShrink: 1, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  toolbarPrimary: { backgroundColor: colors.navy },
+  toolbarSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+  toolbarText: { flexShrink: 1, fontSize: 15, fontWeight: '600', textAlign: 'center' },
   notice: {
     borderRadius: 18,
     padding: 14,
@@ -761,13 +766,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  noticeTitle: { fontSize: 15, fontWeight: '800' },
-  noticeBody: { marginTop: 2, color: colors.muted, fontSize: 14, lineHeight: 20 },
+  noticeTitle: { fontSize: 15, fontWeight: '600' },
+  noticeBody: { marginTop: 2, color: colors.ink3, fontSize: 14, lineHeight: 20 },
   groupCard: {
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 6,
@@ -780,9 +785,9 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  groupTitle: { flex: 1, color: colors.navy, fontSize: 18, fontWeight: '800' },
+  groupTitle: { flex: 1, color: colors.ink, fontSize: 18, fontWeight: '600' },
   groupBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -791,7 +796,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
   },
-  groupBadgeText: { fontSize: 12, fontWeight: '800' },
+  groupBadgeText: { fontSize: 13, fontWeight: '600' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   row: { paddingVertical: 12, gap: 10 },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
@@ -811,12 +816,12 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: colors.paper,
+    borderColor: colors.surface,
   },
   rowHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
-  rowLabel: { color: colors.muted, fontSize: 13, fontWeight: '700' },
-  rowLevel: { fontSize: 12, fontWeight: '800' },
-  rowSentence: { marginTop: 2, color: colors.navy, fontSize: 16, lineHeight: 22 },
+  rowLabel: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  rowLevel: { fontSize: 13, fontWeight: '600' },
+  rowSentence: { marginTop: 2, color: colors.ink, fontSize: 16, lineHeight: 22 },
   rowAction: {
     marginLeft: 52,
     minHeight: MIN_TOUCH,
@@ -825,15 +830,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.blue,
+    backgroundColor: colors.surface,
   },
-  rowActionText: { color: colors.blue, fontSize: 15, fontWeight: '800' },
+  rowActionText: { color: colors.blue, fontSize: 15, fontWeight: '600' },
   technical: {
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.ground,
     overflow: 'hidden',
   },
   technicalHeader: {
@@ -844,8 +849,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  technicalTitle: { color: colors.navy, fontSize: 16, fontWeight: '800' },
-  technicalHint: { marginTop: 2, color: colors.muted, fontSize: 13, lineHeight: 18 },
+  technicalTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
+  technicalHint: { marginTop: 2, color: colors.ink3, fontSize: 13, lineHeight: 18 },
   technicalBody: { paddingHorizontal: 16, paddingBottom: 16, gap: 6 },
   technicalBlock: {
     paddingVertical: 10,
@@ -853,15 +858,15 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
     gap: 3,
   },
-  technicalId: { color: colors.navy, fontSize: 13, fontWeight: '800' },
-  technicalStamp: { marginTop: 8, color: colors.muted },
+  technicalId: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  technicalStamp: { marginTop: 8, color: colors.ink3 },
   mono: {
-    color: colors.navy,
-    fontSize: 12,
+    color: colors.ink,
+    fontSize: 13,
     lineHeight: 17,
     fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
   },
-  skeletonBanner: { backgroundColor: '#EEF0F2', borderColor: '#E1E5E9' },
-  skeletonBlock: { backgroundColor: '#E1E5E9' },
-  skeletonLine: { height: 12, borderRadius: 6, backgroundColor: '#E1E5E9' },
+  skeletonBanner: { backgroundColor: colors.fill2, borderColor: colors.line },
+  skeletonBlock: { backgroundColor: colors.fill2 },
+  skeletonLine: { height: 12, borderRadius: 6, backgroundColor: colors.fill2 },
 });

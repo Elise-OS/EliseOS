@@ -21,7 +21,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { currentLanguage, dateLocale, t } from '../i18n';
@@ -53,6 +53,8 @@ import {
   toggleRoom,
   type NightPathDraft,
 } from './night-path-view';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 /** Same cache entry as the card of the home tab, so both always agree. */
 export const nightPathsQueryKey = (server: SavedServer) => ['elise', server.id, 'night-paths'];
@@ -225,7 +227,7 @@ function NightPathFlow({
         canManage && data ? (
           <PrimaryButton
             label={data.paths.length ? t('nightPath.addAnother') : t('nightPath.create')}
-            icon={<Plus size={20} color="#fff" strokeWidth={2.6} />}
+            icon={<Plus size={20} color={colors.onDark} strokeWidth={2.6} />}
             disabled={Boolean(busyId)}
             onPress={() => create()}
           />
@@ -322,7 +324,7 @@ function NightPathList({
             <View key={path.id} style={[styles.card, !path.enabled && styles.cardPaused]}>
               <View style={styles.cardHeader}>
                 <View style={[styles.cardIcon, !path.enabled && styles.cardIconPaused]}>
-                  <MoonStar size={22} color={path.enabled ? '#9a6410' : ss.ink3} />
+                  <MoonStar size={22} color={path.enabled ? colors.warn : ss.ink3} />
                 </View>
                 <View style={styles.flex}>
                   <Text style={styles.cardTitle} accessibilityRole="header">
@@ -354,7 +356,7 @@ function NightPathList({
                       disabled={Boolean(busyId)}
                       accessibilityLabel={t('nightPath.toggle', { name: path.name })}
                       trackColor={{ false: ss.fill2, true: ss.success }}
-                      thumbColor="#ffffff"
+                      thumbColor={colors.surface}
                       ios_backgroundColor={ss.fill2}
                     />
                   )
@@ -375,7 +377,7 @@ function NightPathList({
                         label={t('nightPath.delete')}
                         danger
                         disabled={pathBusy}
-                        icon={<Trash2 size={17} color="#fff" />}
+                        icon={<Trash2 size={17} color={colors.onDark} />}
                         onPress={() => onDelete(path)}
                       />
                     </View>
@@ -461,7 +463,7 @@ function NightPathEditor({
             label={t('nightPath.save')}
             busy={busy}
             disabled={Boolean(problem) || testing}
-            icon={<Check size={20} color="#fff" strokeWidth={3} />}
+            icon={<Check size={20} color={colors.onDark} strokeWidth={3} />}
             onPress={onSave}
           />
           <View style={styles.footerRow}>
@@ -531,7 +533,7 @@ function NightPathEditor({
               onValueChange={(includeBedExit) => onChange({ ...draft, includeBedExit })}
               accessibilityLabel={t('nightPath.includeBedExit', { resident: who })}
               trackColor={{ false: ss.fill2, true: ss.success }}
-              thumbColor="#ffffff"
+              thumbColor={colors.surface}
               ios_backgroundColor={ss.fill2}
             />
           </View>
@@ -663,7 +665,7 @@ function NightPathEditor({
       </EditorSection>
 
       <View style={styles.preview} accessible accessibilityLiveRegion="polite">
-        <MoonStar size={22} color="#9a6410" />
+        <MoonStar size={22} color={colors.warn} />
         <Text style={[styles.flex, styles.previewText]}>
           {nightPathSummary(draft, rooms, resident)}
         </Text>
@@ -676,9 +678,9 @@ function NightPathEditor({
 }
 
 const SWATCHES: Record<(typeof NIGHT_PATH_TEMPERATURES)[number], string> = {
-  2200: '#f6a54a',
-  2700: '#f9c77d',
-  3000: '#fbe0ad',
+  2200: colors.amber,
+  2700: colors.amber,
+  3000: colors.warnSoft,
 };
 
 function EditorSection({
@@ -731,7 +733,7 @@ function RoomChoice({
       ]}
     >
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-        {checked ? <Check size={16} color="#fff" strokeWidth={3} /> : null}
+        {checked ? <Check size={16} color={colors.onDark} strokeWidth={3} /> : null}
       </View>
       <View style={styles.flex}>
         <Text style={styles.roomName}>{room.name}</Text>
@@ -836,7 +838,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ss.accentSoft,
   },
-  emptyTitle: { color: ss.ink, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { color: ss.ink, fontSize: 18, fontWeight: '600', textAlign: 'center' },
   emptyText: { color: ss.ink2, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   card: {
     gap: 12,
@@ -854,10 +856,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fdf2df',
+    backgroundColor: colors.warnSoft,
   },
   cardIconPaused: { backgroundColor: ss.fill2 },
-  cardTitle: { color: ss.ink, fontSize: 17, fontWeight: '700' },
+  cardTitle: { color: ss.ink, fontSize: 17, fontWeight: '600' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   status: { fontSize: 14, fontWeight: '600' },
   statusOn: { color: ss.success },
@@ -866,7 +868,7 @@ const styles = StyleSheet.create({
   cardSummary: { color: ss.ink, fontSize: 15, lineHeight: 22 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   confirm: { gap: 10, padding: 12, borderRadius: 14, backgroundColor: ss.dangerSoft },
-  confirmText: { color: ss.danger, fontSize: 15, fontWeight: '700' },
+  confirmText: { color: ss.danger, fontSize: 15, fontWeight: '600' },
   small: {
     minHeight: 44,
     paddingHorizontal: 14,
@@ -879,7 +881,7 @@ const styles = StyleSheet.create({
   smallDanger: { backgroundColor: ss.danger },
   smallQuiet: { backgroundColor: 'transparent' },
   smallText: { color: ss.ink, fontSize: 15, fontWeight: '600' },
-  smallTextDanger: { color: '#fff' },
+  smallTextDanger: { color: colors.onDark },
   smallTextQuiet: { color: ss.danger },
   disclaimer: { color: ss.ink3, fontSize: 13, lineHeight: 19 },
   footerRow: { flexDirection: 'row', gap: 10 },
@@ -893,9 +895,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ss.accentSoft,
   },
-  sectionTitle: { color: ss.ink, fontSize: 18, fontWeight: '700' },
+  sectionTitle: { color: ss.ink, fontSize: 18, fontWeight: '600' },
   hint: { color: ss.ink2, fontSize: 14, lineHeight: 20 },
-  label: { color: ss.ink, fontSize: 15, fontWeight: '700' },
+  label: { color: ss.ink, fontSize: 15, fontWeight: '600' },
   room: {
     minHeight: 56,
     marginBottom: 8,
@@ -921,7 +923,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxChecked: { borderColor: ss.accent, backgroundColor: ss.accent },
-  roomName: { color: ss.ink, fontSize: 16, fontWeight: '700' },
+  roomName: { color: ss.ink, fontSize: 16, fontWeight: '600' },
   roomDetail: { color: ss.ink2, fontSize: 13, marginTop: 1 },
   switchRow: {
     minHeight: 56,
@@ -939,7 +941,7 @@ const styles = StyleSheet.create({
   brightnessValue: {
     color: ss.ink,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   brightnessControls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -958,14 +960,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: ss.fill2,
   },
-  trackValue: { height: '100%', borderRadius: 5, backgroundColor: '#f2b35f' },
-  swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: '#e0b77a' },
+  trackValue: { height: '100%', borderRadius: 5, backgroundColor: colors.amber },
+  swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.amber },
   preview: {
     flexDirection: 'row',
     gap: 12,
     padding: 16,
     borderRadius: 18,
-    backgroundColor: '#fdf6e8',
+    backgroundColor: colors.warnSoft,
     alignSelf: 'stretch',
   },
   previewText: { color: ss.ink, fontSize: 16, lineHeight: 23 },

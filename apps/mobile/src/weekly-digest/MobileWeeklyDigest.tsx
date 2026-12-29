@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { mobileApi } from '../api';
@@ -45,6 +45,8 @@ import {
   type DigestThemeKey,
   type DigestThemeView,
 } from './weekly-digest-view';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 /**
  * "Bilan de la semaine" in the mobile notebook: a card, then a full sheet with what changed,
@@ -60,23 +62,23 @@ export const weeklyDigestQueryKey = (server: SavedServer, week?: string | null) 
 ];
 
 const C = {
-  ink: '#17325D',
-  copy: '#3F5878',
-  muted: '#5F738A',
-  line: '#DCE7F0',
-  blue: '#2D6698',
-  blueSoft: '#EDF5FC',
-  amber: '#9A5A16',
-  amberFill: '#D08A3D',
-  amberSoft: '#FFF4E5',
-  green: '#23704F',
-  greenFill: '#3E9670',
-  greenSoft: '#EAF6EF',
-  red: '#A8432F',
-  redSoft: '#FBECE8',
-  grey: '#C5CFDA',
-  violet: '#6A74C2',
-  nightFill: '#4F7FB0',
+  ink: colors.blue,
+  copy: colors.ink3,
+  muted: colors.ink3,
+  line: colors.line,
+  blue: colors.blue,
+  blueSoft: colors.blueSoft,
+  amber: colors.amber,
+  amberFill: colors.amber,
+  amberSoft: colors.warnSoft,
+  green: colors.ok,
+  greenFill: colors.okMid,
+  greenSoft: colors.okSoft,
+  red: colors.alert,
+  redSoft: colors.alertSoft,
+  grey: colors.fill2,
+  violet: colors.lineStrong,
+  nightFill: colors.lineStrong,
 };
 
 const THEME_ICON: Record<WeeklyDigestTheme, LucideIcon> = {
@@ -90,12 +92,12 @@ const THEME_ICON: Record<WeeklyDigestTheme, LucideIcon> = {
 };
 
 const THEME_TINT: Record<WeeklyDigestTheme, { color: string; background: string }> = {
-  nights: { color: '#2D5F93', background: '#EAF2FB' },
+  nights: { color: colors.blue, background: colors.blueSoft },
   meals: { color: C.green, background: C.greenSoft },
   outings: { color: C.amber, background: C.amberSoft },
-  visits: { color: '#4C56A8', background: '#EEF0FB' },
+  visits: { color: colors.ink3, background: colors.blueSoft },
   alerts: { color: C.red, background: C.redSoft },
-  sensors: { color: '#536A83', background: '#EEF2F6' },
+  sensors: { color: colors.ink3, background: colors.fill },
   general: { color: C.blue, background: C.blueSoft },
 };
 
@@ -129,10 +131,10 @@ export function MobileWeeklyDigestCard({ server, token }: { server: SavedServer;
       <View style={[s.card, s.cardQuiet]}>
         <View style={s.cardTop}>
           <View style={s.cardIcon}>
-            <ChartNoAxesColumn size={22} color="#fff" />
+            <ChartNoAxesColumn size={22} color={colors.onDark} />
           </View>
           <View style={s.flex}>
-            <Text style={s.eyebrow}>{text.title.toUpperCase()}</Text>
+            <Text style={s.eyebrow}>{text.title}</Text>
             <Text style={s.quiet}>
               {query.isPending
                 ? t('weeklyDigest.loading')
@@ -155,10 +157,10 @@ export function MobileWeeklyDigestCard({ server, token }: { server: SavedServer;
       >
         <View style={s.cardTop}>
           <View style={s.cardIcon}>
-            <ChartNoAxesColumn size={22} color="#fff" />
+            <ChartNoAxesColumn size={22} color={colors.onDark} />
           </View>
           <View style={s.flex}>
-            <Text style={s.eyebrow}>{view.title.toUpperCase()}</Text>
+            <Text style={s.eyebrow}>{view.title}</Text>
             <Text style={s.period}>{view.period}</Text>
           </View>
         </View>
@@ -189,7 +191,7 @@ export function MobileWeeklyDigestCard({ server, token }: { server: SavedServer;
         </View>
         <View style={s.cardCta}>
           <Text style={s.cardCtaText}>{t('weeklyDigest.open')}</Text>
-          <ChevronRight size={18} color="#fff" />
+          <ChevronRight size={18} color={colors.onDark} />
         </View>
       </Pressable>
       {open && (
@@ -243,13 +245,13 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
       top + Math.min(1, Math.max(0, (minute - 21 * 60) / (13 * 60))) * height;
     return (
       <Svg width="100%" height={128} viewBox={`0 0 ${W} 118`}>
-        <Rect x={LEFT} y={top} width={W - LEFT - 6} height={height} rx={8} fill="#F2F6FA" />
+        <Rect x={LEFT} y={top} width={W - LEFT - 6} height={height} rx={8} fill={colors.fill} />
         <SvgText
           fontFamily={SVG_FONT}
           x={LEFT - 6}
           y={top + 8}
           fontSize={9}
-          fill="#8696A8"
+          fill={colors.lineStrong}
           textAnchor="end"
         >
           21:00
@@ -259,7 +261,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
           x={LEFT - 6}
           y={top + height}
           fontSize={9}
-          fill="#8696A8"
+          fill={colors.lineStrong}
           textAnchor="end"
         >
           10:00
@@ -270,7 +272,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
             x2={W - 6}
             y1={toY(data.usualWake)}
             y2={toY(data.usualWake)}
-            stroke="#2D5F93"
+            stroke={colors.blue}
             strokeWidth={1.2}
             strokeDasharray="4 3"
             opacity={0.7}
@@ -284,7 +286,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
               x={cx(index)}
               y={top + height / 2 + 4}
               fontSize={13}
-              fill="#9AA9B8"
+              fill={colors.lineStrong}
               fontWeight="700"
               textAnchor="middle"
             >
@@ -311,7 +313,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
               y={Math.min(top + height - 3, toY(night.wake) + 11)}
               fontSize={10}
               fontWeight="800"
-              fill={night.restless ? C.amber : '#5D708A'}
+              fill={night.restless ? C.amber : colors.blue}
               textAnchor="middle"
             >
               {night.risings}
@@ -333,7 +335,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
             x={LEFT - 6}
             y={rows[row] + 4}
             fontSize={9}
-            fill="#8696A8"
+            fill={colors.lineStrong}
             textAnchor="end"
           >
             {data.mealRows[row]}
@@ -355,7 +357,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
                 cx={cx(index)}
                 cy={rows[row]}
                 r={7}
-                fill="#fff"
+                fill={colors.surface}
                 stroke={C.amberFill}
                 strokeWidth={2.4}
               />
@@ -365,7 +367,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
                 cx={cx(index)}
                 cy={rows[row]}
                 r={7}
-                fill="#fff"
+                fill={colors.surface}
                 stroke={C.grey}
                 strokeWidth={1.6}
                 strokeDasharray="2 2"
@@ -381,7 +383,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
     const max = Math.max(60, ...data.outings.map((day) => day.minutes ?? 0));
     return (
       <Svg width="100%" height={128} viewBox={`0 0 ${W} 118`}>
-        <Line x1={LEFT} x2={W - 6} y1={base} y2={base} stroke="#DFE7EF" strokeWidth={1.2} />
+        <Line x1={LEFT} x2={W - 6} y1={base} y2={base} stroke={colors.line} strokeWidth={1.2} />
         {data.outings.map((day, index) => {
           if (day.count === null)
             return (
@@ -391,7 +393,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
                 x={cx(index)}
                 y={base - 6}
                 fontSize={13}
-                fill="#9AA9B8"
+                fill={colors.lineStrong}
                 textAnchor="middle"
               >
                 ?
@@ -408,7 +410,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
               width={18}
               height={height}
               rx={5}
-              fill="#E09A4E"
+              fill={colors.amber}
             />
           );
         })}
@@ -434,7 +436,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
   }
   return (
     <Svg width="100%" height={128} viewBox={`0 0 ${W} 118`}>
-      <Line x1={LEFT} x2={W - 6} y1={base} y2={base} stroke="#DFE7EF" strokeWidth={1.2} />
+      <Line x1={LEFT} x2={W - 6} y1={base} y2={base} stroke={colors.line} strokeWidth={1.2} />
       {data.visits.map((day, index) => {
         const marks: Array<'visit' | 'call' | 'presence'> = [
           ...Array<'visit'>(day.visits).fill('visit'),
@@ -465,7 +467,7 @@ function ThemeChart({ theme, digest }: { theme: DigestThemeKey; digest: WeeklyDi
               cx={cx(index)}
               cy={y}
               r={6}
-              fill="#fff"
+              fill={colors.surface}
               stroke={C.amberFill}
               strokeWidth={2.2}
             />
@@ -486,7 +488,7 @@ function LegendMark({ kind }: { kind: string }) {
       height: 0,
       borderTopWidth: 2,
       borderStyle: 'dashed',
-      borderColor: '#2D5F93',
+      borderColor: colors.blue,
     },
     seen: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.greenFill },
     call: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.greenFill },
@@ -500,7 +502,7 @@ function LegendMark({ kind }: { kind: string }) {
       borderStyle: 'dashed',
       borderColor: C.grey,
     },
-    outing: { width: 11, height: 11, borderRadius: 3, backgroundColor: '#E09A4E' },
+    outing: { width: 11, height: 11, borderRadius: 3, backgroundColor: colors.amber },
     visit: { width: 11, height: 11, borderRadius: 3, backgroundColor: C.violet },
   };
   return <View style={map[kind]} />;
@@ -699,7 +701,7 @@ export function MobileWeeklyDigestSheet({
       <View style={[s.sheet, { paddingTop: Math.max(insets.top, 12) }]}>
         <View style={s.sheetHead}>
           <View style={s.flex}>
-            <Text style={s.eyebrow}>{text.eyebrow.toUpperCase()}</Text>
+            <Text style={s.eyebrow}>{text.eyebrow}</Text>
             <Text accessibilityRole="header" style={s.sheetTitle}>
               {text.title}
             </Text>
@@ -715,7 +717,7 @@ export function MobileWeeklyDigestSheet({
             onPress={onClose}
             style={s.close}
           >
-            <X size={22} color="#385577" />
+            <X size={22} color={colors.ink3} />
           </Pressable>
         </View>
         <View style={s.navRow}>
@@ -726,7 +728,7 @@ export function MobileWeeklyDigestSheet({
             onPress={() => digest.previousWeek && setWeek(digest.previousWeek)}
             style={[s.navButton, (!digest.previousWeek || loading) && s.navDisabled]}
           >
-            <ChevronLeft size={18} color={digest.previousWeek ? '#234B79' : '#A9B7C6'} />
+            <ChevronLeft size={18} color={digest.previousWeek ? colors.blue : colors.ink4} />
             <Text style={[s.navText, !digest.previousWeek && s.navTextDisabled]}>
               {t('weeklyDigest.previousShort')}
             </Text>
@@ -741,7 +743,7 @@ export function MobileWeeklyDigestSheet({
             <Text style={[s.navText, !digest.nextWeek && s.navTextDisabled]}>
               {t('weeklyDigest.nextShort')}
             </Text>
-            <ChevronRight size={18} color={digest.nextWeek ? '#234B79' : '#A9B7C6'} />
+            <ChevronRight size={18} color={digest.nextWeek ? colors.blue : colors.ink4} />
           </Pressable>
         </View>
         <ScrollView
@@ -754,7 +756,7 @@ export function MobileWeeklyDigestSheet({
             onPress={() => void share()}
             style={({ pressed }) => [s.export, (pressed || exporting) && s.pressed]}
           >
-            <Share2 size={19} color="#fff" />
+            <Share2 size={19} color={colors.onDark} />
             <Text style={s.exportText}>
               {exporting ? t('weeklyDigest.exporting') : t('weeklyDigest.exportPdf')}
             </Text>
@@ -765,7 +767,7 @@ export function MobileWeeklyDigestSheet({
             </Text>
           ) : null}
           <View style={s.summary}>
-            <ShieldCheck size={26} color="#fff" />
+            <ShieldCheck size={26} color={colors.onDark} />
             <View style={s.flex}>
               <Text style={s.summaryText}>{digestCardView(digest, lang).summary}</Text>
               <Text style={s.summarySub}>{comparison}</Text>
@@ -836,10 +838,10 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.82 },
   card: {
     borderWidth: 1,
-    borderColor: '#D6E4EE',
+    borderColor: colors.line,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#183B5E',
+    backgroundColor: colors.surface,
+    shadowColor: colors.ink,
     shadowOpacity: 0.08,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
@@ -854,12 +856,12 @@ const s = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1F4C7E',
+    backgroundColor: colors.blue,
   },
-  eyebrow: { color: '#5D7896', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.9 },
-  period: { marginTop: 2, color: C.ink, fontSize: 15, fontWeight: '700' },
+  eyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  period: { marginTop: 2, color: C.ink, fontSize: 15, fontWeight: '600' },
   quiet: { marginTop: 3, color: C.copy, fontSize: 14.5, lineHeight: 20 },
-  cardSummary: { color: C.ink, fontFamily: 'Georgia', fontSize: 20, lineHeight: 26 },
+  cardSummary: { color: C.ink, fontSize: 20, lineHeight: 26 },
   chip: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -869,9 +871,9 @@ const s = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: C.amberSoft,
     borderWidth: 1,
-    borderColor: '#F0D2A8',
+    borderColor: colors.warnLine,
   },
-  chipText: { flex: 1, color: '#7E4A10', fontSize: 13.5, fontWeight: '600', lineHeight: 19 },
+  chipText: { flex: 1, color: colors.warn, fontSize: 13.5, fontWeight: '600', lineHeight: 19 },
   miniGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   mini: {
     flexBasis: '47%',
@@ -880,12 +882,12 @@ const s = StyleSheet.create({
     gap: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E3EDF5',
-    backgroundColor: '#F8FBFD',
+    borderColor: colors.line,
+    backgroundColor: colors.fill,
   },
   miniHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  miniTitle: { color: C.muted, fontSize: 12.5, fontWeight: '700' },
-  miniValue: { color: C.ink, fontSize: 14.5, fontWeight: '700', lineHeight: 19 },
+  miniTitle: { color: C.muted, fontSize: 13, fontWeight: '600' },
+  miniValue: { color: C.ink, fontSize: 14.5, fontWeight: '600', lineHeight: 19 },
   cardCta: {
     marginTop: 4,
     height: 48,
@@ -894,18 +896,18 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#1D4677',
+    backgroundColor: colors.navy,
   },
-  cardCtaText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  cardCtaText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
   trend: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  trendText: { fontSize: 12, fontWeight: '700' },
+  trendText: { fontSize: 13, fontWeight: '600' },
   trendChange: { backgroundColor: C.amberSoft },
   trendChangeText: { color: C.amber },
   trendStable: { backgroundColor: C.greenSoft },
   trendStableText: { color: C.green },
-  trendNone: { backgroundColor: '#F0F4F8' },
+  trendNone: { backgroundColor: colors.fill },
   trendNoneText: { color: C.muted },
-  sheet: { flex: 1, backgroundColor: '#F5F8FB' },
+  sheet: { flex: 1, backgroundColor: colors.fill },
   sheetHead: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -913,15 +915,15 @@ const s = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 10,
   },
-  sheetTitle: { marginTop: 3, color: C.ink, fontFamily: 'Georgia', fontSize: 27 },
+  sheetTitle: { marginTop: 3, color: C.ink, fontSize: 27 },
   sheetPeriod: { marginTop: 2, color: C.copy, fontSize: 14.5, fontWeight: '600' },
   close: {
     width: 44,
     height: 44,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DBE6EF',
-    backgroundColor: '#fff',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -933,8 +935,8 @@ const s = StyleSheet.create({
     gap: 4,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DBE6EF',
-    backgroundColor: '#fff',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   navButton: {
     flex: 1,
@@ -948,8 +950,8 @@ const s = StyleSheet.create({
   },
   navButtonEnd: { justifyContent: 'flex-end' },
   navDisabled: { opacity: 0.6 },
-  navText: { color: '#234B79', fontSize: 14, fontWeight: '700' },
-  navTextDisabled: { color: '#A9B7C6' },
+  navText: { color: colors.blue, fontSize: 14, fontWeight: '600' },
+  navTextDisabled: { color: colors.ink4 },
   sheetBody: { paddingHorizontal: 16, gap: 14 },
   loading: { opacity: 0.55 },
   export: {
@@ -959,13 +961,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    backgroundColor: '#1D4677',
+    backgroundColor: colors.navy,
   },
-  exportText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  exportText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
   notice: {
     padding: 11,
     borderRadius: 14,
-    color: '#234B79',
+    color: colors.blue,
     fontWeight: '600',
     backgroundColor: C.blueSoft,
   },
@@ -975,19 +977,19 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#1C4372',
+    backgroundColor: colors.navy,
   },
-  summaryText: { color: '#fff', fontFamily: 'Georgia', fontSize: 19, lineHeight: 25 },
-  summarySub: { marginTop: 3, color: '#DCE8F5', fontSize: 13 },
+  summaryText: { color: colors.onDark, fontSize: 19, lineHeight: 25 },
+  summarySub: { marginTop: 3, color: colors.onDarkSoft, fontSize: 13 },
   changes: {
     padding: 16,
     gap: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0DCC0',
-    backgroundColor: '#FFFAF2',
+    borderColor: colors.warnLine,
+    backgroundColor: colors.fill,
   },
-  changesTitle: { color: C.ink, fontFamily: 'Georgia', fontSize: 20 },
+  changesTitle: { color: C.ink, fontSize: 20 },
   change: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   changeIcon: {
     width: 30,
@@ -996,14 +998,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  changeText: { flex: 1, color: '#2C4363', fontSize: 15, lineHeight: 21, fontWeight: '500' },
+  changeText: { flex: 1, color: colors.ink2, fontSize: 15, lineHeight: 21, fontWeight: '500' },
   tile: {
     padding: 16,
     gap: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E1EAF2',
-    backgroundColor: '#fff',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   tileIcon: {
@@ -1013,8 +1015,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileTitle: { flex: 1, color: C.ink, fontFamily: 'Georgia', fontSize: 20 },
-  stats: { borderRadius: 14, backgroundColor: '#F5F8FB', paddingHorizontal: 12 },
+  tileTitle: { flex: 1, color: C.ink, fontSize: 20 },
+  stats: { borderRadius: 14, backgroundColor: colors.fill, paddingHorizontal: 12 },
   stat: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1022,29 +1024,35 @@ const s = StyleSheet.create({
     gap: 12,
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#E6EDF3',
+    borderBottomColor: colors.line,
   },
   statLast: { borderBottomWidth: 0 },
-  statLabel: { flex: 1, color: C.muted, fontSize: 13.5, fontWeight: '700' },
+  statLabel: { flex: 1, color: C.muted, fontSize: 13.5, fontWeight: '600' },
   statRight: { alignItems: 'flex-end', flexShrink: 1 },
-  statValue: { color: C.ink, fontSize: 18, fontWeight: '800', textAlign: 'right' },
-  statUsual: { color: C.muted, fontSize: 12, textAlign: 'right' },
+  statValue: { color: C.ink, fontSize: 18, fontWeight: '600', textAlign: 'right' },
+  statUsual: { color: C.muted, fontSize: 13, textAlign: 'right' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendText: { color: C.muted, fontSize: 12 },
+  legendText: { color: C.muted, fontSize: 13 },
   facts: { gap: 6 },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  factDot: { width: 7, height: 7, borderRadius: 4, marginTop: 7, backgroundColor: '#9FB2C6' },
+  factDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    marginTop: 7,
+    backgroundColor: colors.lineStrong,
+  },
   factText: { flex: 1, color: C.copy, fontSize: 14, lineHeight: 20 },
-  factChange: { color: '#8A5212', fontWeight: '600' },
+  factChange: { color: colors.warn, fontWeight: '600' },
   factMuted: { color: C.muted, fontSize: 13.5, lineHeight: 19 },
   method: {
     paddingTop: 10,
     borderTopWidth: 1,
     borderStyle: 'dashed',
-    borderTopColor: '#E1E9F1',
+    borderTopColor: colors.line,
     color: C.muted,
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 18,
   },
   unavailable: {
@@ -1052,7 +1060,7 @@ const s = StyleSheet.create({
     gap: 10,
     padding: 13,
     borderRadius: 14,
-    backgroundColor: '#F3F6F9',
+    backgroundColor: colors.fill,
   },
   unavailableText: { flex: 1, color: C.copy, fontSize: 14.5, lineHeight: 20 },
   good: { color: C.green, fontSize: 14.5, fontWeight: '600' },
@@ -1061,16 +1069,16 @@ const s = StyleSheet.create({
   badgeUrgent: { backgroundColor: C.redSoft },
   badgeAttention: { backgroundColor: C.amberSoft },
   badgeInfo: { backgroundColor: C.blueSoft },
-  badgeText: { fontSize: 11.5, fontWeight: '800' },
+  badgeText: { fontSize: 13, fontWeight: '600' },
   listTitle: { color: C.ink, fontSize: 14.5, fontWeight: '600', lineHeight: 20 },
-  listDetail: { color: C.muted, fontSize: 12.5, marginTop: 1 },
+  listDetail: { color: C.muted, fontSize: 13, marginTop: 1 },
   disclaimer: {
     flexDirection: 'row',
     gap: 10,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: '#EEF3F8',
+    backgroundColor: colors.fill,
   },
   disclaimerText: { flex: 1, color: C.copy, fontSize: 13.5, lineHeight: 20 },
-  disclaimerStrong: { color: C.ink, fontWeight: '700' },
+  disclaimerStrong: { color: C.ink, fontWeight: '600' },
 });

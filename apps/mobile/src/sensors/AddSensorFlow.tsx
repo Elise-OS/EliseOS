@@ -32,9 +32,9 @@ import {
   Wind,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { roomIcon } from '../dashboard/MobileHomePlanPanel';
-import { dateLocale, t } from '../i18n';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { roomIcon } from '../home/room-icons';
+import { t } from '../i18n';
 import type { PairingApi } from './pairing';
 import {
   BedContactChoice,
@@ -64,6 +64,8 @@ import {
   useSetupStep,
   useSheetControls,
 } from './ui';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 const categoryIcons: Record<RoomSensorCategory, typeof Thermometer> = {
   temperature: Thermometer,
@@ -104,8 +106,7 @@ export type SensorFlowApi = PairingApi & {
   ): Promise<unknown>;
 };
 
-/** Add-a-sensor sheet of the Home tab: the web dashboard's guided flow, on a phone. */
-export function AddSensorSheet(props: {
+interface AddSensorProps {
   plan: HomePlan;
   devices: SensorDevice[];
   api: SensorFlowApi;
@@ -113,15 +114,19 @@ export function AddSensorSheet(props: {
   initialCategory?: RoomSensorCategory | undefined;
   onClose: () => void;
   onInstalled: () => Promise<void> | void;
-}) {
+}
+
+/** Add-a-sensor sheet of the Home tab: the web dashboard's guided flow, on a phone. */
+export function AddSensorSheet(props: AddSensorProps) {
   return (
     <SetupSheet onClose={props.onClose}>
-      <HomeSensorFlow {...props} />
+      <AddSensorFlow {...props} />
     </SetupSheet>
   );
 }
 
-function HomeSensorFlow({
+/** The same flow, inside a sheet already open. */
+export function AddSensorFlow({
   plan,
   devices,
   api,
@@ -129,7 +134,7 @@ function HomeSensorFlow({
   initialCategory,
   onClose,
   onInstalled,
-}: Parameters<typeof AddSensorSheet>[0]) {
+}: AddSensorProps) {
   const firstStep: Step = initialRoomId ? (initialCategory ? 'CATALOG' : 'CATEGORY') : 'ROOM';
   const { step, direction, go, back, reset } = useSetupStep<Step>(firstStep);
   const [roomId, setRoomId] = useState(initialRoomId ?? '');
@@ -282,7 +287,7 @@ function HomeSensorFlow({
             }
             busy={busy}
             disabled={!name.trim()}
-            icon={<Check size={20} color="#fff" strokeWidth={3} />}
+            icon={<Check size={20} color={colors.onDark} strokeWidth={3} />}
             onPress={() => void assign()}
           />
         }
@@ -345,7 +350,7 @@ function HomeSensorFlow({
         footer={
           <PrimaryButton
             label={t('sensorSetup.installThisSensor')}
-            icon={<ChevronRight size={20} color="#fff" />}
+            icon={<ChevronRight size={20} color={colors.onDark} />}
             onPress={() => go('PAIR')}
           />
         }
@@ -409,7 +414,7 @@ function HomeSensorFlow({
         eyebrow={
           <View style={styles.eyebrowRow}>
             <Text style={styles.eyebrow}>
-              {(category ? sensorCategoryLabel(category) : t('sensorSetup.sensor')).toUpperCase()}
+              {category ? sensorCategoryLabel(category) : t('sensorSetup.sensor')}
             </Text>
             {placeChip}
           </View>
@@ -557,7 +562,6 @@ function HomeSensorFlow({
                       key={id}
                       testID={`sensor-category-${id}`}
                       icon={<Icon size={22} color={ss.ink} />}
-                      tint={ss.groups[group.id]}
                       title={sensorCategoryLabel(id)}
                       detail={sensorCategoryDescription(id)}
                       badge={installed ? t('sensorSetup.installed') : undefined}
@@ -606,21 +610,14 @@ function HomeSensorFlow({
               {level.rooms.map((room) => {
                 const RoomIcon = roomIcon(room);
                 const count = devicesInRoom(room.id);
-                const area =
-                  room.areaM2 != null
-                    ? `${new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 1 }).format(room.areaM2)} m²`
-                    : null;
                 return (
                   <SetupTile
                     key={room.id}
                     testID={`sensor-room-${room.id}`}
                     icon={<RoomIcon size={22} color={ss.ink} />}
-                    tint={room.geometry.color}
                     title={room.name}
                     detail={
-                      [area, count ? t('sensorSetup.sensorCount', { count }) : null]
-                        .filter(Boolean)
-                        .join(' · ') || t('sensorSetup.noSensorYet')
+                      count ? t('sensorSetup.sensorCount', { count }) : t('sensorSetup.noSensorYet')
                     }
                     onSelect={() => chooseRoom(room.id, room.kind)}
                   />
@@ -642,14 +639,14 @@ const styles = StyleSheet.create({
   form: { gap: 14, alignSelf: 'stretch' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   eyebrowRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  eyebrow: { color: ss.accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 },
+  eyebrow: { color: ss.accent, fontSize: 13, fontWeight: '600' },
   photoBubble: {
     width: 116,
     height: 116,
     borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eef3f6',
+    backgroundColor: colors.fill,
   },
   product: {
     minHeight: 92,
@@ -674,7 +671,7 @@ const styles = StyleSheet.create({
     backgroundColor: ss.fill,
   },
   productText: { flex: 1, gap: 2 },
-  productBrand: { color: ss.accent, fontSize: 12, fontWeight: '700' },
-  productName: { color: ss.ink, fontSize: 16, fontWeight: '700' },
+  productBrand: { color: ss.accent, fontSize: 13, fontWeight: '600' },
+  productName: { color: ss.ink, fontSize: 16, fontWeight: '600' },
   productKinds: { color: ss.ink2, fontSize: 13, lineHeight: 18 },
 });

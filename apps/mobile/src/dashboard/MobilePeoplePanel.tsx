@@ -1,36 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { MembershipRole } from '@elise/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { mobileApi, type TrustedPerson } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
 import { useTabBarPadding } from './tabBarSpace';
-
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  cream: '#F5F0E8',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  green: '#4F8569',
-  paleGreen: '#E5EFE8',
-  amber: '#D99A55',
-  paleAmber: '#F7E9D7',
-  red: '#B74747',
-};
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 type PersonDraft = {
   firstName: string;
@@ -291,7 +269,7 @@ export function MobilePeoplePanel({
           style={s.backButton}
           onPress={onBackToSettings}
         >
-          <Ionicons name="arrow-back-outline" size={17} color={c.blue} />
+          <Ionicons name="arrow-back-outline" size={17} color={colors.blue} />
           <Text style={s.backButtonText}>{t('mobilePeoplePanel.backToSettings')}</Text>
         </Pressable>
         <View style={s.hero}>
@@ -305,7 +283,7 @@ export function MobilePeoplePanel({
           {canManage ? (
             <View style={s.heroFooter}>
               <Pressable accessibilityRole="button" style={s.addButton} onPress={() => edit()}>
-                <Ionicons name="add" size={19} color="#fff" />
+                <Ionicons name="add" size={19} color={colors.onDark} />
                 <Text style={s.addText}>{t('mobilePeoplePanel.addAPerson')}</Text>
               </Pressable>
             </View>
@@ -333,12 +311,12 @@ export function MobilePeoplePanel({
         </View>
 
         <View style={s.search}>
-          <Ionicons name="search-outline" size={18} color={c.muted} />
+          <Ionicons name="search-outline" size={18} color={colors.ink3} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder={t('mobilePeoplePanel.searchByNameRelationshipOr')}
-            placeholderTextColor="#92999f"
+            placeholderTextColor={colors.ink4}
             accessibilityLabel={t('mobilePeoplePanel.searchPeople')}
             style={s.searchInput}
           />
@@ -377,7 +355,7 @@ export function MobilePeoplePanel({
         {loading ? <Text style={s.muted}>{t('mobilePeoplePanel.loadingPeople')}</Text> : null}
         {!loading && !visible.length ? (
           <View style={s.empty}>
-            <Ionicons name="people-outline" size={28} color={c.accent} />
+            <Ionicons name="people-outline" size={28} color={colors.blue} />
             <Text style={s.cardTitle}>{t('mobilePeoplePanel.nobodyMatchesThisView')}</Text>
             <Text style={s.muted}>{t('mobilePeoplePanel.changeTheSearchOrChoose')}</Text>
           </View>
@@ -404,7 +382,7 @@ export function MobilePeoplePanel({
               </View>
               {person.isEmergency ? (
                 <View style={s.priority}>
-                  <Ionicons name="notifications" size={13} color={c.red} />
+                  <Ionicons name="notifications" size={13} color={colors.alert} />
                   <Text style={s.priorityText}>{person.priority + 1}</Text>
                 </View>
               ) : null}
@@ -414,7 +392,7 @@ export function MobilePeoplePanel({
                 <Ionicons
                   name={person.hasAccount ? 'shield-checkmark-outline' : 'person-outline'}
                   size={13}
-                  color={c.blue}
+                  color={colors.blue}
                 />
                 <Text style={s.roleText}>{roleLabel(person.role)}</Text>
               </View>
@@ -433,7 +411,7 @@ export function MobilePeoplePanel({
                 style={s.contactLine}
                 onPress={() => void Linking.openURL(`tel:${person.phone}`)}
               >
-                <Ionicons name="call-outline" size={15} color={c.accent} />
+                <Ionicons name="call-outline" size={15} color={colors.blue} />
                 <Text style={s.contactText}>{person.phone}</Text>
               </Pressable>
             ) : null}
@@ -442,13 +420,13 @@ export function MobilePeoplePanel({
                 style={s.contactLine}
                 onPress={() => void Linking.openURL(`mailto:${person.email}`)}
               >
-                <Ionicons name="mail-outline" size={15} color={c.accent} />
+                <Ionicons name="mail-outline" size={15} color={colors.blue} />
                 <Text style={s.contactText}>{person.email}</Text>
               </Pressable>
             ) : null}
             {person.username ? (
               <Text style={s.username}>
-                <Ionicons name="person-circle-outline" size={14} color={c.muted} /> @
+                <Ionicons name="person-circle-outline" size={14} color={colors.ink3} /> @
                 {person.username}
               </Text>
             ) : null}
@@ -468,7 +446,7 @@ export function MobilePeoplePanel({
               <View style={s.actions}>
                 <Pressable style={s.outlineButton} onPress={() => edit(person)}>
                   <Text style={s.outlineText}>{t('mobilePeoplePanel.viewProfile')}</Text>
-                  <Ionicons name="chevron-forward" size={16} color={c.blue} />
+                  <Ionicons name="chevron-forward" size={16} color={colors.blue} />
                 </Pressable>
                 {person.archived ? (
                   <Pressable style={s.actionButton} onPress={() => void access(person, 'restore')}>
@@ -537,7 +515,7 @@ export function MobilePeoplePanel({
               style={s.closeButton}
               onPress={() => setEditor(null)}
             >
-              <Ionicons name="close" size={22} color={c.navy} />
+              <Ionicons name="close" size={22} color={colors.ink} />
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
@@ -695,7 +673,7 @@ function Summary({
 }) {
   return (
     <View style={s.summaryItem}>
-      <Ionicons name={icon} size={18} color={c.accent} />
+      <Ionicons name={icon} size={18} color={colors.blue} />
       <Text style={s.summaryValue}>{value}</Text>
       <Text style={s.summaryLabel}>{label}</Text>
     </View>
@@ -767,7 +745,7 @@ const s = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 28,
     gap: 12,
-    backgroundColor: c.cream,
+    backgroundColor: colors.ground,
   },
   backButton: {
     alignSelf: 'flex-start',
@@ -778,19 +756,18 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  backButtonText: { color: c.blue, fontSize: 14, fontWeight: '800' },
+  backButtonText: { color: colors.blue, fontSize: 14, fontWeight: '600' },
   hero: { gap: 5 },
   heroHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroHeadingCopy: { minWidth: 0, flex: 1 },
-  heroEyebrow: { color: '#376884', fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
+  heroEyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   heroTitle: {
     marginTop: 4,
-    color: '#0B2948',
-    fontFamily: 'Georgia',
+    color: colors.ink,
     fontSize: 28,
     flexShrink: 1,
   },
-  heroSubtitle: { fontSize: 16, lineHeight: 23, color: '#596779', flexShrink: 1 },
+  heroSubtitle: { fontSize: 16, lineHeight: 23, color: colors.ink3, flexShrink: 1 },
   heroFooter: {
     marginTop: 8,
     flexDirection: 'row',
@@ -798,7 +775,7 @@ const s = StyleSheet.create({
     justifyContent: 'flex-start',
     gap: 8,
   },
-  eyebrow: { color: c.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   addButton: {
     alignSelf: 'flex-start',
     minHeight: 48,
@@ -807,69 +784,75 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  addText: { color: '#fff', fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  addText: { color: colors.onDark, fontSize: 16, fontWeight: '600', flexShrink: 1 },
   summary: {
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   summaryItem: { flex: 1, alignItems: 'center', gap: 3 },
-  summaryValue: { color: c.navy, fontSize: 20, fontWeight: '900' },
-  summaryLabel: { color: c.muted, fontSize: 12, textAlign: 'center' },
-  summaryDivider: { height: 37, width: StyleSheet.hairlineWidth, backgroundColor: c.line },
+  summaryValue: { color: colors.ink, fontSize: 20, fontWeight: '600' },
+  summaryLabel: { color: colors.ink3, fontSize: 13, textAlign: 'center' },
+  summaryDivider: { height: 37, width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   search: {
     minHeight: 46,
     paddingHorizontal: 13,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  searchInput: { flex: 1, color: c.navy, fontSize: 14, paddingVertical: 8 },
+  searchInput: { flex: 1, color: colors.ink, fontSize: 14, paddingVertical: 8 },
   filters: { gap: 7, paddingBottom: 2 },
   filter: {
     minHeight: 35,
     paddingHorizontal: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  filterActive: { borderColor: c.blue, backgroundColor: c.blue },
-  filterText: { color: c.muted, fontSize: 12, fontWeight: '800' },
-  filterTextActive: { color: '#fff' },
-  notice: { padding: 11, borderRadius: 11, color: c.red, backgroundColor: '#F8E7E5', fontSize: 13 },
-  muted: { color: c.muted, fontSize: 13, lineHeight: 20 },
+  filterActive: { borderColor: colors.navy, backgroundColor: colors.navy },
+  filterText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  filterTextActive: { color: colors.onDark },
+  notice: {
+    padding: 11,
+    borderRadius: 11,
+    color: colors.alert,
+    backgroundColor: colors.alertSoft,
+    fontSize: 13,
+  },
+  muted: { color: colors.ink3, fontSize: 13, lineHeight: 20 },
   empty: {
     minHeight: 140,
     padding: 18,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   personCard: {
     padding: 15,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     gap: 10,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   personCardMuted: { opacity: 0.7 },
   personHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -879,13 +862,13 @@ const s = StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  avatarText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  avatarText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
   personIdentity: { flex: 1, gap: 3 },
-  cardTitle: { color: c.navy, fontSize: 15, fontWeight: '900' },
+  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   priority: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  priorityText: { color: c.red, fontSize: 13, fontWeight: '900' },
+  priorityText: { color: colors.alert, fontSize: 13, fontWeight: '600' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   roleBadge: {
     paddingHorizontal: 8,
@@ -894,42 +877,42 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E8F0F3',
+    backgroundColor: colors.fill2,
   },
-  roleText: { color: c.blue, fontSize: 12, fontWeight: '800' },
+  roleText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   emergencyBadge: {
-    color: '#8D4827',
-    backgroundColor: c.paleAmber,
+    color: colors.alert,
+    backgroundColor: colors.warnSoft,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 10,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
   disabledBadge: {
-    color: c.muted,
-    backgroundColor: '#ECE9E3',
+    color: colors.ink3,
+    backgroundColor: colors.fill,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 10,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
   contactLine: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 24 },
-  contactText: { color: c.blue, fontSize: 13 },
-  username: { color: c.muted, fontSize: 12 },
+  contactText: { color: colors.blue, fontSize: 13 },
+  username: { color: colors.ink3, fontSize: 13 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.line,
+    borderTopColor: colors.line,
     paddingTop: 9,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  accessState: { color: c.green, fontSize: 12, fontWeight: '900' },
-  accessOff: { color: c.red },
+  accessState: { color: colors.ok, fontSize: 13, fontWeight: '600' },
+  accessOff: { color: colors.alert },
   actions: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.line,
+    borderTopColor: colors.line,
     paddingTop: 9,
     gap: 7,
   },
@@ -938,18 +921,18 @@ const s = StyleSheet.create({
     paddingHorizontal: 11,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  outlineText: { color: c.blue, fontSize: 13, fontWeight: '900' },
+  outlineText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   actionButton: { paddingVertical: 8, alignItems: 'flex-start' },
-  actionText: { color: c.blue, fontSize: 13, fontWeight: '800' },
+  actionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   archiveButton: { paddingVertical: 8, alignItems: 'flex-start' },
-  archiveText: { color: c.red, fontSize: 13, fontWeight: '800' },
-  modalShell: { flex: 1, backgroundColor: c.cream },
+  archiveText: { color: colors.alert, fontSize: 13, fontWeight: '600' },
+  modalShell: { flex: 1, backgroundColor: colors.ground },
   modalHeader: {
     minHeight: 77,
     paddingHorizontal: 18,
@@ -957,27 +940,27 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  modalTitle: { marginTop: 4, color: c.navy, fontFamily: 'Georgia', fontSize: 25 },
+  modalTitle: { marginTop: 4, color: colors.ink, fontSize: 25 },
   closeButton: {
     width: 42,
     height: 42,
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   form: { padding: 18, paddingBottom: 36, gap: 12 },
   field: { gap: 6 },
-  fieldLabel: { color: c.navy, fontSize: 13, fontWeight: '800' },
+  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   input: {
     minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
-    color: c.navy,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    color: colors.ink,
+    backgroundColor: colors.surface,
     fontSize: 14,
   },
   toggleRow: {
@@ -985,11 +968,11 @@ const s = StyleSheet.create({
     padding: 12,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   toggleCopy: { flex: 1, gap: 4 },
   toggle: {
@@ -998,13 +981,13 @@ const s = StyleSheet.create({
     padding: 3,
     borderRadius: 12,
     justifyContent: 'center',
-    backgroundColor: '#B9C0C4',
+    backgroundColor: colors.fill2,
   },
-  toggleOn: { backgroundColor: c.green },
-  toggleKnob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
+  toggleOn: { backgroundColor: colors.okMid },
+  toggleKnob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface },
   toggleKnobOn: { alignSelf: 'flex-end' },
   roleChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  error: { color: c.red, fontSize: 13 },
+  error: { color: colors.alert, fontSize: 13 },
   formActions: { marginTop: 8, flexDirection: 'row', gap: 9 },
   saveButton: {
     minHeight: 42,
@@ -1012,9 +995,9 @@ const s = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  saveText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  saveText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
   disabled: { opacity: 0.5 },
   passwordBackdrop: {
     flex: 1,
@@ -1022,5 +1005,5 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(11, 41, 72, 0.35)',
   },
-  passwordDialog: { padding: 18, borderRadius: 18, gap: 12, backgroundColor: c.paper },
+  passwordDialog: { padding: 18, borderRadius: 18, gap: 12, backgroundColor: colors.surface },
 });

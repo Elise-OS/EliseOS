@@ -31,8 +31,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   findNodeHandle,
   type ImageSourcePropType,
@@ -42,32 +40,27 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { t } from '../i18n';
 import { sensorImage } from './images';
+import { colors, radius, shadows } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 /** Same palette as the web setup sheet (sensor-setup.css), so both look alike. */
 export const ss = {
-  ink: '#102e49',
-  ink2: '#4f677a',
-  ink3: '#6b7f8e',
-  bg: '#ffffff',
-  fill: '#f2f5f7',
-  fill2: '#e8eef2',
-  line: '#e2e9ee',
-  primary: '#17364f',
-  accent: '#247fa4',
-  accentSoft: '#e5f2f8',
-  success: '#1f9467',
-  successSoft: '#e3f5ec',
-  warning: '#a86512',
-  warningSoft: '#fdf2df',
-  danger: '#b93a33',
-  dangerSoft: '#fbebea',
-  groups: {
-    activity: '#e6edfb',
-    openings: '#f3eafa',
-    safety: '#fdece6',
-    comfort: '#e2f4f0',
-    other: '#eef2f5',
-  } as Record<string, string>,
+  ink: colors.ink,
+  ink2: colors.ink3,
+  ink3: colors.ink3,
+  bg: colors.surface,
+  fill: colors.fill,
+  fill2: colors.fill2,
+  line: colors.line,
+  primary: colors.navy,
+  accent: colors.blue,
+  accentSoft: colors.blueSoft,
+  success: colors.okMid,
+  successSoft: colors.okSoft,
+  warning: colors.amber,
+  warningSoft: colors.warnSoft,
+  danger: colors.alert,
+  dangerSoft: colors.alertSoft,
 };
 
 const MIN_TOUCH = 48;
@@ -189,7 +182,10 @@ export function SetupPage({
 }: {
   pageKey: string;
   direction?: SetupDirection;
-  progress?: { value: number; total: number; label?: string | undefined } | undefined;
+  /** `parts` fills one bar per step, each from 0 to 1. */
+  progress?:
+    | { value: number; total: number; label?: string | undefined; parts?: number[] | undefined }
+    | undefined;
   eyebrow?: ReactNode;
   title: string;
   subtitle?: ReactNode;
@@ -220,6 +216,7 @@ export function SetupPage({
   useEffect(() => {
     // Screen readers announce each new page as the person moves through the flow.
     const timer = setTimeout(() => {
+      if (Platform.OS === 'web') return;
       const node = heading.current ? findNodeHandle(heading.current) : null;
       if (node) AccessibilityInfo.setAccessibilityFocus(node);
     }, 350);
@@ -288,7 +285,11 @@ export function SetupPage({
         accessibilityLabel={t('sensorSetup.progress')}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}
       >
-        <View style={[styles.progressValue, { width: `${ratio * 100}%` }]} />
+        {(progress?.parts ?? [ratio]).map((part, index) => (
+          <View key={index} style={styles.progressPart}>
+            <View style={[styles.progressValue, { width: `${part * 100}%` }]} />
+          </View>
+        ))}
       </View>
       <Animated.View
         style={[
@@ -314,7 +315,7 @@ export function SetupPage({
               <View style={[styles.eyebrowRow, centered && styles.eyebrowCentered]}>
                 {typeof eyebrow === 'string' ? (
                   <Text style={styles.eyebrow} accessibilityLiveRegion="polite">
-                    {eyebrow.toUpperCase()}
+                    {eyebrow}
                   </Text>
                 ) : (
                   eyebrow
@@ -354,7 +355,7 @@ export function PlaceChip({ children }: { children: ReactNode }) {
 }
 
 export function EyebrowText({ children }: { children: string }) {
-  return <Text style={styles.eyebrow}>{children.toUpperCase()}</Text>;
+  return <Text style={styles.eyebrow}>{children}</Text>;
 }
 
 // ---------------------------------------------------------------- buttons
@@ -365,6 +366,7 @@ export function PrimaryButton({
   disabled,
   busy,
   icon,
+  danger,
   testID,
 }: {
   label: string;
@@ -372,6 +374,8 @@ export function PrimaryButton({
   disabled?: boolean | undefined;
   busy?: boolean | undefined;
   icon?: ReactNode;
+  /** The answer that deletes something. */
+  danger?: boolean | undefined;
   testID?: string | undefined;
 }) {
   const off = disabled || busy;
@@ -385,11 +389,12 @@ export function PrimaryButton({
       disabled={off}
       style={({ pressed }) => [
         styles.primary,
+        danger && styles.primaryDanger,
         off && styles.primaryOff,
         pressed && !off && styles.pressed,
       ]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : icon}
+      {busy ? <ActivityIndicator color={colors.onDark} /> : icon}
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );
@@ -442,7 +447,7 @@ export function SetupSection({
         <View style={styles.sectionHeader}>
           {title ? (
             <Text accessibilityRole="header" style={styles.sectionTitle}>
-              {title.toUpperCase()}
+              {title}
             </Text>
           ) : (
             <View />
@@ -458,7 +463,6 @@ export function SetupSection({
 /** A large tappable card: rooms, sensor kinds. */
 export function SetupTile({
   icon,
-  tint,
   title,
   detail,
   badge,
@@ -466,7 +470,6 @@ export function SetupTile({
   testID,
 }: {
   icon: ReactNode;
-  tint?: string | undefined;
   title: string;
   detail?: string | undefined;
   badge?: string | undefined;
@@ -481,7 +484,7 @@ export function SetupTile({
       onPress={onSelect}
       style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
     >
-      <View style={[styles.tileIcon, tint ? { backgroundColor: tint } : null]}>{icon}</View>
+      <View style={styles.tileIcon}>{icon}</View>
       <View style={styles.tileText}>
         <Text style={styles.tileTitle}>
           {title}
@@ -555,7 +558,7 @@ export function SetupNotice({
   children: ReactNode;
 }) {
   const palette = {
-    info: { bg: ss.accentSoft, fg: '#1d6684' },
+    info: { bg: ss.accentSoft, fg: colors.blue },
     warning: { bg: ss.warningSoft, fg: ss.warning },
     danger: { bg: ss.dangerSoft, fg: ss.danger },
     success: { bg: ss.successSoft, fg: ss.success },
@@ -886,7 +889,7 @@ export function ChecklistItem({
     >
       <View style={[styles.checkBullet, state === 'done' && styles.checkBulletDone]}>
         {state === 'done' ? (
-          <Check size={14} color="#fff" strokeWidth={3.4} />
+          <Check size={14} color={colors.onDark} strokeWidth={3.4} />
         ) : state === 'active' ? (
           <ActivityIndicator size="small" color={ss.accent} />
         ) : null}
@@ -901,7 +904,7 @@ export function FoundHero({ children }: { children: ReactNode }) {
     <View style={styles.foundHero}>
       <View style={styles.foundPhoto}>{children}</View>
       <View style={styles.foundBadge}>
-        <Check size={20} color="#fff" strokeWidth={3.4} />
+        <Check size={20} color={colors.onDark} strokeWidth={3.4} />
       </View>
     </View>
   );
@@ -932,31 +935,30 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   navText: { flexShrink: 1, color: ss.accent, fontSize: 16, fontWeight: '600' },
-  step: { color: ss.ink3, fontSize: 13, fontWeight: '600' },
+  step: { color: ss.ink3, fontSize: 14, fontWeight: '500' },
   close: {
     width: MIN_TOUCH,
     height: MIN_TOUCH,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ss.fill,
   },
-  progress: {
-    height: 3,
-    marginHorizontal: 20,
-    borderRadius: 3,
+  progress: { marginHorizontal: 20, flexDirection: 'row', gap: 6 },
+  progressPart: {
+    flex: 1,
+    height: 4,
+    borderRadius: 4,
     overflow: 'hidden',
     backgroundColor: ss.fill2,
   },
-  progressValue: { height: '100%', borderRadius: 3, backgroundColor: ss.accent },
+  progressValue: { height: '100%', borderRadius: 4, backgroundColor: ss.primary },
   body: { padding: 20, paddingTop: 22, paddingBottom: 28, gap: 20 },
   bodyCentered: { alignItems: 'center' },
   titles: { gap: 6, alignSelf: 'stretch' },
   titlesCentered: { alignItems: 'center', maxWidth: 420, alignSelf: 'center' },
   eyebrowRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   eyebrowCentered: { justifyContent: 'center' },
-  eyebrow: { color: ss.accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 },
-  title: { color: ss.ink, fontSize: 28, lineHeight: 33, fontWeight: '700', letterSpacing: -0.4 },
+  eyebrow: { color: ss.ink3, fontSize: 14, fontWeight: '500' },
+  title: { color: ss.ink, fontSize: 28, lineHeight: 34, fontWeight: '600' },
   subtitle: { color: ss.ink2, fontSize: 16, lineHeight: 23 },
   textCentered: { textAlign: 'center' },
   place: {
@@ -969,35 +971,38 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 6,
+    paddingBottom: 12,
     gap: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: ss.line,
     backgroundColor: 'rgba(255,255,255,0.96)',
   },
   primary: {
-    minHeight: 54,
-    borderRadius: 16,
-    paddingHorizontal: 22,
+    minHeight: 52,
+    borderRadius: radius.control,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     backgroundColor: ss.primary,
   },
+  primaryDanger: { backgroundColor: ss.danger },
   primaryOff: { opacity: 0.45 },
-  primaryText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  primaryText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
   secondary: {
-    minHeight: 54,
-    borderRadius: 16,
-    paddingHorizontal: 22,
+    minHeight: 52,
+    borderRadius: radius.control,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: ss.fill,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: ss.bg,
   },
-  secondaryText: { color: ss.ink, fontSize: 17, fontWeight: '700' },
+  secondaryText: { color: ss.ink, fontSize: 16, fontWeight: '600' },
   section: { gap: 10, alignSelf: 'stretch' },
   sectionHeader: {
     paddingHorizontal: 4,
@@ -1006,8 +1011,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  sectionTitle: { color: ss.ink2, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 },
-  sectionAside: { color: ss.ink3, fontSize: 13 },
+  sectionTitle: { color: ss.ink, fontSize: 17, fontWeight: '600' },
+  sectionAside: { color: ss.ink3, fontSize: 14 },
   tile: {
     minHeight: 76,
     paddingVertical: 14,
@@ -1016,74 +1021,64 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    borderRadius: 18,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: ss.line,
     backgroundColor: ss.bg,
-    marginBottom: 10,
+    marginBottom: 8,
     alignSelf: 'stretch',
   },
   tilePressed: { backgroundColor: ss.fill, transform: [{ scale: 0.99 }] },
-  tileIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.fill,
-  },
+  tileIcon: { width: 32, alignItems: 'center', justifyContent: 'center' },
   tileText: { flex: 1, gap: 2 },
-  tileTitle: { color: ss.ink, fontSize: 16, fontWeight: '700' },
-  tileBadge: { color: ss.success, fontSize: 12, fontWeight: '700' },
-  tileDetail: { color: ss.ink2, fontSize: 13, lineHeight: 18 },
-  list: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: 18, backgroundColor: ss.fill },
+  tileTitle: { color: ss.ink, fontSize: 16, fontWeight: '600' },
+  tileBadge: { color: ss.success, fontSize: 13, fontWeight: '600' },
+  tileDetail: { color: ss.ink2, fontSize: 14, lineHeight: 19 },
+  list: {
+    alignSelf: 'stretch',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: ss.line,
+  },
   row: {
-    minHeight: 60,
+    minHeight: 64,
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 2,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 16,
   },
   rowDivider: { borderTopWidth: 1, borderTopColor: ss.line },
   rowAccent: { backgroundColor: ss.accentSoft },
-  rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 11,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.bg,
-  },
-  rowText: { flex: 1, gap: 1 },
-  rowTitle: { color: ss.ink, fontSize: 15, fontWeight: '600' },
-  rowDetail: { color: ss.ink2, fontSize: 13, lineHeight: 18 },
+  rowIcon: { minWidth: 24, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { color: ss.ink, fontSize: 16, fontWeight: '600' },
+  rowDetail: { color: ss.ink2, fontSize: 14, lineHeight: 20 },
   notice: {
     alignSelf: 'stretch',
     padding: 14,
     flexDirection: 'row',
     gap: 12,
-    borderRadius: 16,
+    borderRadius: radius.control,
   },
-  noticeTitle: { fontSize: 15, fontWeight: '700' },
+  noticeTitle: { fontSize: 15, fontWeight: '600' },
   noticeText: { fontSize: 14, lineHeight: 21 },
   segmented: {
     alignSelf: 'stretch',
     padding: 3,
     flexDirection: 'row',
-    borderRadius: 14,
-    backgroundColor: ss.fill,
+    borderRadius: radius.control,
+    backgroundColor: ss.fill2,
   },
   segment: {
     flex: 1,
     minHeight: 44,
     paddingHorizontal: 6,
-    borderRadius: 11,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentSelected: { backgroundColor: ss.bg },
+  segmentSelected: { backgroundColor: ss.bg, ...shadows.card },
   segmentText: { color: ss.ink2, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   segmentTextSelected: { color: ss.ink },
   choices: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -1093,22 +1088,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: ss.line,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
     backgroundColor: ss.bg,
   },
   choiceSelected: { borderColor: ss.accent, backgroundColor: ss.accentSoft },
   choiceText: { color: ss.ink, fontSize: 15, fontWeight: '600' },
   choiceTextSelected: { color: ss.accent },
   field: { alignSelf: 'stretch', gap: 6 },
-  fieldLabel: { color: ss.ink, fontSize: 14, fontWeight: '700' },
+  fieldLabel: { color: ss.ink, fontSize: 14, fontWeight: '600' },
   input: {
     minHeight: MIN_TOUCH,
     paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: ss.line,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
     backgroundColor: ss.bg,
     color: ss.ink,
     fontSize: 16,
@@ -1139,12 +1134,10 @@ const styles = StyleSheet.create({
   steps: { alignSelf: 'stretch', gap: 10 },
   stepsCompact: { gap: 8 },
   stepRow: {
-    padding: 14,
+    paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 14,
-    borderRadius: 16,
-    backgroundColor: ss.fill,
   },
   stepNumber: {
     width: 28,
@@ -1154,19 +1147,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ss.primary,
   },
-  stepNumberText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  stepNumberText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
   stepText: { flex: 1, color: ss.ink, fontSize: 15, lineHeight: 22 },
   pictureFallback: { alignItems: 'center', justifyContent: 'center', gap: 4 },
-  pictureFallbackText: { color: ss.ink3, fontSize: 11 },
+  pictureFallbackText: { color: ss.ink3, fontSize: 13 },
   heroIcon: {
     width: 88,
     height: 88,
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dcedf5',
+    backgroundColor: colors.blueSoft,
   },
-  heroIconWarning: { backgroundColor: '#fbecd0' },
+  heroIconWarning: { backgroundColor: colors.warnSoft },
   productHero: {
     alignSelf: 'stretch',
     height: 210,
@@ -1185,7 +1178,7 @@ const styles = StyleSheet.create({
     padding: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   checkItem: {
     paddingVertical: 8,
@@ -1215,7 +1208,7 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eef3f6',
+    backgroundColor: colors.fill,
   },
   foundBadge: {
     position: 'absolute',
@@ -1228,7 +1221,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ss.success,
     borderWidth: 3,
-    borderColor: '#fff',
+    borderColor: colors.surface,
   },
 });
 

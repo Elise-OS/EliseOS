@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { tvChannelByUrl, type ScreenCommand, type ScreenSnapshot } from '@elise/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { mobileApi, type ScreenTvStatus } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { MobileScreenTabs } from './MobileScreenTabs';
@@ -10,22 +10,8 @@ import { TvChannelLogo } from './TvChannelLogo';
 import { dateLocale } from '../i18n';
 import { t } from '../i18n';
 import { preloadMobileJitsi } from './jitsi-preload';
-
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  cream: '#F5F0E8',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  green: '#4F8569',
-  paleGreen: '#E5EFE8',
-  amber: '#D99A55',
-  paleAmber: '#F7E9D7',
-  red: '#B74747',
-  paleBlue: '#E8F0F3',
-};
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 export function MobileScreenPanel({
   server,
@@ -217,7 +203,7 @@ export function MobileScreenPanel({
       <View style={s.card}>
         <View style={s.cardHead}>
           <View style={s.miniIcon}>
-            <Ionicons name="desktop-outline" size={18} color={c.blue} />
+            <Ionicons name="desktop-outline" size={18} color={colors.blue} />
           </View>
           <View style={s.flex}>
             <Text style={s.cardTitle}>{t('mobileScreenPanel.onTheTvNow')}</Text>
@@ -247,7 +233,7 @@ export function MobileScreenPanel({
                       : 'play-outline'
                 }
                 size={19}
-                color={currentMedia ? c.green : c.accent}
+                color={currentMedia ? colors.ok : colors.blue}
               />
             </View>
           )}
@@ -274,7 +260,7 @@ export function MobileScreenPanel({
                   <Ionicons
                     name={playback?.paused || playback?.asleep ? 'play' : 'pause'}
                     size={18}
-                    color={c.blue}
+                    color={colors.blue}
                   />
                   <Text style={s.commandLabel}>
                     {playback?.paused || playback?.asleep
@@ -289,13 +275,13 @@ export function MobileScreenPanel({
                   style={s.commandButton}
                   onPress={() => void run({ action: 'stop' })}
                 >
-                  <Ionicons name="stop" size={17} color={c.blue} />
+                  <Ionicons name="stop" size={17} color={colors.blue} />
                   <Text style={s.commandLabel}>{t('mobileScreenPanel.stop')}</Text>
                 </Pressable>
               ) : null}
             </View>
             <View style={s.volumeRow}>
-              <Ionicons name="volume-low-outline" size={18} color={c.accent} />
+              <Ionicons name="volume-low-outline" size={18} color={colors.blue} />
               <Text style={s.volumeLabel}>{t('mobileScreenPanel.volume')}</Text>
               <Pressable
                 accessibilityLabel={t('mobileScreenPanel.volumeDown')}
@@ -305,7 +291,7 @@ export function MobileScreenPanel({
                   void run({ action: 'volume', volume: Math.max(0, (playback?.volume ?? 0) - 5) })
                 }
               >
-                <Ionicons name="remove" size={16} color={c.blue} />
+                <Ionicons name="remove" size={16} color={colors.blue} />
               </Pressable>
               <Text style={s.volumeValue}>{playback?.volume ?? 0}%</Text>
               <Pressable
@@ -316,7 +302,7 @@ export function MobileScreenPanel({
                   void run({ action: 'volume', volume: Math.min(100, (playback?.volume ?? 0) + 5) })
                 }
               >
-                <Ionicons name="add" size={16} color={c.blue} />
+                <Ionicons name="add" size={16} color={colors.blue} />
               </Pressable>
             </View>
           </>
@@ -331,7 +317,7 @@ export function MobileScreenPanel({
         <View style={s.card}>
           <View style={s.cardHead}>
             <View style={[s.miniIcon, s.miniIconAmber]}>
-              <Ionicons name="calendar-outline" size={18} color={c.amber} />
+              <Ionicons name="calendar-outline" size={18} color={colors.amber} />
             </View>
             <View style={s.flex}>
               <Text style={s.cardTitle}>
@@ -363,7 +349,7 @@ export function MobileScreenPanel({
               <Ionicons
                 name={item.type === 'visit' ? 'people-outline' : 'calendar-outline'}
                 size={15}
-                color={c.accent}
+                color={colors.blue}
               />
               <Text style={s.detail}>
                 {item.title} ·{' '}
@@ -405,7 +391,7 @@ export function MobileScreenPanel({
                 onPress={() => setStatusOpen(false)}
                 style={s.close}
               >
-                <Ionicons name="close" size={22} color={c.navy} />
+                <Ionicons name="close" size={22} color={colors.ink} />
               </Pressable>
             </View>
             <View style={s.statusList}>
@@ -471,7 +457,7 @@ export function MobileScreenPanel({
                   accessibilityLabel={t('mobileScreenPanel.allowVideoCalls')}
                   value={snapshot.state.settings.consent}
                   disabled={busy}
-                  trackColor={{ true: c.green, false: c.line }}
+                  trackColor={{ true: colors.okMid, false: colors.line }}
                   onValueChange={(value) => void setCallConsent(value)}
                 />
               </View>
@@ -488,7 +474,7 @@ export function MobileScreenPanel({
                 style={[s.reclaimButton, busy && s.reclaimButtonDisabled]}
                 onPress={() => void reclaimTv()}
               >
-                <Ionicons name="power-outline" size={18} color="#fff" />
+                <Ionicons name="power-outline" size={18} color={colors.onDark} />
                 <Text style={s.reclaimButtonText}>
                   {busy ? t('mobileScreenPanel.takingOver') : t('mobileScreenPanel.takeOverTheTv')}
                 </Text>
@@ -512,7 +498,7 @@ function EquipmentLine({
 }) {
   return (
     <View style={s.equipmentLine}>
-      <Ionicons name={icon} size={16} color={ready ? c.green : c.amber} />
+      <Ionicons name={icon} size={16} color={ready ? colors.ok : colors.amber} />
       <Text style={[s.equipmentLabel, ready && s.equipmentReady]}>{text}</Text>
     </View>
   );
@@ -527,28 +513,28 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  eyebrow: { color: c.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
-  title: { marginTop: 3, color: c.navy, fontFamily: 'Georgia', fontSize: 28 },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  title: { marginTop: 3, color: colors.ink, fontSize: 28 },
   statusButton: {
     width: 42,
     height: 42,
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
   },
   statusDot: { width: 12, height: 12, borderRadius: 6 },
-  statusDot_ready: { backgroundColor: c.green },
-  statusDot_warning: { backgroundColor: c.amber },
-  statusDot_offline: { backgroundColor: c.red },
+  statusDot_ready: { backgroundColor: colors.okMid },
+  statusDot_warning: { backgroundColor: colors.amber },
+  statusDot_offline: { backgroundColor: colors.alert },
   card: {
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
     gap: 9,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -558,28 +544,28 @@ const s = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  miniIconAmber: { backgroundColor: c.paleAmber },
-  cardTitle: { color: c.navy, fontSize: 15, fontWeight: '900' },
-  detail: { marginTop: 3, color: c.muted, fontSize: 12, lineHeight: 19 },
+  miniIconAmber: { backgroundColor: colors.warnSoft },
+  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  detail: { marginTop: 3, color: colors.ink3, fontSize: 13, lineHeight: 19 },
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 10,
-    color: c.green,
-    backgroundColor: c.paleGreen,
-    fontSize: 11,
-    fontWeight: '900',
+    color: colors.ok,
+    backgroundColor: colors.okSoft,
+    fontSize: 13,
+    fontWeight: '600',
   },
   badgeMuted: {
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 10,
-    color: c.muted,
-    backgroundColor: '#EAE6DF',
-    fontSize: 11,
-    fontWeight: '900',
+    color: colors.ink3,
+    backgroundColor: colors.fill2,
+    fontSize: 13,
+    fontWeight: '600',
   },
   playback: {
     minHeight: 54,
@@ -588,7 +574,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: '#F2F0EA',
+    backgroundColor: colors.fill,
   },
   playbackIcon: {
     width: 35,
@@ -596,11 +582,11 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  playbackIconLive: { backgroundColor: c.paleGreen },
+  playbackIconLive: { backgroundColor: colors.okSoft },
   playbackLogo: { width: 52, height: 35, borderRadius: 10 },
-  contentTitle: { marginTop: 2, color: c.navy, fontSize: 14, fontWeight: '800' },
+  contentTitle: { marginTop: 2, color: colors.ink, fontSize: 14, fontWeight: '600' },
   commandRow: { flexDirection: 'row', gap: 7 },
   commandButton: {
     minHeight: 39,
@@ -611,9 +597,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  commandLabel: { color: c.blue, fontSize: 12, fontWeight: '800' },
+  commandLabel: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   volumeRow: {
     minHeight: 41,
     paddingHorizontal: 8,
@@ -621,18 +607,24 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#F3F0EA',
+    backgroundColor: colors.fill,
   },
-  volumeLabel: { flex: 1, color: c.navy, fontSize: 12, fontWeight: '800' },
+  volumeLabel: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '600' },
   volumeButton: {
     width: 36,
     height: 36,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  volumeValue: { width: 34, color: c.navy, textAlign: 'center', fontSize: 12, fontWeight: '900' },
+  volumeValue: {
+    width: 34,
+    color: colors.ink,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '600',
+  },
   equipmentLine: {
     minHeight: 30,
     paddingHorizontal: 3,
@@ -640,17 +632,17 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  equipmentLabel: { flex: 1, color: c.navy, fontSize: 13, fontWeight: '700' },
-  equipmentReady: { color: c.green },
-  visitTime: { color: c.accent, fontSize: 13, fontWeight: '800' },
+  equipmentLabel: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '600' },
+  equipmentReady: { color: colors.ok },
+  visitTime: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   agendaRow: { minHeight: 27, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  message: { color: c.navy, fontFamily: 'Georgia', fontSize: 17, lineHeight: 24 },
+  message: { color: colors.ink, fontSize: 17, lineHeight: 24 },
   error: {
     padding: 10,
     borderRadius: 10,
-    color: c.red,
-    backgroundColor: c.paleAmber,
-    fontSize: 12,
+    color: colors.alert,
+    backgroundColor: colors.warnSoft,
+    fontSize: 13,
   },
   statusOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   statusBackdrop: {
@@ -662,24 +654,24 @@ const s = StyleSheet.create({
     maxWidth: 380,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: c.cream,
+    backgroundColor: colors.ground,
     gap: 8,
   },
-  statusModalTitle: { color: c.navy, fontFamily: 'Georgia', fontSize: 21 },
+  statusModalTitle: { color: colors.ink, fontSize: 21 },
   statusList: { gap: 2 },
-  statusError: { color: c.red, fontSize: 13 },
+  statusError: { color: colors.alert, fontSize: 13 },
   consentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: c.paleAmber,
+    backgroundColor: colors.warnSoft,
   },
-  consentRowOn: { backgroundColor: c.paleGreen },
+  consentRowOn: { backgroundColor: colors.okSoft },
   consentText: { flex: 1, gap: 2 },
-  consentTitle: { color: c.navy, fontSize: 15, fontWeight: '700' },
-  consentHint: { color: c.muted, fontSize: 13 },
+  consentTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  consentHint: { color: colors.ink3, fontSize: 13 },
   reclaimButton: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -688,10 +680,10 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
   reclaimButtonDisabled: { opacity: 0.65 },
-  reclaimButtonText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  reclaimButtonText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
   modalHeader: {
     minHeight: 58,
     paddingHorizontal: 16,
@@ -705,6 +697,6 @@ const s = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
 });

@@ -4,16 +4,22 @@ import { MobileScreenPanel } from '../screen/MobileScreenPanel';
 import { MobileWelcomePanel } from './MobileWelcomePanel';
 import { MobilePeoplePanel } from './MobilePeoplePanel';
 import { MobileSettingsPanel } from './MobileSettingsPanel';
-import { MobileHomePlanPanel } from './MobileHomePlanPanel';
+import { MobileHomePlanPanel, roomSensorCount } from './MobileHomePlanPanel';
 import { NightPathCard } from '../nightPath/NightPathCard';
 import { canManageNightPaths, residentFirstName } from '../nightPath/night-path-view';
-import { AddSensorSheet } from '../sensors/AddSensorFlow';
+import { AddSensorFlow, AddSensorSheet, type SensorFlowApi } from '../sensors/AddSensorFlow';
 import { sensorFlowApiFor } from '../sensors/pairingApi';
+import {
+  HomeConfigurationSheet,
+  type HomeConfigurationApi,
+  type HomeConfigurationTarget,
+} from '../home/HomeConfigurationSheet';
+import { HomeSetupBanner, HomeSetupInvite } from '../home/HomeSetupInvite';
 import { AppleLiquidGlassBackground } from './AppleLiquidGlassBackground';
 import { type MobileCallEnd, MobileCallOverlay } from '../screen/MobileCallOverlay';
 import { Ionicons } from '@expo/vector-icons';
 import { Sofa } from 'lucide-react-native';
-import { configuredHomeDevicesForCategory } from '@elise/contracts';
+import { configuredHomeDevicesForCategory, shouldRunHomeSetup } from '@elise/contracts';
 import NetInfo from '@react-native-community/netinfo';
 import type {
   ActivityEvent,
@@ -36,8 +42,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import EventSource, { type MessageEvent } from 'react-native-sse';
@@ -67,6 +71,7 @@ import { colors } from '../theme';
 import { dateLocale } from '../locale';
 import { currentLanguage, t, type Language } from '../i18n';
 import { TabBarSpaceContext, useTabBarPadding } from './tabBarSpace';
+import { Text, TextInput } from '../ui/Text';
 
 type Tab = 'home' | 'activity' | 'alerts' | 'house' | 'journal' | 'screen' | 'people' | 'settings';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -210,6 +215,8 @@ interface DashboardAppProps {
   locale: Language;
   onLocaleChange: (locale: Language) => void;
   onLogout: () => Promise<void>;
+  /** Right after the installation: ask for the rooms at once if the home has none. */
+  startHomeSetup?: boolean;
 }
 
 export function DashboardApp({
@@ -219,6 +226,7 @@ export function DashboardApp({
   locale,
   onLocaleChange,
   onLogout,
+  startHomeSetup = false,
 }: DashboardAppProps) {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -236,6 +244,8 @@ export function DashboardApp({
   const [settingsSection, setSettingsSection] = useState<'general' | 'rules' | 'notifications'>(
     'general',
   );
+  const [homeConfig, setHomeConfig] = useState<HomeConfigurationTarget | null>(null);
+  const homeSetupAsked = useRef(!startHomeSetup);
   const [mobileCallId, setMobileCallId] = useState<string | null>(null);
   const [mobileCallJoin, setMobileCallJoin] = useState<ScreenJoin | null>(null);
   const [mobileCallJoinError, setMobileCallJoinError] = useState('');
@@ -322,6 +332,41 @@ export function DashboardApp({
     queryFn: () => mobileApi.sensorProtocols(server, token),
   });
   const screenRole = currentUser.data?.role ?? 'VIEWER';
+  const canConfigure = currentUser.data?.capabilities.includes('configuration:manage') ?? false;
+  const household = useQuery({
+    queryKey: [...rootKey, 'household'],
+    queryFn: () => mobileApi.household(server, token),
+    enabled: canConfigure,
+  });
+  const home = household.data?.home;
+  const needsHomeSetup =
+    homePlan.data !== undefined &&
+    !(canConfigure && household.isPending) &&
+    shouldRunHomeSetup({ plan: homePlan.data, installationStatus: home?.installationStatus });
+  useEffect(() => {
+    if (homeSetupAsked.current || !canConfigure || household.isPending || !homePlan.data) return;
+    homeSetupAsked.current = true;
+    if (!needsHomeSetup) return;
+    setTab('house');
+    setHomeConfig('SETUP');
+  }, [canConfigure, homePlan.data, household.isPending, needsHomeSetup]);
+  const sensorApi = useMemo(() => sensorFlowApiFor(server, token), [server, token]);
+  const refetchHousehold = household.refetch;
+  const homeConfigApi = useMemo<HomeConfigurationApi>(
+    () => ({
+      load: () => mobileApi.homePlan(server, token),
+      save: (plan) => mobileApi.saveHomePlan(server, token, plan),
+      rename: home
+        ? async (name) => {
+            const { type, timezone } = home;
+            const address = home.address ?? '';
+            await mobileApi.updateHome(server, token, { name, type, address, timezone });
+            await refetchHousehold();
+          }
+        : undefined,
+    }),
+    [home, refetchHousehold, server, token],
+  );
 
   const startMobileCall = async () => {
     if (demoMode) {
@@ -518,6 +563,7 @@ export function DashboardApp({
             alerts: ['overview', 'alerts', 'alert-summary'],
             household: [
               'overview',
+              'household',
               'home-plan',
               'sensor-devices',
               'sensor-protocols',
@@ -658,12 +704,12 @@ export function DashboardApp({
             setTab('settings');
           }}
         >
-          <Ionicons name="notifications-off-outline" size={20} color={colors.red} />
+          <Ionicons name="notifications-off-outline" size={20} color={colors.alert} />
           <View style={styles.pushWarningCopy}>
             <Text style={styles.pushWarningTitle}>{t('dashboardApp.phoneGetsNoAlerts')}</Text>
             <Text style={styles.pushWarningText}>{t('dashboardApp.phoneGetsNoAlertsHelp')}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.red} />
+          <Ionicons name="chevron-forward" size={18} color={colors.alert} />
         </Pressable>
       ) : null}
       {demoMode ? (
@@ -693,6 +739,9 @@ export function DashboardApp({
             <Ionicons name="menu-outline" size={23} color={colors.blue} />
           </Pressable>
         </View>
+      ) : null}
+      {tab === 'home' && canConfigure && needsHomeSetup ? (
+        <HomeSetupBanner onStart={() => setHomeConfig('SETUP')} />
       ) : null}
       <TabBarSpaceContext.Provider value={tabBarSpace}>
         <View style={styles.content}>
@@ -764,15 +813,15 @@ export function DashboardApp({
               protocols={sensorProtocols.data ?? []}
               server={server}
               token={token}
-              canAddSensor={
-                currentUser.data?.capabilities.includes('configuration:manage') ?? false
-              }
+              canConfigure={canConfigure}
+              needsHomeSetup={needsHomeSetup}
+              onConfigureHome={setHomeConfig}
               residentFirstName={residentFirstName(
                 homeSummary.data?.residentName || overview.data?.home?.resident,
               )}
               canManageNightPaths={canManageNightPaths(currentUser.data?.role)}
+              sensorApi={sensorApi}
               onSensorsChanged={invalidateAll}
-              locale={locale}
               refreshing={
                 cameras.isRefetching ||
                 sensorDevices.isRefetching ||
@@ -853,6 +902,34 @@ export function DashboardApp({
           )}
         </View>
       </TabBarSpaceContext.Provider>
+      {homeConfig && homePlan.data ? (
+        <HomeConfigurationSheet
+          plan={homePlan.data}
+          target={homeConfig}
+          api={homeConfigApi}
+          homeName={home?.name}
+          sensorCount={(roomId) =>
+            homePlan.data ? roomSensorCount(homePlan.data, roomId, sensorDevices.data ?? []) : 0
+          }
+          onChanged={(plan) => {
+            queryClient.setQueryData([...rootKey, 'home-plan'], plan);
+            void invalidateAll();
+          }}
+          afterSetup={(plan) => (
+            <AddSensorFlow
+              plan={plan}
+              devices={sensorDevices.data ?? []}
+              api={sensorApi}
+              onClose={() => setHomeConfig(null)}
+              onInstalled={invalidateAll}
+            />
+          )}
+          onClose={() => {
+            if (homeConfig === 'SETUP') setTab('house');
+            setHomeConfig(null);
+          }}
+        />
+      ) : null}
       <MobileCallOverlay
         visible={Boolean(mobileCallId)}
         residentName={screen.data?.resident ?? overview.data?.home?.resident ?? 'Élise'}
@@ -890,14 +967,14 @@ export function DashboardApp({
               <View style={[styles.tabIcon, active && styles.tabIconActive]}>
                 {item.id === 'house' ? (
                   <Sofa
-                    color={active ? colors.blue : colors.muted}
+                    color={active ? colors.blue : colors.ink3}
                     size={22}
                     strokeWidth={active ? 2.25 : 1.9}
                   />
                 ) : (
                   <Ionicons
                     name={active ? item.active : item.icon}
-                    color={active ? colors.blue : colors.muted}
+                    color={active ? colors.blue : colors.ink3}
                     size={21}
                   />
                 )}
@@ -927,7 +1004,7 @@ export function DashboardApp({
                 <Text style={styles.pagesTitle}>{t('dashboardApp.allPages')}</Text>
               </View>
               <Pressable style={styles.close} onPress={() => setPagesOpen(false)}>
-                <Ionicons name="close" size={22} color={colors.navy} />
+                <Ionicons name="close" size={22} color={colors.ink} />
               </Pressable>
             </View>
             {(
@@ -950,7 +1027,7 @@ export function DashboardApp({
                   <Ionicons name={icon} size={20} color={colors.blue} />
                 </View>
                 <Text style={styles.pageMenuLabel}>{label}</Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                <Ionicons name="chevron-forward" size={18} color={colors.ink3} />
               </Pressable>
             ))}
             <Pressable
@@ -962,12 +1039,12 @@ export function DashboardApp({
               }}
             >
               <View style={styles.pageMenuIcon}>
-                <Ionicons name="log-out-outline" size={20} color={colors.red} />
+                <Ionicons name="log-out-outline" size={20} color={colors.alert} />
               </View>
               <Text style={[styles.pageMenuLabel, styles.pageMenuLabelDanger]}>
                 {demoMode ? t('dashboardApp.exitDemo') : t('dashboardApp.signOut2')}
               </Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+              <Ionicons name="chevron-forward" size={18} color={colors.ink3} />
             </Pressable>
           </View>
         </Pressable>
@@ -1099,7 +1176,7 @@ function ActivityTab({
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
       <SectionTitle eyebrow={t('dashboardApp.analysis')} title={t('dashboardApp.activity')} />
       <View style={styles.activityReliableBanner}>
-        <Ionicons name="checkmark-circle-outline" size={18} color={colors.green} />
+        <Ionicons name="checkmark-circle-outline" size={18} color={colors.ok} />
         <Text style={styles.activityReliableText}>
           {lastReliable
             ? t('dashboardApp.theLatestReliableActivityWas', {
@@ -1247,7 +1324,7 @@ function ActivityTab({
             </View>
             <View style={styles.timelineDotLive} />
             <View style={styles.liveCard}>
-              <Ionicons name="footsteps-outline" size={18} color={colors.green} />
+              <Ionicons name="footsteps-outline" size={18} color={colors.ok} />
               <View style={styles.rowCopy}>
                 <Text style={styles.rowTitle}>{mobileActivityPresence(homeSummary)}</Text>
                 <Text style={styles.rowDetail}>{t('dashboardApp.currentSituation')}</Text>
@@ -1291,7 +1368,7 @@ function ActivityTab({
                 <Ionicons
                   name={expanded === sequence.id ? 'chevron-up' : 'chevron-down'}
                   size={16}
-                  color={colors.muted}
+                  color={colors.ink3}
                 />
               </View>
             </Pressable>
@@ -1523,7 +1600,7 @@ function MomentStat({
         <Ionicons
           name={icon}
           size={17}
-          color={tone === 'green' ? colors.green : tone === 'amber' ? colors.amber : colors.blue}
+          color={tone === 'green' ? colors.ok : tone === 'amber' ? colors.amber : colors.blue}
         />
       </View>
       <Text style={styles.momentValue}>{value}</Text>
@@ -1770,8 +1847,8 @@ function AlertsTab({
       >
         <SafetySensorCard
           icon="shield-outline"
-          iconColor="#7252AC"
-          iconBackground="#F2EDFB"
+          iconColor={colors.ink3}
+          iconBackground={colors.blueSoft}
           eyebrow={t('dashboardApp.personalSafety')}
           title={t('dashboardApp.fallDetection')}
           coverage={fallCoverage}
@@ -1780,8 +1857,8 @@ function AlertsTab({
         />
         <SafetySensorCard
           icon="flame-outline"
-          iconColor="#B45B54"
-          iconBackground="#FCF0ED"
+          iconColor={colors.alert}
+          iconBackground={colors.alertSoft}
           eyebrow={t('dashboardApp.homeSafety')}
           title={t('dashboardApp.smokeDetection')}
           coverage={smokeCoverage}
@@ -1790,8 +1867,8 @@ function AlertsTab({
         />
         <SafetySensorCard
           icon="water-outline"
-          iconColor="#307BA7"
-          iconBackground="#E9F5FC"
+          iconColor={colors.blue}
+          iconBackground={colors.blueSoft}
           eyebrow={t('dashboardApp.homeSafety')}
           title={t('dashboardApp.waterLeakDetection')}
           coverage={waterCoverage}
@@ -1808,7 +1885,7 @@ function AlertsTab({
         <Ionicons
           name="shield-checkmark-outline"
           size={22}
-          color={(urgentCount.data?.urgentCount ?? 0) > 0 ? colors.red : colors.green}
+          color={(urgentCount.data?.urgentCount ?? 0) > 0 ? colors.alert : colors.ok}
         />
         <View style={styles.rowCopy}>
           <Text style={styles.rowTitle}>
@@ -1853,7 +1930,7 @@ function AlertsTab({
         <Ionicons
           name={filtersOpen ? 'chevron-up' : 'chevron-down'}
           size={15}
-          color={colors.muted}
+          color={colors.ink3}
         />
       </Pressable>
       {filtersOpen ? (
@@ -1982,10 +2059,10 @@ function AlertsTab({
                 {
                   backgroundColor:
                     item.severity === 'URGENT'
-                      ? colors.red
+                      ? colors.alert
                       : item.severity === 'ATTENTION'
                         ? colors.amber
-                        : colors.accent,
+                        : colors.blue,
                 },
               ]}
             />
@@ -2007,7 +2084,7 @@ function AlertsTab({
                 {alertExplanationText(item)}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <Ionicons name="chevron-forward" size={18} color={colors.ink3} />
           </Pressable>
         ))}
         {!visible.length ? (
@@ -2102,7 +2179,7 @@ function AlertsTab({
         <SafeAreaView style={styles.modal}>
           <View style={styles.modalHeader}>
             <Pressable style={styles.close} onPress={closeDetail}>
-              <Ionicons name="close" size={22} color={colors.navy} />
+              <Ionicons name="close" size={22} color={colors.ink} />
             </Pressable>
             <Text style={styles.modalLabel}>{t('dashboardApp.alertDetails')}</Text>
             <View style={styles.close} />
@@ -2112,10 +2189,10 @@ function AlertsTab({
               <View
                 style={[
                   styles.largeAlertIcon,
-                  { backgroundColor: selected.severity === 'URGENT' ? colors.red : colors.amber },
+                  { backgroundColor: selected.severity === 'URGENT' ? colors.alert : colors.amber },
                 ]}
               >
-                <Ionicons name="notifications" color="#fff" size={30} />
+                <Ionicons name="notifications" color={colors.onDark} size={30} />
               </View>
               <Text style={styles.modalTitle}>{alertTitleText(selected)}</Text>
               <Text style={styles.modalDate}>{fullDate(selected.openedAt, timezone)}</Text>
@@ -2171,7 +2248,7 @@ function AlertsTab({
                       style={styles.mobileSnapshotButton}
                       onPress={() => setSnapshotVisible(true)}
                     >
-                      <Ionicons name="image-outline" size={18} color={colors.green} />
+                      <Ionicons name="image-outline" size={18} color={colors.ok} />
                       <Text style={styles.mobileSnapshotButtonText}>
                         {t('dashboardApp.showTheRoomSnapshot')}
                       </Text>
@@ -2327,17 +2404,22 @@ function HouseTab({
   protocols,
   server,
   token,
-  canAddSensor,
+  canConfigure,
+  needsHomeSetup,
+  onConfigureHome,
+  sensorApi,
   residentFirstName: resident,
   canManageNightPaths: canManageNight,
   onSensorsChanged,
-  locale,
   refreshing,
   onRefresh,
 }: {
   server: SavedServer;
   token: string;
-  canAddSensor: boolean;
+  canConfigure: boolean;
+  needsHomeSetup: boolean;
+  onConfigureHome: (target: HomeConfigurationTarget) => void;
+  sensorApi: SensorFlowApi;
   residentFirstName: string;
   canManageNightPaths: boolean;
   onSensorsChanged: () => void;
@@ -2348,13 +2430,11 @@ function HouseTab({
   homePlanLoading: boolean;
   homePlanError: boolean;
   protocols: Array<{ id: string; available: boolean; native: boolean }>;
-  locale: Language;
   refreshing: boolean;
   onRefresh: () => void;
 }) {
   const [roomDetailOpen, setRoomDetailOpen] = useState(false);
   const [addingSensor, setAddingSensor] = useState<{ roomId?: string } | null>(null);
-  const sensorApi = useMemo(() => sensorFlowApiFor(server, token), [server, token]);
   const sensorCounts = sensorDevices?.reduce(
     (counts, device) => {
       counts[mobileSensorDeviceHealth(device)] += 1;
@@ -2368,22 +2448,30 @@ function HouseTab({
       {!roomDetailOpen && (
         <SectionTitle eyebrow={t('dashboardApp.household')} title={t('dashboardApp.theHome2')} />
       )}
-      <MobileHomePlanPanel
-        plan={homePlan}
-        sensorDevices={sensorDevices}
-        cameras={cameras}
-        imageBaseUrl={imageBaseUrl}
-        loading={homePlanLoading}
-        error={homePlanError}
-        locale={locale}
-        onRefresh={onRefresh}
-        onRoomDetailChange={setRoomDetailOpen}
-        onAddSensor={
-          canAddSensor && homePlan
-            ? (roomId) => setAddingSensor(roomId ? { roomId } : {})
-            : undefined
-        }
-      />
+      {homePlan && needsHomeSetup ? (
+        <HomeSetupInvite
+          resume={homePlan.levels.some(({ rooms }) => rooms.length > 0)}
+          onStart={canConfigure ? () => onConfigureHome('SETUP') : undefined}
+        />
+      ) : (
+        <MobileHomePlanPanel
+          plan={homePlan}
+          sensorDevices={sensorDevices}
+          cameras={cameras}
+          imageBaseUrl={imageBaseUrl}
+          loading={homePlanLoading}
+          error={homePlanError}
+          onRefresh={onRefresh}
+          onRoomDetailChange={setRoomDetailOpen}
+          onAddSensor={
+            canConfigure && homePlan
+              ? (roomId) => setAddingSensor(roomId ? { roomId } : {})
+              : undefined
+          }
+          onManageRooms={canConfigure ? () => onConfigureHome('MANAGE') : undefined}
+          onEditRoom={canConfigure ? (roomId) => onConfigureHome({ roomId }) : undefined}
+        />
+      )}
       {addingSensor && homePlan ? (
         <AddSensorSheet
           plan={homePlan}
@@ -2394,7 +2482,7 @@ function HouseTab({
           onInstalled={onSensorsChanged}
         />
       ) : null}
-      {!roomDetailOpen && !canAddSensor && homePlan ? (
+      {!roomDetailOpen && !canConfigure && homePlan && !needsHomeSetup ? (
         <Text style={styles.addSensorHint}>{t('mobileSensors.adminOnly')}</Text>
       ) : null}
       {!roomDetailOpen && homePlan ? (
@@ -2414,7 +2502,7 @@ function HouseTab({
           <EquipmentStateRow
             label={t('dashboardApp.online')}
             value={sensorCounts?.ONLINE ?? '—'}
-            color={colors.green}
+            color={colors.ok}
           />
           <EquipmentStateRow
             label={t('dashboardApp.degraded')}
@@ -2424,7 +2512,7 @@ function HouseTab({
           <EquipmentStateRow
             label={t('dashboardApp.offline')}
             value={sensorCounts?.OFFLINE ?? '—'}
-            color={colors.red}
+            color={colors.alert}
           />
           <EquipmentStateRow
             label={t('dashboardApp.camerasAvailable')}
@@ -2432,7 +2520,7 @@ function HouseTab({
             color={colors.blue}
           />
           <View style={styles.protocolRow}>
-            <Ionicons name="radio-outline" size={18} color={colors.accent} />
+            <Ionicons name="radio-outline" size={18} color={colors.blue} />
             <Text style={styles.rowTitle}>{t('dashboardApp.zigbeeNetwork')}</Text>
             <Text style={styles.protocolState}>
               {protocols.find(({ id }) => id === 'zigbee')?.available
@@ -2633,10 +2721,10 @@ function JournalTab({
                             size={18}
                             color={
                               meta.tone === 'green'
-                                ? '#26714E'
+                                ? colors.ok
                                 : meta.tone === 'amber'
-                                  ? '#A7681C'
-                                  : '#28659A'
+                                  ? colors.warn
+                                  : colors.blue
                             }
                           />
                         </View>
@@ -2655,7 +2743,7 @@ function JournalTab({
                         <Ionicons
                           name="chevron-forward"
                           size={17}
-                          color="#4F6786"
+                          color={colors.ink3}
                           style={styles.journalEntryChevron}
                         />
                       </View>
@@ -2721,7 +2809,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 function Empty({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={25} color={colors.green} />
+      <Ionicons name={icon} size={25} color={colors.ok} />
       <Text style={styles.emptyText}>{text}</Text>
     </View>
   );
@@ -2736,35 +2824,35 @@ function LoadMore({ onPress }: { onPress: () => void }) {
 }
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 58 : 56;
 const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: colors.cream },
+  shell: { flex: 1, backgroundColor: colors.ground },
   pushWarning: {
     minHeight: 58,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: colors.redSoft,
+    backgroundColor: colors.alertSoft,
     borderBottomWidth: 1,
-    borderBottomColor: '#EBCBCB',
+    borderBottomColor: colors.alertLine,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
   },
   pushWarningCopy: { flex: 1 },
-  pushWarningTitle: { color: colors.red, fontSize: 15, fontWeight: '900' },
-  pushWarningText: { color: colors.navy, fontSize: 14, lineHeight: 19, marginTop: 1 },
+  pushWarningTitle: { color: colors.alert, fontSize: 15, fontWeight: '600' },
+  pushWarningText: { color: colors.ink, fontSize: 14, lineHeight: 19, marginTop: 1 },
   demoBanner: {
     minHeight: 38,
     paddingHorizontal: 16,
-    backgroundColor: '#E6EEE9',
+    backgroundColor: colors.okSoft,
     borderBottomWidth: 1,
-    borderBottomColor: '#D1DDD5',
+    borderBottomColor: colors.okLine,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   demoBannerLabel: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  demoBannerText: { color: colors.blue, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  demoBannerText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   demoExitButton: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 8 },
-  demoExitText: { color: colors.blue, fontSize: 14, fontWeight: '900' },
+  demoExitText: { color: colors.blue, fontSize: 14, fontWeight: '600' },
   content: { flex: 1, paddingTop: 16 },
   appHeader: {
     minHeight: 52,
@@ -2786,10 +2874,10 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
     borderRadius: Platform.OS === 'ios' ? TAB_BAR_HEIGHT / 2 : 0,
     flexDirection: 'row',
-    backgroundColor: Platform.OS === 'ios' ? 'transparent' : colors.paper,
+    backgroundColor: Platform.OS === 'ios' ? 'transparent' : colors.surface,
     ...(Platform.OS === 'ios'
       ? {
-          shadowColor: '#172B3D',
+          shadowColor: colors.ink,
           shadowOpacity: 0.1,
           shadowRadius: 18,
           shadowOffset: { width: 0, height: 6 },
@@ -2798,15 +2886,15 @@ const styles = StyleSheet.create({
   },
   tabButton: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 1 },
   tabIcon: { paddingHorizontal: 12, paddingVertical: 2, borderRadius: 13 },
-  tabIconActive: { backgroundColor: colors.paleBlue },
-  tabText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  tabTextActive: { color: colors.blue, fontWeight: '800' },
+  tabIconActive: { backgroundColor: colors.blueSoft },
+  tabText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  tabTextActive: { color: colors.blue, fontWeight: '600' },
   hero: {
     padding: 21,
     borderWidth: 1,
     borderRadius: 21,
     alignItems: 'center',
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   heroIcon: {
     width: 52,
@@ -2816,17 +2904,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  eyebrow: { color: colors.accent, fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   heroTitle: {
     marginTop: 7,
-    color: colors.navy,
+    color: colors.ink,
     textAlign: 'center',
-    fontFamily: 'Georgia',
     fontSize: 25,
   },
   heroDetail: {
     marginTop: 7,
-    color: colors.muted,
+    color: colors.ink3,
     textAlign: 'center',
     fontSize: 14,
     lineHeight: 22,
@@ -2834,38 +2921,38 @@ const styles = StyleSheet.create({
   presenceSummaryHead: { alignItems: 'flex-start', flexDirection: 'row', gap: 12 },
   presenceSummaryCopy: { flex: 1 },
   presenceSummaryTitle: {
-    color: colors.navy,
+    color: colors.ink,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '600',
     lineHeight: 25,
     marginTop: 5,
   },
-  presenceWarningIcon: { backgroundColor: '#fff3d6' },
+  presenceWarningIcon: { backgroundColor: colors.warnSoft },
   presenceWarning: {
     alignItems: 'center',
-    backgroundColor: '#fff8e8',
+    backgroundColor: colors.warnSoft,
     borderRadius: 10,
     flexDirection: 'row',
     gap: 8,
     marginTop: 12,
     padding: 10,
   },
-  presenceWarningText: { color: '#795418', flex: 1, fontSize: 13, lineHeight: 20 },
+  presenceWarningText: { color: colors.warn, flex: 1, fontSize: 13, lineHeight: 20 },
   presenceActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
   presenceWhy: {
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
     borderRadius: 12,
     gap: 8,
     marginTop: 12,
     padding: 12,
   },
-  presenceWhyText: { color: colors.muted, fontSize: 13, lineHeight: 21 },
+  presenceWhyText: { color: colors.ink3, fontSize: 13, lineHeight: 21 },
   presenceDecisionRow: {
     borderTopColor: colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 8,
   },
-  presenceDecisionTime: { color: colors.accent, fontSize: 12, fontWeight: '900', marginBottom: 3 },
+  presenceDecisionTime: { color: colors.blue, fontSize: 13, fontWeight: '600', marginBottom: 3 },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metric: {
     width: '48.5%',
@@ -2874,7 +2961,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 16,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   smallIcon: {
     width: 34,
@@ -2883,17 +2970,17 @@ const styles = StyleSheet.create({
     marginBottom: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  metricLabel: { color: colors.muted, fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
-  metricValue: { marginTop: 6, color: colors.navy, fontSize: 17, fontWeight: '800' },
-  metricDetail: { marginTop: 4, color: colors.muted, fontSize: 12 },
+  metricLabel: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  metricValue: { marginTop: 6, color: colors.ink, fontSize: 17, fontWeight: '600' },
+  metricDetail: { marginTop: 4, color: colors.ink3, fontSize: 13 },
   card: {
     padding: 17,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 18,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   sectionHead: {
     marginBottom: 14,
@@ -2901,10 +2988,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
-  sectionTitle: { marginTop: 4, color: colors.navy, fontFamily: 'Georgia', fontSize: 28 },
-  link: { color: colors.blue, fontSize: 13, fontWeight: '900' },
+  sectionTitle: { marginTop: 4, color: colors.ink, fontSize: 28 },
+  link: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   chartLabels: { marginTop: -12, flexDirection: 'row', justifyContent: 'space-between' },
-  chartLabel: { color: colors.muted, fontSize: 12 },
+  chartLabel: { color: colors.ink3, fontSize: 13 },
   listRow: {
     minHeight: 65,
     paddingVertical: 11,
@@ -2920,13 +3007,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   rowCopy: { flex: 1 },
-  rowTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
-  rowDetail: { marginTop: 4, color: colors.muted, fontSize: 12 },
-  rowTime: { color: colors.muted, fontSize: 12 },
-  segment: { padding: 4, borderRadius: 13, flexDirection: 'row', backgroundColor: '#E7E2DA' },
+  rowTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  rowDetail: { marginTop: 4, color: colors.ink3, fontSize: 13 },
+  rowTime: { color: colors.ink3, fontSize: 13 },
+  segment: { padding: 4, borderRadius: 13, flexDirection: 'row', backgroundColor: colors.fill2 },
   segmentButton: {
     flex: 1,
     minHeight: 37,
@@ -2935,11 +3022,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentActive: { backgroundColor: colors.paper },
-  segmentText: { color: colors.muted, fontSize: 13, fontWeight: '800' },
-  segmentTextActive: { color: colors.navy },
+  segmentActive: { backgroundColor: colors.surface },
+  segmentText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  segmentTextActive: { color: colors.ink },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bigNumber: { marginTop: 4, color: colors.navy, fontFamily: 'Georgia', fontSize: 36 },
+  bigNumber: { marginTop: 4, color: colors.ink, fontSize: 36 },
   trendPill: {
     paddingHorizontal: 10,
     minHeight: 29,
@@ -2947,13 +3034,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
   },
-  trendText: { color: colors.green, fontSize: 12, fontWeight: '900' },
+  trendText: { color: colors.ok, fontSize: 13, fontWeight: '600' },
   barBlock: { marginBottom: 13 },
   barLabels: { marginBottom: 7, flexDirection: 'row', justifyContent: 'space-between' },
-  barTrack: { height: 7, borderRadius: 4, overflow: 'hidden', backgroundColor: '#E5E8E9' },
-  barFill: { height: 7, borderRadius: 4, backgroundColor: colors.accent },
+  barTrack: { height: 7, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.fill2 },
+  barFill: { height: 7, borderRadius: 4, backgroundColor: colors.blue },
   chips: { gap: 7, paddingBottom: 2 },
   chip: {
     minHeight: 35,
@@ -2963,13 +3050,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  chipActive: { borderColor: colors.blue, backgroundColor: colors.blue },
-  chipText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { borderColor: colors.navy, backgroundColor: colors.navy },
+  chipText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: colors.onDark },
   empty: { minHeight: 105, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  emptyText: { color: colors.muted, textAlign: 'center', fontSize: 13 },
+  emptyText: { color: colors.ink3, textAlign: 'center', fontSize: 13 },
   loadMore: {
     minHeight: 44,
     marginTop: 7,
@@ -2989,10 +3076,10 @@ const styles = StyleSheet.create({
   },
   severity: { width: 4, height: 58, borderRadius: 2 },
   alertMeta: { flexDirection: 'row', justifyContent: 'space-between' },
-  statusText: { color: colors.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
-  alertTitle: { marginTop: 6, color: colors.navy, fontSize: 16, fontWeight: '800' },
-  alertExplanation: { marginTop: 4, color: colors.muted, fontSize: 13, lineHeight: 20 },
-  modal: { flex: 1, backgroundColor: colors.cream },
+  statusText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  alertTitle: { marginTop: 6, color: colors.ink, fontSize: 16, fontWeight: '600' },
+  alertExplanation: { marginTop: 4, color: colors.ink3, fontSize: 13, lineHeight: 20 },
+  modal: { flex: 1, backgroundColor: colors.ground },
   modalHeader: {
     minHeight: 62,
     paddingHorizontal: 18,
@@ -3006,9 +3093,9 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  modalLabel: { color: colors.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  modalLabel: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   modalContent: { padding: 23, alignItems: 'center', paddingBottom: 50 },
   largeAlertIcon: {
     width: 65,
@@ -3019,49 +3106,48 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     marginTop: 20,
-    color: colors.navy,
+    color: colors.ink,
     textAlign: 'center',
-    fontFamily: 'Georgia',
     fontSize: 31,
   },
-  modalDate: { marginTop: 8, color: colors.muted, fontSize: 13 },
+  modalDate: { marginTop: 8, color: colors.ink3, fontSize: 13 },
   explanationCard: {
     width: '100%',
     marginTop: 25,
     padding: 18,
     borderRadius: 17,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  explanationTitle: { color: colors.navy, fontSize: 15, fontWeight: '900' },
-  explanationText: { marginTop: 9, color: colors.muted, fontSize: 15, lineHeight: 24 },
+  explanationTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  explanationText: { marginTop: 9, color: colors.ink3, fontSize: 15, lineHeight: 24 },
   timeline: { width: '100%', marginTop: 25 },
   timelineRow: { minHeight: 37, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  timelineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-  timelineText: { color: colors.muted, fontSize: 13 },
+  timelineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.blue },
+  timelineText: { color: colors.ink3, fontSize: 13 },
   alertActions: { width: '100%', marginTop: 25, gap: 10 },
   primaryButton: {
     minHeight: 51,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
   },
-  primaryButtonText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  primaryButtonText: { color: colors.onDark, fontSize: 15, fontWeight: '600' },
   secondaryButton: {
     minHeight: 51,
     borderWidth: 1,
-    borderColor: colors.blue,
+    borderColor: colors.navy,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryButtonText: { color: colors.blue, fontSize: 14, fontWeight: '900' },
+  secondaryButtonText: { color: colors.blue, fontSize: 14, fontWeight: '600' },
   dismissText: {
     padding: 13,
-    color: colors.red,
+    color: colors.alert,
     textAlign: 'center',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   roomGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   roomCard: {
@@ -3071,7 +3157,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 17,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   roomTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   roomIcon: {
@@ -3080,12 +3166,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   healthDot: { width: 8, height: 8, borderRadius: 4 },
-  roomName: { marginTop: 14, color: colors.navy, fontSize: 17, fontWeight: '900' },
-  roomStatus: { marginTop: 5, color: colors.muted, fontSize: 12 },
-  roomValue: { marginTop: 10, color: colors.accent, fontSize: 15, fontWeight: '900' },
+  roomName: { marginTop: 14, color: colors.ink, fontSize: 17, fontWeight: '600' },
+  roomStatus: { marginTop: 5, color: colors.ink3, fontSize: 13 },
+  roomValue: { marginTop: 10, color: colors.blue, fontSize: 15, fontWeight: '600' },
   sensorRow: {
     minHeight: 75,
     paddingVertical: 10,
@@ -3103,8 +3189,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sensorRight: { alignItems: 'flex-end' },
-  sensorValue: { color: colors.navy, fontSize: 15, fontWeight: '900' },
-  sensorState: { marginTop: 4, fontSize: 12, fontWeight: '900' },
+  sensorValue: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  sensorState: { marginTop: 4, fontSize: 13, fontWeight: '600' },
   personRow: {
     minHeight: 68,
     paddingVertical: 9,
@@ -3120,33 +3206,32 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
   },
-  personInitials: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  personInitials: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
   primaryPill: {
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 10,
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
   },
-  primaryPillText: { color: colors.green, fontSize: 12, fontWeight: '900' },
+  primaryPillText: { color: colors.ok, fontSize: 13, fontWeight: '600' },
   journalHero: {
     minHeight: 104,
     padding: 17,
     borderWidth: 1,
-    borderColor: '#D9E8EC',
+    borderColor: colors.line,
     borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    backgroundColor: '#F0F8FA',
+    backgroundColor: colors.fill,
   },
   journalHeroCopy: { flex: 1 },
   journalHeroTitle: {
     marginTop: 5,
-    color: '#112F5D',
-    fontFamily: 'Georgia',
+    color: colors.blue,
     fontSize: 26,
     fontWeight: '600',
   },
@@ -3154,20 +3239,20 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 9,
     borderWidth: 1,
-    borderColor: '#D4E0E7',
+    borderColor: colors.line,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
-  journalBackText: { color: colors.blue, fontSize: 12, fontWeight: '800' },
+  journalBackText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   journalFeed: {
     padding: 16,
     borderWidth: 1,
-    borderColor: '#DCE7E8',
+    borderColor: colors.line,
     borderRadius: 20,
-    backgroundColor: '#F7FCFA',
+    backgroundColor: colors.fill,
   },
   journalFeedHeading: {
     flexDirection: 'row',
@@ -3181,25 +3266,24 @@ const styles = StyleSheet.create({
     width: 11,
     height: 11,
     borderRadius: 6,
-    backgroundColor: '#4F91C9',
-    shadowColor: '#FFFFFF',
+    backgroundColor: colors.lineStrong,
+    shadowColor: colors.ink,
     shadowOpacity: 0.9,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 0 },
   },
   journalSectionTitle: {
-    color: '#17345F',
-    fontFamily: 'Georgia',
+    color: colors.blue,
     fontSize: 23,
     fontWeight: '600',
   },
   journalSectionDescription: {
     marginTop: 6,
-    color: '#516889',
+    color: colors.ink3,
     fontSize: 13,
     lineHeight: 20,
   },
-  journalCount: { marginTop: 2, color: '#5C6E8C', fontSize: 12, fontWeight: '600' },
+  journalCount: { marginTop: 2, color: colors.ink3, fontSize: 13, fontWeight: '600' },
   journalTimeline: { marginTop: 20 },
   journalDay: { marginBottom: 19 },
   journalDayHeading: {
@@ -3210,25 +3294,25 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   journalDayTitle: {
-    color: '#24466F',
+    color: colors.blue,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '600',
     textTransform: 'capitalize',
   },
-  journalDayCount: { color: '#536882', fontSize: 12 },
+  journalDayCount: { color: colors.ink3, fontSize: 13 },
   journalDayItems: { gap: 8 },
   journalEntry: {
     minHeight: 70,
     paddingVertical: 10,
     paddingHorizontal: 9,
     borderWidth: 1,
-    borderColor: '#D9E7E6',
+    borderColor: colors.line,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#214C53',
+    backgroundColor: colors.surface,
+    shadowColor: colors.ink,
     shadowOpacity: 0.035,
     shadowRadius: 7,
     shadowOffset: { width: 0, height: 3 },
@@ -3240,31 +3324,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  journalEntryIconBlue: { backgroundColor: '#E5F1FF' },
-  journalEntryIconGreen: { backgroundColor: '#E1F3E8' },
-  journalEntryIconAmber: { backgroundColor: '#FFF0D7' },
+  journalEntryIconBlue: { backgroundColor: colors.blueSoft },
+  journalEntryIconGreen: { backgroundColor: colors.okSoft },
+  journalEntryIconAmber: { backgroundColor: colors.warnSoft },
   journalEntryCopy: { flex: 1, minWidth: 0 },
   journalEntryMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  journalEntryTime: { color: '#516887', fontSize: 12 },
+  journalEntryTime: { color: colors.ink3, fontSize: 13 },
   journalEntryKind: {
     overflow: 'hidden',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 8,
-    color: '#466B75',
-    backgroundColor: '#EEF4F4',
-    fontSize: 11,
-    fontWeight: '700',
+    color: colors.ink3,
+    backgroundColor: colors.fill,
+    fontSize: 13,
+    fontWeight: '600',
   },
   journalEntryTitle: {
     marginTop: 5,
-    color: '#1D3C68',
-    fontFamily: 'Georgia',
+    color: colors.blue,
     fontSize: 16,
     fontWeight: '600',
     lineHeight: 21,
   },
-  journalEntryBody: { marginTop: 4, color: '#526987', fontSize: 12, lineHeight: 19 },
+  journalEntryBody: { marginTop: 4, color: colors.ink3, fontSize: 13, lineHeight: 19 },
   journalEntryChevron: { marginLeft: 0 },
   journalEmpty: {
     minHeight: 240,
@@ -3279,12 +3362,12 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E5F1FF',
+    backgroundColor: colors.blueSoft,
   },
-  journalEmptyTitle: { color: '#1D3C68', fontFamily: 'Georgia', fontSize: 19, fontWeight: '600' },
+  journalEmptyTitle: { color: colors.blue, fontSize: 19, fontWeight: '600' },
   journalEmptyText: {
     marginTop: 7,
-    color: '#526987',
+    color: colors.ink3,
     textAlign: 'center',
     fontSize: 13,
     lineHeight: 20,
@@ -3294,14 +3377,14 @@ const styles = StyleSheet.create({
     marginTop: 15,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: '#D4E0E7',
+    borderColor: colors.line,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
-  journalEmptyActionText: { color: colors.blue, fontSize: 12, fontWeight: '800' },
+  journalEmptyActionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   note: {
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -3315,35 +3398,35 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  noteDay: { color: colors.navy, fontSize: 19, fontWeight: '900' },
-  noteMonth: { color: colors.accent, fontSize: 12, fontWeight: '900' },
-  noteBody: { marginTop: 6, color: colors.muted, fontSize: 13, lineHeight: 20 },
-  noteKind: { marginTop: 7, color: colors.accent, fontSize: 12, fontWeight: '900' },
-  healthCard: { backgroundColor: colors.paper },
-  alertCount: { color: colors.red },
+  noteDay: { color: colors.ink, fontSize: 19, fontWeight: '600' },
+  noteMonth: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  noteBody: { marginTop: 6, color: colors.ink3, fontSize: 13, lineHeight: 20 },
+  noteKind: { marginTop: 7, color: colors.blue, fontSize: 13, fontWeight: '600' },
+  healthCard: { backgroundColor: colors.surface },
+  alertCount: { color: colors.alert },
   dashboard: { flex: 1 },
   separator: { height: 1, backgroundColor: colors.line },
-  muted: { color: colors.muted },
-  paper: { backgroundColor: colors.paper },
+  muted: { color: colors.ink3 },
+  paper: { backgroundColor: colors.surface },
   blue: { color: colors.blue },
-  green: { color: colors.green },
+  green: { color: colors.ok },
   amber: { color: colors.amber },
-  red: { color: colors.red },
+  red: { color: colors.alert },
   line: { borderColor: colors.line },
-  cream: { backgroundColor: colors.cream },
+  cream: { backgroundColor: colors.ground },
   spacer: { height: 8 },
   center: { alignItems: 'center' },
   row: { flexDirection: 'row' },
   fill: { flex: 1 },
   hidden: { opacity: 0 },
-  caption: { fontSize: 12 },
+  caption: { fontSize: 13 },
   body: { fontSize: 15 },
   title: { fontSize: 22 },
   rounded: { borderRadius: 12 },
   shadow: {
-    shadowColor: colors.navy,
+    shadowColor: colors.ink,
     shadowOpacity: 0.06,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 5 },
@@ -3352,8 +3435,8 @@ const styles = StyleSheet.create({
   padding: { padding: 12 },
   gap: { gap: 8 },
   transparent: { backgroundColor: 'transparent' },
-  white: { color: '#fff' },
-  bold: { fontWeight: '800' },
+  white: { color: colors.onDark },
+  bold: { fontWeight: '600' },
   textCenter: { textAlign: 'center' },
   overflow: { overflow: 'hidden' },
   absolute: { position: 'absolute' },
@@ -3367,7 +3450,7 @@ const styles = StyleSheet.create({
   height: { minHeight: 44 },
   opacity: { opacity: 0.7 },
   uppercase: { textTransform: 'uppercase' },
-  letter: { letterSpacing: 1 },
+  letter: {},
   justify: { justifyContent: 'space-between' },
   align: { alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },
@@ -3379,19 +3462,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   safe: { flex: 1 },
   box: { padding: 10 },
-  info: { color: colors.accent },
+  info: { color: colors.blue },
   warning: { color: colors.amber },
-  danger: { color: colors.red },
-  success: { color: colors.green },
-  background: { backgroundColor: colors.cream },
-  surface: { backgroundColor: colors.paper },
+  danger: { color: colors.alert },
+  success: { color: colors.ok },
+  background: { backgroundColor: colors.ground },
+  surface: { backgroundColor: colors.surface },
   hairline: { borderWidth: StyleSheet.hairlineWidth },
   compact: { minHeight: 36 },
   normal: { fontWeight: '400' },
   semibold: { fontWeight: '600' },
-  extraBold: { fontWeight: '900' },
-  serif: { fontFamily: 'Georgia' },
-  tiny: { fontSize: 12 },
+  extraBold: { fontWeight: '600' },
+  serif: {},
+  tiny: { fontSize: 13 },
   medium: { fontSize: 17 },
   extraLarge: { fontSize: 31 },
   icon: { width: 40, height: 40 },
@@ -3446,41 +3529,41 @@ const styles = StyleSheet.create({
   min: { minHeight: 1 },
   visible: { opacity: 1 },
   disabled: { opacity: 0.45 },
-  selected: { borderColor: colors.blue },
+  selected: { borderColor: colors.navy },
   deselected: { borderColor: colors.line },
   interactive: { minHeight: 44 },
-  focus: { borderColor: colors.accent },
+  focus: { borderColor: colors.blue },
   pressed: { opacity: 0.8 },
   loading: { opacity: 0.6 },
   stale: { opacity: 0.75 },
-  connected: { color: colors.green },
-  disconnected: { color: colors.red },
-  local: { color: colors.accent },
-  realtime: { color: colors.green },
+  connected: { color: colors.ok },
+  disconnected: { color: colors.alert },
+  local: { color: colors.blue },
+  realtime: { color: colors.ok },
   cached: { color: colors.amber },
-  online: { color: colors.green },
-  offline: { color: colors.red },
+  online: { color: colors.ok },
+  offline: { color: colors.alert },
   active: { color: colors.blue },
-  inactive: { color: colors.muted },
+  inactive: { color: colors.ink3 },
   open: { color: colors.amber },
-  resolved: { color: colors.green },
-  dismissed: { color: colors.muted },
-  acknowledged: { color: colors.accent },
-  urgent: { color: colors.red },
+  resolved: { color: colors.ok },
+  dismissed: { color: colors.ink3 },
+  acknowledged: { color: colors.blue },
+  urgent: { color: colors.alert },
   attention: { color: colors.amber },
   cameraPrivacyNote: {
     alignItems: 'center',
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
     borderRadius: 14,
     flexDirection: 'row',
     gap: 9,
     marginBottom: 12,
     padding: 13,
   },
-  cameraPrivacyText: { color: colors.green, flex: 1, fontSize: 14, fontWeight: '700' },
+  cameraPrivacyText: { color: colors.ok, flex: 1, fontSize: 14, fontWeight: '600' },
   mobileCameraGrid: { gap: 12 },
   mobileCameraCard: {
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
@@ -3489,13 +3572,13 @@ const styles = StyleSheet.create({
   },
   mobileCameraVisual: {
     alignItems: 'center',
-    backgroundColor: '#214F50',
+    backgroundColor: colors.navy,
     height: 132,
     justifyContent: 'center',
     marginBottom: 14,
     position: 'relative',
   },
-  mobileCameraVisualPrivate: { backgroundColor: '#E4E7E3' },
+  mobileCameraVisualPrivate: { backgroundColor: colors.fill2 },
   mobileCameraStatus: {
     backgroundColor: 'rgba(5, 28, 29, 0.72)',
     borderRadius: 12,
@@ -3505,23 +3588,20 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
   },
-  mobileCameraStatusText: { color: '#fff', fontSize: 12, fontWeight: '900' },
+  mobileCameraStatusText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
   mobileCameraRoom: {
-    color: colors.green,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    color: colors.ok,
+    fontSize: 13,
+    fontWeight: '600',
     marginHorizontal: 15,
-    textTransform: 'uppercase',
   },
   mobileCameraName: {
-    color: colors.navy,
-    fontFamily: 'Georgia',
+    color: colors.ink,
     fontSize: 21,
     marginHorizontal: 15,
     marginTop: 4,
   },
-  mobileCameraDetail: { color: colors.muted, fontSize: 14, marginHorizontal: 15, marginTop: 4 },
+  mobileCameraDetail: { color: colors.ink3, fontSize: 14, marginHorizontal: 15, marginTop: 4 },
   mobileCameraActions: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -3531,14 +3611,14 @@ const styles = StyleSheet.create({
   },
   mobileCameraOpen: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     borderRadius: 12,
     flexDirection: 'row',
     gap: 7,
     minHeight: 42,
     paddingHorizontal: 16,
   },
-  mobileCameraOpenText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  mobileCameraOpenText: { color: colors.onDark, fontSize: 15, fontWeight: '600' },
   mobilePrivacyButton: {
     alignItems: 'center',
     borderColor: colors.line,
@@ -3549,16 +3629,16 @@ const styles = StyleSheet.create({
     width: 42,
   },
   disabledButton: { opacity: 0.45 },
-  cameraModal: { backgroundColor: colors.paper, flex: 1 },
+  cameraModal: { backgroundColor: colors.surface, flex: 1 },
   cameraModalHeader: {
     alignItems: 'flex-start',
     flexDirection: 'row',
     justifyContent: 'space-between',
     padding: 18,
   },
-  cameraModalLive: { color: colors.red, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
-  cameraModalTitle: { color: colors.navy, fontFamily: 'Georgia', fontSize: 26, marginTop: 4 },
-  cameraModalRoom: { color: colors.muted, fontSize: 15, marginTop: 2 },
+  cameraModalLive: { color: colors.alert, fontSize: 13, fontWeight: '600' },
+  cameraModalTitle: { color: colors.ink, fontSize: 26, marginTop: 4 },
+  cameraModalRoom: { color: colors.ink3, fontSize: 15, marginTop: 2 },
   modalClose: {
     alignItems: 'center',
     borderColor: colors.line,
@@ -3568,7 +3648,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 42,
   },
-  cameraWebView: { backgroundColor: '#102D2D', flex: 1 },
+  cameraWebView: { backgroundColor: colors.night, flex: 1 },
   cameraTalkArea: { alignItems: 'center', gap: 10, padding: 20 },
   cameraTalkButton: {
     alignItems: 'center',
@@ -3579,31 +3659,31 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 22,
   },
-  cameraTalkButtonActive: { backgroundColor: colors.red },
-  cameraTalkText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  cameraAudioNote: { color: colors.muted, fontSize: 13 },
+  cameraTalkButtonActive: { backgroundColor: colors.alert },
+  cameraTalkText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
+  cameraAudioNote: { color: colors.ink3, fontSize: 13 },
   mobileAlertSnapshot: { marginTop: 14, width: '100%' },
   mobileAlertSnapshotImage: {
     aspectRatio: 16 / 9,
-    backgroundColor: '#102D2D',
+    backgroundColor: colors.night,
     borderRadius: 15,
     width: '100%',
   },
-  mobileAlertSnapshotNote: { color: colors.muted, fontSize: 12, marginTop: 7 },
+  mobileAlertSnapshotNote: { color: colors.ink3, fontSize: 13, marginTop: 7 },
   mobileSnapshotButton: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
     borderRadius: 12,
     flexDirection: 'row',
     gap: 8,
     minHeight: 42,
     paddingHorizontal: 13,
   },
-  mobileSnapshotButtonText: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  mobileSnapshotButtonText: { color: colors.ok, fontSize: 14, fontWeight: '600' },
   sensorAddButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     borderRadius: 14,
     flexDirection: 'row',
     gap: 8,
@@ -3611,35 +3691,35 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     minHeight: 48,
   },
-  sensorAddText: { color: '#fff', fontSize: 16, fontWeight: '900' },
-  sensorSetupShell: { backgroundColor: colors.paper, flex: 1 },
+  sensorAddText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
+  sensorSetupShell: { backgroundColor: colors.surface, flex: 1 },
   sensorSetupContent: { padding: 20, paddingBottom: 50 },
-  sensorSetupTitle: { color: colors.navy, fontFamily: 'Georgia', fontSize: 30, marginTop: 6 },
-  sensorSetupLead: { color: colors.muted, fontSize: 16, lineHeight: 25, marginTop: 7 },
+  sensorSetupTitle: { color: colors.ink, fontSize: 30, marginTop: 6 },
+  sensorSetupLead: { color: colors.ink3, fontSize: 16, lineHeight: 25, marginTop: 7 },
   sensorSetupSection: {
     borderTopColor: colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
     marginTop: 24,
     paddingTop: 20,
   },
-  sensorSetupHeading: { color: colors.navy, fontSize: 18, fontWeight: '900', marginTop: 8 },
+  sensorSetupHeading: { color: colors.ink, fontSize: 18, fontWeight: '600', marginTop: 8 },
   sensorChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   sensorChoice: {
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
     borderColor: 'transparent',
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 13,
     paddingVertical: 11,
   },
-  sensorChoiceActive: { backgroundColor: colors.paleGreen, borderColor: colors.green },
-  sensorChoiceText: { color: colors.navy, fontSize: 14, fontWeight: '800' },
-  sensorGuide: { backgroundColor: '#EEF4F4', borderRadius: 16, marginTop: 24, padding: 17 },
-  sensorGuideStep: { color: colors.navy, fontSize: 15, lineHeight: 24, marginTop: 8 },
+  sensorChoiceActive: { backgroundColor: colors.okSoft, borderColor: colors.okMid },
+  sensorChoiceText: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  sensorGuide: { backgroundColor: colors.fill, borderRadius: 16, marginTop: 24, padding: 17 },
+  sensorGuideStep: { color: colors.ink, fontSize: 15, lineHeight: 24, marginTop: 8 },
   sensorSafety: {
     borderLeftColor: colors.amber,
     borderLeftWidth: 3,
-    color: '#76512F',
+    color: colors.warn,
     fontSize: 14,
     lineHeight: 22,
     marginTop: 14,
@@ -3647,16 +3727,16 @@ const styles = StyleSheet.create({
   },
   sensorConfirmButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     borderRadius: 14,
     marginTop: 20,
     minHeight: 48,
     justifyContent: 'center',
   },
-  sensorConfirmText: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  sensorConfirmText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
   sensorTestButton: {
     alignItems: 'center',
-    borderColor: colors.blue,
+    borderColor: colors.navy,
     borderRadius: 14,
     borderWidth: 1,
     flexDirection: 'row',
@@ -3665,20 +3745,19 @@ const styles = StyleSheet.create({
     marginTop: 10,
     minHeight: 48,
   },
-  sensorTestText: { color: colors.blue, fontSize: 15, fontWeight: '900' },
+  sensorTestText: { color: colors.blue, fontSize: 15, fontWeight: '600' },
   buttonDisabled: { opacity: 0.45 },
   sensorProtocolList: { gap: 10, marginTop: 20 },
   sensorGroupLabel: {
-    color: colors.muted,
+    color: colors.ink3,
     fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    fontWeight: '600',
     marginTop: 25,
   },
   mobilePreparationList: { gap: 9, marginTop: 22 },
   mobilePreparationStep: {
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 15,
     borderWidth: StyleSheet.hairlineWidth,
@@ -3688,11 +3767,11 @@ const styles = StyleSheet.create({
     padding: 13,
   },
   mobilePreparationNumber: {
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
     borderRadius: 19,
-    color: colors.accent,
+    color: colors.blue,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '600',
     height: 38,
     lineHeight: 47,
     textAlign: 'center',
@@ -3700,7 +3779,7 @@ const styles = StyleSheet.create({
   },
   mobileAutomaticSearchButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     borderRadius: 14,
     flexDirection: 'row',
     gap: 9,
@@ -3710,7 +3789,7 @@ const styles = StyleSheet.create({
   },
   sensorProtocolButton: {
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
@@ -3721,7 +3800,7 @@ const styles = StyleSheet.create({
   },
   sensorProtocolIcon: {
     alignItems: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
     borderRadius: 12,
     height: 45,
     justifyContent: 'center',
@@ -3729,17 +3808,17 @@ const styles = StyleSheet.create({
   },
   unavailableProtocolRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 10 },
   unavailableProtocolChip: {
-    backgroundColor: '#F0EEEA',
+    backgroundColor: colors.fill2,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  unavailableProtocolText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
+  unavailableProtocolText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   mobilePairing: { alignItems: 'center', gap: 8, marginTop: 70, paddingHorizontal: 20 },
   mobilePairingRadar: {
     alignItems: 'center',
-    backgroundColor: colors.paleBlue,
-    borderColor: '#B9D4DC',
+    backgroundColor: colors.blueSoft,
+    borderColor: colors.lineStrong,
     borderRadius: 48,
     borderWidth: 8,
     height: 96,
@@ -3747,10 +3826,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     width: 96,
   },
-  mobilePairingTime: { color: colors.accent, fontSize: 16, fontWeight: '900' },
+  mobilePairingTime: { color: colors.blue, fontSize: 16, fontWeight: '600' },
   mobileNetworkChip: {
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
@@ -3761,11 +3840,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   mobileNetworkDot: { borderRadius: 4, height: 8, width: 8 },
-  mobileNetworkText: { color: colors.muted, fontSize: 13, fontWeight: '800' },
+  mobileNetworkText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   mobileFoundBadge: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
     borderRadius: 20,
     flexDirection: 'row',
     gap: 6,
@@ -3774,14 +3853,13 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   mobileFoundBadgeText: {
-    color: colors.green,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    color: colors.ok,
+    fontSize: 13,
+    fontWeight: '600',
   },
   mobileDetectedCard: {
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 17,
     borderWidth: StyleSheet.hairlineWidth,
@@ -3791,24 +3869,29 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   mobileCapabilityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 9 },
-  mobileCapability: { backgroundColor: '#EEF4F4', borderRadius: 11, minWidth: '47%', padding: 11 },
-  mobileCapabilityLabel: { color: colors.muted, fontSize: 12, fontWeight: '800' },
-  mobileCapabilityValue: { color: colors.navy, fontSize: 16, fontWeight: '900', marginTop: 3 },
+  mobileCapability: {
+    backgroundColor: colors.fill,
+    borderRadius: 11,
+    minWidth: '47%',
+    padding: 11,
+  },
+  mobileCapabilityLabel: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  mobileCapabilityValue: { color: colors.ink, fontSize: 16, fontWeight: '600', marginTop: 3 },
   mobileSensorNameInput: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 13,
     borderWidth: 1,
-    color: colors.navy,
+    color: colors.ink,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '600',
     marginTop: 9,
     minHeight: 48,
     paddingHorizontal: 13,
   },
   mobileRoomChoice: {
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 13,
     borderWidth: 1,
@@ -3818,16 +3901,16 @@ const styles = StyleSheet.create({
     minHeight: 55,
     paddingHorizontal: 12,
   },
-  mobileFloorGroup: { color: colors.accent, fontSize: 13, fontWeight: '900', marginTop: 17 },
+  mobileFloorGroup: { color: colors.blue, fontSize: 13, fontWeight: '600', marginTop: 17 },
   mobilePlanShell: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
     marginTop: 14,
     overflow: 'hidden',
   },
-  mobilePlanMode: { backgroundColor: colors.cream, flexDirection: 'row', gap: 5, padding: 6 },
+  mobilePlanMode: { backgroundColor: colors.ground, flexDirection: 'row', gap: 5, padding: 6 },
   mobilePlanModeButton: {
     alignItems: 'center',
     borderRadius: 11,
@@ -3838,8 +3921,8 @@ const styles = StyleSheet.create({
     minHeight: 42,
   },
   mobilePlanModeActive: { backgroundColor: colors.navy },
-  mobilePlanModeText: { color: colors.blue, fontSize: 14, fontWeight: '900' },
-  mobilePlanModeTextActive: { color: '#fff' },
+  mobilePlanModeText: { color: colors.blue, fontSize: 14, fontWeight: '600' },
+  mobilePlanModeTextActive: { color: colors.onDark },
   mobileFloorTabs: {
     alignItems: 'center',
     borderBottomColor: colors.line,
@@ -3848,13 +3931,13 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   mobileFloorTab: {
-    backgroundColor: colors.cream,
+    backgroundColor: colors.ground,
     borderRadius: 9,
     paddingHorizontal: 13,
     paddingVertical: 9,
   },
-  mobileFloorTabActive: { backgroundColor: colors.paleBlue },
-  mobileFloorText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
+  mobileFloorTabActive: { backgroundColor: colors.blueSoft },
+  mobileFloorText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   mobileFloorTextActive: { color: colors.blue },
   mobilePlanTools: {
     alignItems: 'center',
@@ -3864,20 +3947,20 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   mobileSaving: { justifyContent: 'center', paddingHorizontal: 6 },
-  mobilePlanScroller: { backgroundColor: '#edf1f0' },
-  mobilePlanCanvas: { backgroundColor: '#fff', margin: 10 },
+  mobilePlanScroller: { backgroundColor: colors.fill2 },
+  mobilePlanCanvas: { backgroundColor: colors.surface, margin: 10 },
   mobilePresence: {
     alignItems: 'center',
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
     flexDirection: 'row',
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  mobilePresenceDot: { backgroundColor: colors.green, borderRadius: 6, height: 11, width: 11 },
+  mobilePresenceDot: { backgroundColor: colors.okMid, borderRadius: 6, height: 11, width: 11 },
   mobilePresenceDotTransit: { backgroundColor: colors.amber },
-  mobilePresenceTitle: { color: colors.navy, fontSize: 13, fontWeight: '900' },
-  mobilePresenceDetail: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  mobilePresenceTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  mobilePresenceDetail: { color: colors.ink3, fontSize: 13, marginTop: 2 },
   mobileRoomInspector: {
     borderTopColor: colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -3888,13 +3971,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  mobileInspectorTitle: { color: colors.navy, fontFamily: 'Georgia', fontSize: 22, marginTop: 3 },
+  mobileInspectorTitle: { color: colors.ink, fontSize: 22, marginTop: 3 },
   mobilePlanInput: {
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    color: colors.navy,
+    color: colors.ink,
     fontSize: 15,
     height: 44,
     marginTop: 12,
@@ -3902,27 +3985,27 @@ const styles = StyleSheet.create({
   },
   mobileDimensionRow: { alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 9 },
   mobileDimensionInput: {
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
     borderColor: colors.line,
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
-    color: colors.navy,
+    color: colors.ink,
     fontSize: 15,
     height: 40,
     paddingHorizontal: 10,
     width: 72,
   },
-  mobileDimensionLabel: { color: colors.muted, fontSize: 13 },
+  mobileDimensionLabel: { color: colors.ink3, fontSize: 13 },
   mobileInspectorActions: { gap: 7, marginTop: 12 },
   mobileEquipmentTray: {
     borderTopColor: colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
     padding: 13,
   },
-  mobileTrayTitle: { color: colors.navy, fontSize: 13, fontWeight: '900', marginBottom: 9 },
+  mobileTrayTitle: { color: colors.ink, fontSize: 13, fontWeight: '600', marginBottom: 9 },
   mobileEquipmentChip: {
     alignItems: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
     borderRadius: 10,
     flexDirection: 'row',
     gap: 7,
@@ -3937,7 +4020,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
-  mobileWizard: { backgroundColor: colors.paper, borderRadius: 22, padding: 26, width: '100%' },
+  mobileWizard: { backgroundColor: colors.surface, borderRadius: 22, padding: 26, width: '100%' },
   mobileWizardIcon: {
     alignItems: 'center',
     alignSelf: 'center',
@@ -3949,32 +4032,31 @@ const styles = StyleSheet.create({
     width: 58,
   },
   mobileWizardTitle: {
-    color: colors.navy,
-    fontFamily: 'Georgia',
+    color: colors.ink,
     fontSize: 29,
     marginTop: 5,
     textAlign: 'center',
   },
   mobileWizardText: {
-    color: colors.muted,
+    color: colors.ink3,
     fontSize: 15,
     lineHeight: 23,
     marginTop: 7,
     textAlign: 'center',
   },
-  mobileWizardLabel: { color: colors.navy, fontSize: 13, fontWeight: '900', marginTop: 22 },
+  mobileWizardLabel: { color: colors.ink, fontSize: 13, fontWeight: '600', marginTop: 22 },
   mobileWizardLevels: { flexDirection: 'row', gap: 8, marginTop: 9 },
   mobileWizardLevel: {
     alignItems: 'center',
-    backgroundColor: colors.cream,
+    backgroundColor: colors.ground,
     borderRadius: 10,
     flex: 1,
     height: 44,
     justifyContent: 'center',
   },
-  mobileWizardLevelActive: { backgroundColor: colors.blue },
-  mobileWizardLevelText: { color: colors.navy, fontSize: 15, fontWeight: '900' },
-  mobileWizardLevelTextActive: { color: '#fff' },
+  mobileWizardLevelActive: { backgroundColor: colors.navy },
+  mobileWizardLevelText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  mobileWizardLevelTextActive: { color: colors.onDark },
   mobileWizardButton: {
     alignItems: 'center',
     backgroundColor: colors.navy,
@@ -3983,14 +4065,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 22,
   },
-  mobileWizardFoot: { color: colors.muted, fontSize: 12, marginTop: 10, textAlign: 'center' },
+  mobileWizardFoot: { color: colors.ink3, fontSize: 13, marginTop: 10, textAlign: 'center' },
   headerMenuButton: {
     width: 40,
     height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
   },
@@ -4001,7 +4083,7 @@ const styles = StyleSheet.create({
     paddingBottom: 35,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.ground,
     gap: 9,
   },
   pagesHeader: {
@@ -4010,7 +4092,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  pagesTitle: { marginTop: 5, color: colors.navy, fontFamily: 'Georgia', fontSize: 25 },
+  pagesTitle: { marginTop: 5, color: colors.ink, fontSize: 25 },
   pageMenuRow: {
     minHeight: 64,
     paddingHorizontal: 12,
@@ -4018,7 +4100,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   pageMenuIcon: {
     width: 38,
@@ -4026,10 +4108,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  pageMenuLabel: { flex: 1, color: colors.navy, fontSize: 15, fontWeight: '800' },
-  pageMenuLabelDanger: { color: colors.red },
+  pageMenuLabel: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '600' },
+  pageMenuLabelDanger: { color: colors.alert },
   alertReassurance: {
     minHeight: 72,
     padding: 13,
@@ -4039,11 +4121,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
   },
-  alertReassuranceUrgent: { borderColor: '#E4B7B2', backgroundColor: '#F9E9E6' },
+  alertReassuranceUrgent: { borderColor: colors.alertLine, backgroundColor: colors.alertSoft },
   alertSafetyCards: { gap: 10, marginBottom: 11 },
-  alertSafetyCard: { gap: 11, backgroundColor: '#FAFCFB' },
+  alertSafetyCard: { gap: 11, backgroundColor: colors.fill },
   alertSafetyHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   alertSafetyIcon: {
     width: 43,
@@ -4053,16 +4135,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   alertSafetyEyebrow: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    color: colors.ink3,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  alertSafetyTitle: { marginTop: 3, color: colors.navy, fontSize: 17, fontWeight: '800' },
-  alertSafetyDetail: { marginTop: 5, color: colors.muted, fontSize: 12, lineHeight: 17 },
-  alertSafetyOnline: { color: colors.green, fontWeight: '700' },
-  alertSafetyAttention: { color: '#925819', fontWeight: '700' },
+  alertSafetyTitle: { marginTop: 3, color: colors.ink, fontSize: 17, fontWeight: '600' },
+  alertSafetyDetail: { marginTop: 5, color: colors.ink3, fontSize: 13, lineHeight: 17 },
+  alertSafetyOnline: { color: colors.ok, fontWeight: '600' },
+  alertSafetyAttention: { color: colors.warn, fontWeight: '600' },
   filterToggle: {
     minHeight: 42,
     paddingHorizontal: 13,
@@ -4072,10 +4152,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  filterToggleActive: { borderColor: '#A9C3DD', backgroundColor: '#F3F8FC' },
-  filterToggleText: { flex: 1, color: colors.navy, fontSize: 14, fontWeight: '800' },
+  filterToggleActive: { borderColor: colors.lineStrong, backgroundColor: colors.fill },
+  filterToggleText: { flex: 1, color: colors.ink, fontSize: 14, fontWeight: '600' },
   filterCountBadge: {
     minWidth: 22,
     height: 22,
@@ -4083,16 +4163,16 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
   },
-  filterCountText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  filterCountText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
   alertFilterPanel: {
     padding: 14,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 16,
     gap: 14,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.fill,
   },
   alertFilterPanelHeading: {
     flexDirection: 'row',
@@ -4103,18 +4183,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  alertFilterPanelTitle: { color: colors.navy, fontSize: 15, fontWeight: '900' },
-  alertFilterPanelDetail: { marginTop: 3, color: colors.muted, fontSize: 12 },
+  alertFilterPanelTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  alertFilterPanelDetail: { marginTop: 3, color: colors.ink3, fontSize: 13 },
   alertFilterReset: {
     minHeight: 31,
     paddingHorizontal: 10,
     borderRadius: 16,
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  alertFilterResetText: { color: colors.blue, fontSize: 12, fontWeight: '800' },
+  alertFilterResetText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   alertFilterGroup: { gap: 8 },
-  alertFilterLabel: { color: colors.muted, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  alertFilterLabel: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   alertFilterOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingRight: 2 },
   alertFilterRoomOptions: { flexDirection: 'row', gap: 7, paddingRight: 2 },
   alertFilterPill: {
@@ -4125,14 +4205,14 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   alertFilterPillActive: {
-    borderColor: colors.blue,
-    backgroundColor: colors.blue,
+    borderColor: colors.navy,
+    backgroundColor: colors.navy,
   },
-  alertFilterPillText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
-  alertFilterPillTextActive: { color: '#fff' },
+  alertFilterPillText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  alertFilterPillTextActive: { color: colors.onDark },
   alertPaginationButton: {
     minHeight: 42,
     marginTop: 8,
@@ -4144,9 +4224,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  alertPaginationText: { color: colors.blue, fontSize: 13, fontWeight: '800' },
+  alertPaginationText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   alertHistoryButton: {
     minHeight: 38,
     marginTop: 7,
@@ -4155,14 +4235,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  alertHistoryText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
+  alertHistoryText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   filterPanel: {
     padding: 13,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 14,
     gap: 8,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   alertMeasure: {
     width: '100%',
@@ -4172,7 +4252,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   dismissPanel: {
     width: '100%',
@@ -4180,7 +4260,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     gap: 9,
-    backgroundColor: colors.paleAmber,
+    backgroundColor: colors.warnSoft,
   },
   dismissInput: {
     minHeight: 84,
@@ -4188,9 +4268,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.line,
-    color: colors.navy,
+    color: colors.ink,
     textAlignVertical: 'top',
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
     fontSize: 14,
   },
   dismissButtons: { flexDirection: 'row', gap: 8 },
@@ -4200,7 +4280,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(11, 41, 72, 0.35)',
   },
-  confirmCard: { padding: 19, borderRadius: 18, gap: 12, backgroundColor: colors.paper },
+  confirmCard: { padding: 19, borderRadius: 18, gap: 12, backgroundColor: colors.surface },
   activityReliableBanner: {
     minHeight: 48,
     padding: 12,
@@ -4208,13 +4288,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
   },
   activityReliableText: {
     flex: 1,
-    color: colors.green,
+    color: colors.ok,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 20,
   },
   datePickerButton: {
@@ -4225,9 +4305,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  datePickerText: { flexShrink: 1, color: colors.blue, fontSize: 12, fontWeight: '800' },
+  datePickerText: { flexShrink: 1, color: colors.blue, fontSize: 13, fontWeight: '600' },
   compareToggle: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 7 },
   toggleTrack: {
     width: 38,
@@ -4236,21 +4316,21 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     borderRadius: 12,
     justifyContent: 'center',
-    backgroundColor: '#C9CFD2',
+    backgroundColor: colors.fill2,
   },
-  toggleTrackActive: { alignItems: 'flex-end', backgroundColor: colors.green },
-  toggleKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff' },
+  toggleTrackActive: { alignItems: 'flex-end', backgroundColor: colors.okMid },
+  toggleKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.surface },
   toggleKnobActive: { alignSelf: 'flex-end' },
-  comparePanel: { padding: 11, borderRadius: 12, gap: 9, backgroundColor: '#F2F0EA' },
+  comparePanel: { padding: 11, borderRadius: 12, gap: 9, backgroundColor: colors.fill },
   comparisonStats: { flexDirection: 'row', gap: 7 },
   comparisonStat: {
     flex: 1,
     minHeight: 60,
     padding: 8,
     borderRadius: 10,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  comparisonValue: { color: colors.navy, fontSize: 16, fontWeight: '900' },
+  comparisonValue: { color: colors.ink, fontSize: 16, fontWeight: '600' },
   momentStats: { marginTop: 13, flexDirection: 'row', gap: 7 },
   momentStat: {
     flex: 1,
@@ -4259,7 +4339,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 12,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   momentIcon: {
     width: 29,
@@ -4267,21 +4347,21 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  momentIconGreen: { backgroundColor: colors.paleGreen },
-  momentIconAmber: { backgroundColor: colors.paleAmber },
-  momentValue: { marginTop: 6, color: colors.navy, fontSize: 17, fontWeight: '900' },
+  momentIconGreen: { backgroundColor: colors.okSoft },
+  momentIconAmber: { backgroundColor: colors.warnSoft },
+  momentValue: { marginTop: 6, color: colors.ink, fontSize: 17, fontWeight: '600' },
   liveMomentRow: { minHeight: 73, flexDirection: 'row', alignItems: 'center', gap: 9 },
   liveTime: { width: 57, alignItems: 'flex-end' },
-  liveTimeText: { color: colors.navy, fontSize: 13, fontWeight: '900' },
+  liveTimeText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   timelineDotLive: {
     width: 11,
     height: 11,
     borderWidth: 2,
-    borderColor: colors.green,
+    borderColor: colors.okMid,
     borderRadius: 7,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   liveCard: {
     minHeight: 56,
@@ -4291,7 +4371,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.paleGreen,
+    backgroundColor: colors.okSoft,
   },
   sequenceBlock: { marginTop: 4 },
   sequenceSummary: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -4305,7 +4385,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   sequenceIcon: {
     width: 31,
@@ -4313,7 +4393,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   sequenceEvents: {
     marginLeft: 66,
@@ -4329,16 +4409,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  sequenceEventTime: { width: 35, color: colors.muted, fontSize: 12 },
+  sequenceEventTime: { width: 35, color: colors.ink3, fontSize: 13 },
   reliability: {
     paddingHorizontal: 6,
     paddingVertical: 4,
     borderRadius: 7,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 13,
+    fontWeight: '600',
   },
-  reliable: { color: colors.green, backgroundColor: colors.paleGreen },
-  unreliable: { color: '#8D641C', backgroundColor: colors.paleAmber },
+  reliable: { color: colors.ok, backgroundColor: colors.okSoft },
+  unreliable: { color: colors.warn, backgroundColor: colors.warnSoft },
   olderNote: {
     paddingTop: 10,
     flexDirection: 'row',
@@ -4351,7 +4431,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   equipmentStateRow: {
     minHeight: 34,
@@ -4362,7 +4442,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   equipmentStateDot: { width: 8, height: 8, borderRadius: 4 },
-  equipmentStateValue: { marginLeft: 'auto', color: colors.navy, fontSize: 14, fontWeight: '900' },
+  equipmentStateValue: { marginLeft: 'auto', color: colors.ink, fontSize: 14, fontWeight: '600' },
   protocolRow: {
     minHeight: 44,
     marginTop: 6,
@@ -4371,8 +4451,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  addSensorHint: { color: colors.muted, fontSize: 13, lineHeight: 19, paddingHorizontal: 4 },
-  protocolState: { marginLeft: 'auto', color: colors.accent, fontSize: 12, fontWeight: '800' },
+  addSensorHint: { color: colors.ink3, fontSize: 13, lineHeight: 19, paddingHorizontal: 4 },
+  protocolState: { marginLeft: 'auto', color: colors.blue, fontSize: 13, fontWeight: '600' },
 });

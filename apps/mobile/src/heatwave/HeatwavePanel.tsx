@@ -37,7 +37,6 @@ import {
   Linking,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -62,25 +61,26 @@ import {
   type HeatwaveTone,
 } from './heatwave-view';
 import { HeatwaveSheet, heatwaveQueryKey } from './HeatwaveSheet';
+import { Text } from '../ui/Text';
 
 /** Same palette as the web tab: sage, amber and a deep terracotta, never an alarm red. */
 const hw = {
-  amberDeep: '#8F5519',
-  amberSoft: '#FBEFDF',
-  amberLine: '#F0D7B2',
-  sage: '#3F6F56',
-  sageSoft: '#E7F1EB',
-  hot: '#9A3F22',
-  hotSoft: '#FBE7DC',
-  blue: '#376884',
-  blueSoft: '#EAF2F6',
-  blueLine: '#D6E4EB',
-  slate: '#4A5866',
-  slateSoft: '#EEF1F4',
-  slateLine: '#D9DFE5',
-  text: '#3D4F61',
-  muted: '#5D6B78',
-  line: '#EBE3D6',
+  amberDeep: colors.warn,
+  amberSoft: colors.warnSoft,
+  amberLine: colors.warnSoft,
+  sage: colors.okMid,
+  sageSoft: colors.okSoft,
+  hot: colors.alert,
+  hotSoft: colors.alertSoft,
+  blue: colors.blue,
+  blueSoft: colors.fill2,
+  blueLine: colors.line,
+  slate: colors.blue,
+  slateSoft: colors.fill,
+  slateLine: colors.line,
+  text: colors.ink2,
+  muted: colors.ink3,
+  line: colors.warnLine,
 };
 const levelColors: Record<HeatwaveLevel | 'none', { tone: string; soft: string }> = {
   comfortable: { tone: hw.sage, soft: hw.sageSoft },
@@ -89,9 +89,9 @@ const levelColors: Record<HeatwaveLevel | 'none', { tone: string; soft: string }
   none: { tone: hw.blue, soft: hw.blueSoft },
 };
 const toneColors: Record<HeatwaveTone, { tone: string; soft: string; line: string }> = {
-  active: { tone: hw.amberDeep, soft: '#FBE6C8', line: hw.amberLine },
+  active: { tone: hw.amberDeep, soft: colors.warnSoft, line: hw.amberLine },
   paused: { tone: hw.slate, soft: hw.slateSoft, line: hw.slateLine },
-  idle: { tone: colors.blue, soft: hw.blueSoft, line: hw.blueLine },
+  idle: { tone: colors.navy, soft: hw.blueSoft, line: hw.blueLine },
 };
 const stepIcons: Record<HeatwaveStepKey, LucideIcon> = {
   detect: ThermometerSun,
@@ -250,7 +250,7 @@ function Tile({
         styles.tile,
         wide && styles.tileWide,
         level === 'warm' && { borderColor: hw.amberLine },
-        level === 'hot' && { borderColor: '#F0D1C2' },
+        level === 'hot' && { borderColor: colors.alertLine },
       ]}
     >
       <View style={styles.tileHeader}>
@@ -399,7 +399,7 @@ export function HeatwaveSettingsRow({
         <ThermometerSun size={20} color={active ? hw.amberDeep : hw.blue} />
       </View>
       <View style={styles.flex}>
-        <Text style={styles.rowEyebrow}>{t('heatwave.card.settingsEyebrow').toUpperCase()}</Text>
+        <Text style={styles.rowEyebrow}>{t('heatwave.card.settingsEyebrow')}</Text>
         <View style={styles.rowTitleLine}>
           <Text style={styles.rowTitle}>{t('heatwave.card.settingsTitle')}</Text>
           {data ? <HeatwaveStatusPill status={data} /> : null}
@@ -408,7 +408,7 @@ export function HeatwaveSettingsRow({
           {body}
         </Text>
       </View>
-      <ChevronRight size={19} color={colors.muted} />
+      <ChevronRight size={19} color={colors.ink3} />
     </Pressable>
   );
 }
@@ -459,7 +459,7 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
       <View style={[styles.card, styles.loading]}>
         {status.isPending ? (
           <>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.blue} />
             <Text style={styles.muted}>{t('heatwave.card.loading')}</Text>
           </>
         ) : (
@@ -492,8 +492,12 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
         >
           <Defs>
             <LinearGradient id="heatwaveVerdict" x1="0%" y1="0%" x2="60%" y2="100%">
-              <Stop offset="0%" stopColor={active ? '#FADBB0' : palette.soft} stopOpacity={1} />
-              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={1} />
+              <Stop
+                offset="0%"
+                stopColor={active ? colors.warnSoft : palette.soft}
+                stopOpacity={1}
+              />
+              <Stop offset="100%" stopColor={colors.surface} stopOpacity={1} />
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#heatwaveVerdict)" />
@@ -507,12 +511,12 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
               active && styles.verdictIconActive,
             ]}
           >
-            <VerdictIcon size={28} color={active ? '#A35F17' : palette.tone} />
+            <VerdictIcon size={28} color={active ? colors.warn : palette.tone} />
           </View>
           <HeatwaveStatusPill status={data} />
         </View>
         <Text
-          style={[styles.verdictTitle, { color: tone === 'idle' ? colors.navy : palette.tone }]}
+          style={[styles.verdictTitle, { color: tone === 'idle' ? colors.ink : palette.tone }]}
           accessibilityRole="header"
         >
           {heatwaveStateTitle(data)}
@@ -527,7 +531,7 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
         <View style={styles.chips} accessibilityLabel={t('heatwave.panel.nowTitle')}>
           {heatwaveChips(data).map((chip) => {
             const Icon = chipIcons[chip.key];
-            const color = active ? hw.amberDeep : tone === 'idle' ? '#2B5670' : hw.slate;
+            const color = active ? hw.amberDeep : tone === 'idle' ? colors.ink2 : hw.slate;
             return (
               <View key={chip.key} style={[styles.chip, { borderColor: palette.line }]}>
                 <Icon size={15} color={color} />
@@ -545,7 +549,7 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
                   data.active ? (
                     <PowerOff size={17} color={colors.blue} />
                   ) : (
-                    <Sun size={17} color="#FFFFFF" />
+                    <Sun size={17} color={colors.onDark} />
                   )
                 }
                 primary={!data.active}
@@ -645,7 +649,7 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
         >
           <View style={styles.reminderRow}>
             {today.reminders.figure !== null ? (
-              <Text style={[styles.figure, { color: colors.navy }]}>{today.reminders.figure}</Text>
+              <Text style={[styles.figure, { color: colors.ink }]}>{today.reminders.figure}</Text>
             ) : null}
             <Text style={[styles.caption, styles.flex]}>{today.reminders.caption}</Text>
           </View>
@@ -690,7 +694,7 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
               <View style={styles.thresholdLabel}>
                 <Icon
                   size={16}
-                  color={row.off ? '#8B98A3' : row.key === 'stop' ? hw.sage : hw.amberDeep}
+                  color={row.off ? colors.ink4 : row.key === 'stop' ? hw.sage : hw.amberDeep}
                 />
                 <Text style={styles.thresholdLabelText}>{row.label}</Text>
               </View>
@@ -745,7 +749,7 @@ export function HeatwavePanel({ server, token }: { server: SavedServer; token: s
             style={styles.link}
           >
             <Text style={styles.linkText}>{t('heatwave.registry.link')}</Text>
-            <ExternalLink size={15} color={colors.accent} />
+            <ExternalLink size={15} color={colors.blue} />
           </Pressable>
           {data.registry.due && data.canToggle ? (
             <ActionButton
@@ -808,7 +812,11 @@ function ActionButton({
         pressed && styles.pressed,
       ]}
     >
-      {busy ? <ActivityIndicator size="small" color={primary ? '#FFFFFF' : colors.blue} /> : icon}
+      {busy ? (
+        <ActivityIndicator size="small" color={primary ? colors.onDark : colors.blue} />
+      ) : (
+        icon
+      )}
       <Text style={[styles.buttonText, primary && styles.buttonTextPrimary]}>{label}</Text>
     </Pressable>
   );
@@ -830,9 +838,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
-  rowActive: { borderColor: '#ECD6B6', backgroundColor: '#FFF8EF' },
+  rowActive: { borderColor: colors.warnLine, backgroundColor: colors.fill },
   rowIcon: {
     width: 38,
     height: 38,
@@ -841,8 +849,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: hw.blueSoft,
   },
-  rowIconActive: { backgroundColor: '#F8DFB8' },
-  rowEyebrow: { color: colors.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  rowIconActive: { backgroundColor: colors.warnSoft },
+  rowEyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   rowTitleLine: {
     marginTop: 4,
     flexDirection: 'row',
@@ -850,8 +858,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  rowTitle: { color: colors.navy, fontSize: 16, fontWeight: '900' },
-  rowBody: { marginTop: 3, color: colors.muted, fontSize: 13, lineHeight: 19 },
+  rowTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
+  rowBody: { marginTop: 3, color: colors.ink3, fontSize: 13, lineHeight: 19 },
 
   // State pill.
   pill: {
@@ -861,13 +869,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#EEF2F4',
+    backgroundColor: colors.fill,
   },
-  pillActive: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0D3A8' },
-  pillIdle: { backgroundColor: '#E3EEF4' },
-  pillText: { color: '#44535F', fontSize: 12, fontWeight: '800' },
+  pillActive: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.warnLine },
+  pillIdle: { backgroundColor: colors.blueSoft },
+  pillText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
   pillTextActive: { color: hw.amberDeep },
-  pillTextIdle: { color: '#2B5670' },
+  pillTextIdle: { color: colors.ink2 },
   dotWrap: { width: 8, height: 8, alignItems: 'center', justifyContent: 'center' },
   dotHalo: {
     position: 'absolute',
@@ -876,8 +884,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: 'rgba(217, 154, 85, 0.5)',
   },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#8B98A3' },
-  dotActive: { backgroundColor: '#C97C2C' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.lineStrong },
+  dotActive: { backgroundColor: colors.amber },
   dotIdle: { backgroundColor: hw.blue },
 
   // State card.
@@ -888,14 +896,14 @@ const styles = StyleSheet.create({
     paddingLeft: 20,
     borderRadius: 24,
     borderWidth: 1,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#1D374F',
+    backgroundColor: colors.surface,
+    shadowColor: colors.ink,
     shadowOpacity: 0.07,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 2,
   },
-  verdictActive: { shadowColor: '#9A5D1D', shadowOpacity: 0.14 },
+  verdictActive: { shadowColor: colors.ink, shadowOpacity: 0.14 },
   verdictEdge: {
     position: 'absolute',
     left: 0,
@@ -914,23 +922,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
   verdictIconActive: {
     borderRadius: 28,
     borderWidth: 6,
     borderColor: 'rgba(248, 214, 163, 0.45)',
-    backgroundColor: '#FBE3BC',
-    shadowColor: '#9A5D1D',
+    backgroundColor: colors.warnSoft,
+    shadowColor: colors.ink,
     shadowOpacity: 0.2,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  verdictTitle: { marginTop: 4, fontFamily: 'Georgia', fontSize: 24, lineHeight: 30 },
-  verdictReason: { color: colors.navy, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  verdictTitle: { marginTop: 4, fontSize: 24, lineHeight: 30 },
+  verdictReason: { color: colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   since: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sinceText: { color: hw.text, fontSize: 12.5, fontWeight: '600' },
+  sinceText: { color: hw.text, fontSize: 13, fontWeight: '600' },
   chips: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
     minHeight: 32,
@@ -942,18 +950,18 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
-  chipText: { fontSize: 12.5, fontWeight: '800' },
+  chipText: { fontSize: 13, fontWeight: '600' },
   actions: { marginTop: 8, gap: 9 },
 
   // Sections.
-  heading: { marginTop: 6, color: colors.navy, fontFamily: 'Georgia', fontSize: 20 },
+  heading: { marginTop: 6, color: colors.ink, fontSize: 20 },
   card: {
     gap: 4,
     padding: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E7E8',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 6 },
   cardHeaderIcon: {
@@ -964,9 +972,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: hw.blueSoft,
   },
-  cardHeading: { color: colors.navy, fontFamily: 'Georgia', fontSize: 19 },
-  cardSub: { color: hw.muted, fontSize: 12.5, lineHeight: 18 },
-  cardTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
+  cardHeading: { color: colors.ink, fontSize: 19 },
+  cardSub: { color: hw.muted, fontSize: 13, lineHeight: 18 },
+  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   cardText: { color: hw.text, fontSize: 13.5, lineHeight: 20 },
   empty: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   emptyIcon: {
@@ -978,15 +986,15 @@ const styles = StyleSheet.create({
     backgroundColor: hw.blueSoft,
   },
   loading: { alignItems: 'center', gap: 10, paddingVertical: 22 },
-  muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  error: { color: colors.red, fontSize: 13, lineHeight: 19 },
+  muted: { color: colors.ink3, fontSize: 13, lineHeight: 19 },
+  error: { color: colors.alert, fontSize: 13, lineHeight: 19 },
   note: {
     marginTop: 6,
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#DCE3E6',
-    color: colors.muted,
-    fontSize: 12.5,
+    borderTopColor: colors.line,
+    color: colors.ink3,
+    fontSize: 13,
     lineHeight: 18,
   },
   editButton: {
@@ -995,28 +1003,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D3DFE6',
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
-  editText: { color: colors.blue, fontSize: 13.5, fontWeight: '800' },
+  editText: { color: colors.blue, fontSize: 13.5, fontWeight: '600' },
 
   // Saved thresholds.
   threshold: {
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#DCE3E6',
+    borderTopColor: colors.line,
     gap: 3,
   },
   thresholdLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   thresholdLabelText: { flexShrink: 1, color: hw.text, fontSize: 13, fontWeight: '600' },
   thresholdValue: {
     paddingLeft: 24,
-    color: colors.navy,
+    color: colors.ink,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   thresholdOff: { color: hw.muted, fontWeight: '600' },
 
@@ -1030,7 +1038,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: hw.line,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
   tileWide: { flexBasis: '100%' },
   tileHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
@@ -1041,20 +1049,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileTitle: { flex: 1, color: hw.text, fontSize: 13, fontWeight: '700' },
+  tileTitle: { flex: 1, color: hw.text, fontSize: 13, fontWeight: '600' },
   level: {
     overflow: 'hidden',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
-  figure: { fontFamily: 'Georgia', fontSize: 34, lineHeight: 40 },
+  figure: { fontSize: 34, lineHeight: 40 },
   figureRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
-  figureUnit: { color: hw.muted, fontSize: 15, fontWeight: '700' },
+  figureUnit: { color: hw.muted, fontSize: 15, fontWeight: '600' },
   caption: { color: hw.muted, fontSize: 13, lineHeight: 18 },
-  gauge: { height: 8, marginTop: 8, borderRadius: 999, backgroundColor: '#EFEAE2' },
+  gauge: { height: 8, marginTop: 8, borderRadius: 999, backgroundColor: colors.fill },
   gaugeFill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 999 },
   gaugeMark: {
     position: 'absolute',
@@ -1063,7 +1071,7 @@ const styles = StyleSheet.create({
     height: 14,
     marginLeft: -1,
     borderRadius: 1,
-    backgroundColor: '#8F7A63',
+    backgroundColor: colors.amber,
   },
   gaugeAlert: { backgroundColor: hw.hot },
   next: {
@@ -1071,10 +1079,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: colors.blue,
-    color: '#FFFFFF',
-    fontSize: 11.5,
-    fontWeight: '800',
+    backgroundColor: colors.navy,
+    color: colors.onDark,
+    fontSize: 13,
+    fontWeight: '600',
   },
   reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
@@ -1090,7 +1098,7 @@ const styles = StyleSheet.create({
     right: 0,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E3E9EC',
+    backgroundColor: colors.fill2,
   },
   timelineProgress: {
     position: 'absolute',
@@ -1098,7 +1106,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E5B47A',
+    backgroundColor: colors.amber,
   },
   timelineSlot: {
     position: 'absolute',
@@ -1113,17 +1121,17 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: 2,
-    borderColor: '#C6D3DA',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
-  timelineShown: { borderColor: '#C97C2C', backgroundColor: '#D99A55' },
-  timelinePast: { borderColor: '#D4DADE', backgroundColor: '#EEF1F3' },
+  timelineShown: { borderColor: colors.amber, backgroundColor: colors.amber },
+  timelinePast: { borderColor: colors.line, backgroundColor: colors.fill2 },
   timelineNext: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 3,
-    borderColor: colors.blue,
+    borderColor: colors.navy,
   },
   timelineTag: {
     position: 'absolute',
@@ -1132,13 +1140,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 6,
-    backgroundColor: colors.blue,
-    color: '#FFFFFF',
-    fontSize: 10.5,
-    fontWeight: '800',
+    backgroundColor: colors.navy,
+    color: colors.onDark,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  timelineHour: { color: hw.muted, fontSize: 11.5, fontWeight: '700' },
-  timelineHourNext: { color: colors.blue, fontWeight: '900' },
+  timelineHour: { color: hw.muted, fontSize: 13, fontWeight: '600' },
+  timelineHourNext: { color: colors.blue, fontWeight: '600' },
   timelineLabels: {
     marginTop: 4,
     flexDirection: 'row',
@@ -1154,10 +1162,10 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     borderRadius: 5,
     borderWidth: 2,
-    borderColor: '#C6D3DA',
+    borderColor: colors.line,
   },
-  legendNext: { borderColor: colors.blue, backgroundColor: '#FFFFFF' },
-  legendText: { color: hw.muted, fontSize: 11.5 },
+  legendNext: { borderColor: colors.navy, backgroundColor: colors.surface },
+  legendText: { color: hw.muted, fontSize: 13 },
 
   // How it works.
   howIntro: { marginBottom: 10 },
@@ -1169,9 +1177,9 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8E2C2',
+    backgroundColor: colors.warnSoft,
   },
-  stepIconStop: { backgroundColor: '#DCEDE3' },
+  stepIconStop: { backgroundColor: colors.okSoft },
   stepNumber: {
     position: 'absolute',
     top: -5,
@@ -1181,17 +1189,23 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
-    backgroundColor: colors.blue,
-    color: '#FFFFFF',
-    fontSize: 9.5,
-    fontWeight: '900',
+    borderColor: colors.surface,
+    backgroundColor: colors.navy,
+    color: colors.onDark,
+    fontSize: 13,
+    fontWeight: '600',
     lineHeight: 15,
     textAlign: 'center',
   },
-  stepLine: { flex: 1, width: 2, marginVertical: 4, borderRadius: 1, backgroundColor: '#ECD6B6' },
+  stepLine: {
+    flex: 1,
+    width: 2,
+    marginVertical: 4,
+    borderRadius: 1,
+    backgroundColor: colors.warnSoft,
+  },
   stepCopy: { paddingBottom: 16 },
-  stepTitle: { marginTop: 2, color: colors.navy, fontSize: 15, fontWeight: '800' },
+  stepTitle: { marginTop: 2, color: colors.ink, fontSize: 15, fontWeight: '600' },
   stepText: { marginTop: 3, color: hw.text, fontSize: 13.5, lineHeight: 20 },
 
   // Town hall register.
@@ -1202,31 +1216,31 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: hw.blueSoft,
   },
-  calloutDue: { backgroundColor: '#FDF3E4', borderWidth: 1, borderColor: hw.amberLine },
+  calloutDue: { backgroundColor: colors.warnSoft, borderWidth: 1, borderColor: hw.amberLine },
   calloutIcon: {
     width: 38,
     height: 38,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
   calloutCopy: { gap: 6 },
-  calloutTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
+  calloutTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   calloutBadge: {
     alignSelf: 'flex-start',
     overflow: 'hidden',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     color: hw.amberDeep,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
-  calloutText: { color: '#23415C', fontSize: 13, lineHeight: 19 },
+  calloutText: { color: colors.ink2, fontSize: 13, lineHeight: 19 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
-  linkText: { flexShrink: 1, color: colors.accent, fontSize: 14, fontWeight: '800' },
+  linkText: { flexShrink: 1, color: colors.blue, fontSize: 14, fontWeight: '600' },
 
   // Discreet medical notice.
   medical: {
@@ -1235,9 +1249,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 2,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#D8D2C8',
+    borderTopColor: colors.line,
   },
-  medicalText: { flex: 1, color: hw.muted, fontSize: 12.5, lineHeight: 18 },
+  medicalText: { flex: 1, color: hw.muted, fontSize: 13, lineHeight: 18 },
 
   // Buttons.
   button: {
@@ -1245,15 +1259,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#D3DFE6',
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
-  buttonPrimary: { borderColor: colors.blue, backgroundColor: colors.blue },
+  buttonPrimary: { borderColor: colors.navy, backgroundColor: colors.navy },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: colors.blue, fontSize: 14.5, fontWeight: '800' },
-  buttonTextPrimary: { color: '#FFFFFF' },
+  buttonText: { color: colors.blue, fontSize: 14.5, fontWeight: '600' },
+  buttonTextPrimary: { color: colors.onDark },
 });

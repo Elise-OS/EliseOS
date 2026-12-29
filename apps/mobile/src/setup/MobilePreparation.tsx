@@ -1,22 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Check, ChevronLeft, KeyRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import eliseLogo from '../../assets/logo.png';
+import eliseLogo from '../../assets/logo-transparent.png';
 import { fetchPreparation, sendPreparationLanguage } from '../discovery/preparation';
 import type { DiscoveryInfo, PreparationStatus } from '../discovery/types';
 import type { Locale } from './MobileSetup';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import { t } from '../i18n';
+import { Text } from '../ui/Text';
 
 const POLL_MS = 3000;
 
@@ -108,15 +100,20 @@ export function MobilePreparation({
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.nav}>
-          <Pressable style={styles.iconButton} onPress={onBack}>
-            <Ionicons name="arrow-back" size={21} color={colors.navy} />
+          <Pressable
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={t('sensorSetup.back')}
+            onPress={onBack}
+          >
+            <ChevronLeft size={24} strokeWidth={2.2} color={colors.blue} />
           </Pressable>
           <Text style={styles.navCaption}>{instanceName}</Text>
           <View style={styles.iconSpacer} />
         </View>
 
         <View style={styles.hero}>
-          <Image source={eliseLogo} style={styles.logo} resizeMode="cover" />
+          <Image source={eliseLogo} style={styles.logo} resizeMode="contain" />
           <Text style={styles.eyebrow}>{t('mobilePreparation.firstStart')}</Text>
           <Text style={styles.title}>{t('mobilePreparation.eliseIsGettingReady')}</Text>
           <Text style={styles.text}>{t('mobilePreparation.theBoxIsInstallingIts')}</Text>
@@ -145,14 +142,7 @@ export function MobilePreparation({
 
           <View style={styles.steps}>
             {(status?.steps ?? []).map((step) => (
-              <View
-                key={step.id}
-                style={[
-                  styles.step,
-                  step.state === 'current' && styles.stepCurrent,
-                  step.state === 'failed' && styles.stepFailed,
-                ]}
-              >
+              <View key={step.id} style={styles.step}>
                 {step.state === 'current' ? (
                   <Animated.View
                     style={[styles.dot, styles.dotCurrent, { transform: [{ rotate }] }]}
@@ -165,7 +155,9 @@ export function MobilePreparation({
                       step.state === 'failed' && styles.dotFailed,
                     ]}
                   >
-                    {step.state === 'done' && <Ionicons name="checkmark" size={14} color="#fff" />}
+                    {step.state === 'done' && (
+                      <Check size={14} strokeWidth={3} color={colors.onDark} />
+                    )}
                     {step.state === 'failed' && <Text style={styles.dotMark}>!</Text>}
                   </View>
                 )}
@@ -186,7 +178,7 @@ export function MobilePreparation({
 
           {status?.needsGithubAuth && (
             <View style={styles.notice}>
-              <Ionicons name="key-outline" size={18} color={colors.navy} />
+              <KeyRound size={20} strokeWidth={1.8} color={colors.warn} />
               <Text style={styles.noticeText}>
                 {t('mobilePreparation.theEliseRepositoryIsPrivate', {
                   value: status.address ?? 'elise.local',
@@ -197,7 +189,6 @@ export function MobilePreparation({
         </View>
 
         <View style={styles.footer}>
-          <Ionicons name="wifi-outline" size={16} color={colors.muted} />
           <Text style={styles.footerText}>
             {[status?.address, status?.ipAddress, status?.version].filter(Boolean).join(' · ') ||
               url}
@@ -209,70 +200,46 @@ export function MobilePreparation({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F7F4EE' },
-  content: { paddingHorizontal: 20, paddingBottom: 30, gap: 18 },
-  nav: { height: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  screen: { flex: 1, backgroundColor: colors.ground },
+  content: { paddingHorizontal: 20, paddingBottom: 30, gap: 24 },
+  nav: {
+    height: 56,
+    marginHorizontal: -8,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+    justifyContent: 'space-between',
   },
-  iconSpacer: { width: 40 },
-  navCaption: { color: colors.muted, fontSize: 16, fontWeight: '600' },
-  hero: { alignItems: 'center', paddingHorizontal: 6 },
-  logo: { width: 72, height: 72, borderRadius: 22, marginBottom: 16 },
-  eyebrow: {
-    color: colors.accent,
-    fontSize: 13,
-    letterSpacing: 0.6,
-    fontWeight: '800',
-    marginBottom: 7,
-  },
-  title: {
-    color: colors.navy,
-    fontFamily: 'Georgia',
-    fontSize: 32,
-    lineHeight: 40,
-    textAlign: 'center',
-  },
-  text: { color: colors.muted, fontSize: 16, lineHeight: 25, marginTop: 9, textAlign: 'center' },
-  card: {
-    padding: 18,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    gap: 14,
-  },
-  message: { color: colors.blue, fontSize: 17, lineHeight: 24, fontWeight: '600' },
-  messageError: { color: colors.red },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  iconSpacer: { width: 44 },
+  navCaption: { flexShrink: 1, color: colors.ink, fontSize: 16, fontWeight: '600' },
+  hero: { gap: 10 },
+  logo: { width: 60, height: 60, marginBottom: 8 },
+  eyebrow: { color: colors.ink3, fontSize: 15, lineHeight: 20 },
+  title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '600' },
+  text: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
+  card: { padding: 18, borderRadius: radius.card, backgroundColor: colors.surface, gap: 14 },
+  message: { color: colors.ink, fontSize: 17, lineHeight: 24, fontWeight: '600' },
+  messageError: { color: colors.alert },
   meter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   track: {
     flex: 1,
-    height: 10,
-    borderRadius: 99,
-    backgroundColor: colors.cream,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill2,
     overflow: 'hidden',
   },
-  fill: { height: '100%', borderRadius: 99, backgroundColor: colors.accent },
-  fillError: { backgroundColor: colors.red },
-  percent: { color: colors.navy, fontWeight: '700', minWidth: 42, textAlign: 'right' },
-  steps: { gap: 4 },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: 14,
+  fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.navy },
+  fillError: { backgroundColor: colors.alert },
+  percent: {
+    color: colors.ink,
+    fontSize: 16,
+    fontWeight: '600',
+    minWidth: 44,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
   },
-  stepCurrent: { backgroundColor: colors.cream },
-  stepFailed: { backgroundColor: colors.redSoft },
+  steps: { gap: 2 },
+  step: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dot: {
     width: 24,
     height: 24,
@@ -282,28 +249,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotCurrent: { borderColor: colors.accent, borderTopColor: 'transparent' },
-  dotDone: { backgroundColor: colors.green, borderColor: colors.green },
-  dotFailed: { backgroundColor: colors.red, borderColor: colors.red },
-  dotMark: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  stepLabel: { flex: 1, color: colors.blue, fontSize: 17 },
-  stepPending: { color: colors.muted },
-  stepLabelStrong: { color: colors.navy, fontWeight: '700' },
-  stepLabelFailed: { color: colors.red, fontWeight: '700' },
-  stepDetail: {
-    color: colors.muted,
-    fontSize: 15,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
+  dotCurrent: { borderColor: colors.navy, borderTopColor: 'transparent' },
+  dotDone: { backgroundColor: colors.okMid, borderColor: colors.okMid },
+  dotFailed: { backgroundColor: colors.alert, borderColor: colors.alert },
+  dotMark: { color: colors.onDark, fontWeight: '600', fontSize: 14 },
+  stepLabel: { flex: 1, color: colors.ink2, fontSize: 16, lineHeight: 22 },
+  stepPending: { color: colors.ink3 },
+  stepLabelStrong: { color: colors.ink, fontWeight: '600' },
+  stepLabelFailed: { color: colors.alert, fontWeight: '600' },
+  stepDetail: { color: colors.ink3, fontSize: 14, fontVariant: ['tabular-nums'] },
   notice: {
     flexDirection: 'row',
-    gap: 10,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: '#FBF0E3',
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.control,
+    backgroundColor: colors.warnSoft,
   },
-  noticeText: { flex: 1, color: colors.navy, fontSize: 16, lineHeight: 23 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  footerText: { color: colors.muted, fontSize: 15 },
+  noticeText: { flex: 1, color: colors.ink, fontSize: 15, lineHeight: 22 },
+  footer: { alignItems: 'center' },
+  footerText: { color: colors.ink3, fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

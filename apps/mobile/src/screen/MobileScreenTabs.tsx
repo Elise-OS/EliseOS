@@ -14,17 +14,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import {
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { mobileApi, type ScreenRadioStation } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { MobileDateTimePicker } from '../MobileDateTimePicker';
@@ -33,22 +23,8 @@ import { dateLocale } from '../locale';
 import { t } from '../i18n';
 import { MobileScreenPrograms } from './MobileScreenPrograms';
 import { TvChannelLogo } from './TvChannelLogo';
-
-const c = {
-  navy: '#0B2948',
-  blue: '#12385F',
-  accent: '#376884',
-  cream: '#F5F0E8',
-  paper: '#FDFBF7',
-  line: '#DED8CE',
-  muted: '#687382',
-  green: '#4F8569',
-  paleGreen: '#E5EFE8',
-  amber: '#D99A55',
-  paleAmber: '#F7E9D7',
-  red: '#B74747',
-  paleBlue: '#E8F0F3',
-};
+import { colors } from '../theme';
+import { Text, TextInput } from '../ui/Text';
 
 const messageEmojis = ['❤️', '😊', '🥰', '😘', '🌸', '☀️', '🎂', '👏', '💐', '👋', '✨', '☕'];
 const favoriteMessages = () => [
@@ -490,7 +466,11 @@ export function MobileScreenTabs({
             style={[s.mainTab, activeTab === tab.id && s.mainTabActive]}
             onPress={() => setSelectedTab(tab.id)}
           >
-            <Ionicons name={tab.icon} size={19} color={activeTab === tab.id ? '#fff' : c.muted} />
+            <Ionicons
+              name={tab.icon}
+              size={19}
+              color={activeTab === tab.id ? colors.onDark : colors.ink3}
+            />
             <Text
               numberOfLines={2}
               adjustsFontSizeToFit
@@ -513,7 +493,7 @@ export function MobileScreenTabs({
         <View style={s.card}>
           <View style={s.heading}>
             <View style={s.headingIcon}>
-              <Ionicons name="images-outline" size={19} color={c.blue} />
+              <Ionicons name="images-outline" size={19} color={colors.blue} />
             </View>
             <View style={s.flex}>
               <Text style={s.title}>{t('mobileScreenTabs.photoAlbum')}</Text>
@@ -521,14 +501,14 @@ export function MobileScreenTabs({
             </View>
           </View>
           <Pressable disabled={busy} style={s.pickButton} onPress={() => void pickPhoto()}>
-            <Ionicons name="image-outline" size={19} color={c.blue} />
+            <Ionicons name="image-outline" size={19} color={colors.blue} />
             <View style={s.flex}>
               <Text style={s.pickTitle}>
                 {photo?.fileName ?? t('mobileScreenTabs.chooseFromThePhotoLibrary')}
               </Text>
               <Text style={s.pickDetail}>{t('mobileScreenTabs.jpgPngOrWebp100')}</Text>
             </View>
-            <Ionicons name="add-circle-outline" size={21} color={c.accent} />
+            <Ionicons name="add-circle-outline" size={21} color={colors.blue} />
           </Pressable>
           {photo ? (
             <>
@@ -540,7 +520,7 @@ export function MobileScreenTabs({
                     maxLength={120}
                     onChangeText={setPhotoCaption}
                     placeholder={t('mobileScreenTabs.captionUnderThePhotoOptional')}
-                    placeholderTextColor={c.muted}
+                    placeholderTextColor={colors.ink3}
                     style={s.input}
                   />
                   <Text style={s.counter}>{photoCaption.length}/120</Text>
@@ -549,7 +529,7 @@ export function MobileScreenTabs({
                   accessibilityLabel={t('mobileScreenTabs.removeTheSelectedPhoto')}
                   onPress={() => setPhoto(undefined)}
                 >
-                  <Ionicons name="close-circle" size={22} color={c.muted} />
+                  <Ionicons name="close-circle" size={22} color={colors.ink3} />
                 </Pressable>
               </View>
               <ScrollView
@@ -587,7 +567,7 @@ export function MobileScreenTabs({
             style={[s.primaryButton, (!photo || busy) && s.disabledButton]}
             onPress={() => void uploadPhoto()}
           >
-            <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.onDark} />
             <Text style={s.primaryButtonText}>
               {busy
                 ? t('mobileScreenTabs.adding')
@@ -614,7 +594,7 @@ export function MobileScreenTabs({
                   setSlideshowDraft(slideshowOptions[Math.max(0, index - 1)] ?? 5);
                 }}
               >
-                <Ionicons name="remove" size={16} color={c.blue} />
+                <Ionicons name="remove" size={16} color={colors.blue} />
               </Pressable>
               <Text style={s.speedValue}>
                 {currentSpeed >= 60 ? `${currentSpeed / 60} min` : `${currentSpeed} s`}
@@ -630,7 +610,7 @@ export function MobileScreenTabs({
                   );
                 }}
               >
-                <Ionicons name="add" size={16} color={c.blue} />
+                <Ionicons name="add" size={16} color={colors.blue} />
               </Pressable>
             </View>
           </View>
@@ -670,7 +650,7 @@ export function MobileScreenTabs({
                       style={s.iconAction}
                       onPress={() => void removeMedia(media)}
                     >
-                      <Ionicons name="trash-outline" size={16} color={c.red} />
+                      <Ionicons name="trash-outline" size={16} color={colors.alert} />
                     </Pressable>
                   </View>
                 </View>
@@ -686,7 +666,7 @@ export function MobileScreenTabs({
         <View style={s.card}>
           <View style={s.heading}>
             <View style={[s.headingIcon, s.headingGreen]}>
-              <Ionicons name="chatbubble-ellipses-outline" size={19} color={c.green} />
+              <Ionicons name="chatbubble-ellipses-outline" size={19} color={colors.ok} />
             </View>
             <View style={s.flex}>
               <Text style={s.title}>{t('mobileScreenTabs.messageOnTheTv')}</Text>
@@ -747,7 +727,7 @@ export function MobileScreenTabs({
                 setMessageDirty(true);
               }}
             >
-              <Ionicons name="add" size={16} color={c.blue} />
+              <Ionicons name="add" size={16} color={colors.blue} />
               <Text style={s.messageChipText}>{t('mobileScreenTabs.add')}</Text>
             </Pressable>
           </ScrollView>
@@ -772,7 +752,7 @@ export function MobileScreenTabs({
             value={currentMessage}
             onChangeText={addTextToMessage}
             placeholder={t('mobileScreenTabs.haveALovelyDayThinking2', { residentName })}
-            placeholderTextColor={c.muted}
+            placeholderTextColor={colors.ink3}
             style={[s.input, s.messageInput]}
             textAlignVertical="top"
           />
@@ -814,7 +794,7 @@ export function MobileScreenTabs({
                   setMessageDirty(true);
                 }}
               >
-                <Ionicons name="remove-circle-outline" size={16} color={c.muted} />
+                <Ionicons name="remove-circle-outline" size={16} color={colors.ink3} />
                 <Text style={s.secondaryButtonText}>{t('mobileScreenTabs.remove')}</Text>
               </Pressable>
             ) : null}
@@ -823,7 +803,7 @@ export function MobileScreenTabs({
               style={s.secondaryButton}
               onPress={() => void clearMessages()}
             >
-              <Ionicons name="trash-outline" size={16} color={c.muted} />
+              <Ionicons name="trash-outline" size={16} color={colors.ink3} />
               <Text style={s.secondaryButtonText}>{t('mobileScreenTabs.clear')}</Text>
             </Pressable>
             <Pressable
@@ -837,7 +817,7 @@ export function MobileScreenTabs({
               <Ionicons
                 name={messageScheduleAt ? 'calendar-outline' : 'heart-outline'}
                 size={17}
-                color="#fff"
+                color={colors.onDark}
               />
               <Text style={s.primaryButtonText}>
                 {busy
@@ -867,7 +847,7 @@ export function MobileScreenTabs({
         <View style={s.card}>
           <View style={s.heading}>
             <View style={[s.headingIcon, s.headingAmber]}>
-              <Ionicons name="play-circle-outline" size={20} color={c.amber} />
+              <Ionicons name="play-circle-outline" size={20} color={colors.amber} />
             </View>
             <View style={s.flex}>
               <Text style={s.title}>{t('mobileScreenTabs.media')}</Text>
@@ -896,7 +876,11 @@ export function MobileScreenTabs({
                 style={[s.sourceTab, mediaSource === id && s.sourceTabActive]}
                 onPress={() => setMediaSource(id)}
               >
-                <Ionicons name={icon} size={15} color={mediaSource === id ? c.blue : c.muted} />
+                <Ionicons
+                  name={icon}
+                  size={15}
+                  color={mediaSource === id ? colors.blue : colors.ink3}
+                />
                 <Text style={[s.sourceTabText, mediaSource === id && s.sourceTabTextActive]}>
                   {title}
                 </Text>
@@ -924,7 +908,7 @@ export function MobileScreenTabs({
                     style={s.playButton}
                     onPress={() => void playLiveChannel(channel)}
                   >
-                    <Ionicons name="play" size={15} color="#fff" />
+                    <Ionicons name="play" size={15} color={colors.onDark} />
                     <Text style={s.playButtonText}>{t('mobileScreenTabs.watch')}</Text>
                   </Pressable>
                 </View>
@@ -938,7 +922,7 @@ export function MobileScreenTabs({
                 .map((media) => (
                   <View key={media.id} style={s.mediaRow}>
                     <View style={s.mediaPlaceholder}>
-                      <Ionicons name="tv-outline" size={18} color={c.accent} />
+                      <Ionicons name="tv-outline" size={18} color={colors.blue} />
                     </View>
                     <View style={s.flex}>
                       <Text numberOfLines={1} style={s.mediaTitle}>
@@ -956,7 +940,7 @@ export function MobileScreenTabs({
                       style={s.iconAction}
                       onPress={() => void playMedia(media)}
                     >
-                      <Ionicons name="play" size={17} color={c.blue} />
+                      <Ionicons name="play" size={17} color={colors.blue} />
                     </Pressable>
                     <Pressable
                       accessibilityLabel={
@@ -968,7 +952,7 @@ export function MobileScreenTabs({
                       style={s.iconAction}
                       onPress={() => void removeMedia(media)}
                     >
-                      <Ionicons name="trash-outline" size={16} color={c.red} />
+                      <Ionicons name="trash-outline" size={16} color={colors.alert} />
                     </Pressable>
                   </View>
                 ))}
@@ -987,7 +971,7 @@ export function MobileScreenTabs({
                   returnKeyType="search"
                   maxLength={60}
                   placeholder="France Inter, RTL, Radio Classique…"
-                  placeholderTextColor={c.muted}
+                  placeholderTextColor={colors.ink3}
                   style={[s.input, s.flex]}
                 />
                 <Pressable
@@ -995,7 +979,7 @@ export function MobileScreenTabs({
                   style={s.searchButton}
                   onPress={searchRadio}
                 >
-                  <Ionicons name="search" size={18} color="#fff" />
+                  <Ionicons name="search" size={18} color={colors.onDark} />
                 </Pressable>
               </View>
               {savedRadio.length ? (
@@ -1007,7 +991,7 @@ export function MobileScreenTabs({
                         <Image source={{ uri: media.artworkUrl }} style={s.mediaThumb} />
                       ) : (
                         <View style={s.mediaPlaceholder}>
-                          <Ionicons name="radio-outline" size={18} color={c.accent} />
+                          <Ionicons name="radio-outline" size={18} color={colors.blue} />
                         </View>
                       )}
                       <View style={s.flex}>
@@ -1022,7 +1006,7 @@ export function MobileScreenTabs({
                         style={s.iconAction}
                         onPress={() => void playMedia(media)}
                       >
-                        <Ionicons name="play" size={17} color={c.blue} />
+                        <Ionicons name="play" size={17} color={colors.blue} />
                       </Pressable>
                       <Pressable
                         accessibilityLabel={t('mobileScreenTabs.remove2', { title: media.title })}
@@ -1030,7 +1014,7 @@ export function MobileScreenTabs({
                         style={s.iconAction}
                         onPress={() => void removeMedia(media)}
                       >
-                        <Ionicons name="trash-outline" size={16} color={c.red} />
+                        <Ionicons name="trash-outline" size={16} color={colors.alert} />
                       </Pressable>
                     </View>
                   ))}
@@ -1043,7 +1027,7 @@ export function MobileScreenTabs({
                       <Image source={{ uri: station.artworkUrl }} style={s.mediaThumb} />
                     ) : (
                       <View style={s.mediaPlaceholder}>
-                        <Ionicons name="radio-outline" size={18} color={c.accent} />
+                        <Ionicons name="radio-outline" size={18} color={colors.blue} />
                       </View>
                     )}
                     <View style={s.flex}>
@@ -1060,7 +1044,7 @@ export function MobileScreenTabs({
                       style={s.iconAction}
                       onPress={() => void playRadio(station)}
                     >
-                      <Ionicons name="play" size={17} color={c.blue} />
+                      <Ionicons name="play" size={17} color={colors.blue} />
                     </Pressable>
                   </View>
                 ))
@@ -1080,7 +1064,7 @@ export function MobileScreenTabs({
                   onSubmitEditing={searchPodcasts}
                   returnKeyType="search"
                   placeholder={t('mobileScreenTabs.nameOfAShowOr')}
-                  placeholderTextColor={c.muted}
+                  placeholderTextColor={colors.ink3}
                   style={[s.input, s.flex]}
                 />
                 <Pressable
@@ -1088,7 +1072,7 @@ export function MobileScreenTabs({
                   style={s.searchButton}
                   onPress={searchPodcasts}
                 >
-                  <Ionicons name="search" size={18} color="#fff" />
+                  <Ionicons name="search" size={18} color={colors.onDark} />
                 </Pressable>
               </View>
               {(screenState?.podcasts ?? []).length ? (
@@ -1100,7 +1084,7 @@ export function MobileScreenTabs({
                     <Image source={{ uri: podcast.artworkUrl }} style={s.mediaThumb} />
                   ) : (
                     <View style={s.mediaPlaceholder}>
-                      <Ionicons name="headset-outline" size={18} color={c.accent} />
+                      <Ionicons name="headset-outline" size={18} color={colors.blue} />
                     </View>
                   )}
                   <Pressable style={s.flex} onPress={() => togglePodcast(podcast)}>
@@ -1125,7 +1109,7 @@ export function MobileScreenTabs({
                     <Ionicons
                       name={selectedPodcast?.id === podcast.id ? 'chevron-up' : 'chevron-down'}
                       size={18}
-                      color={c.muted}
+                      color={colors.ink3}
                     />
                   </Pressable>
                 </View>
@@ -1136,7 +1120,7 @@ export function MobileScreenTabs({
                     <Image source={{ uri: podcast.artworkUrl }} style={s.mediaThumb} />
                   ) : (
                     <View style={s.mediaPlaceholder}>
-                      <Ionicons name="headset-outline" size={18} color={c.accent} />
+                      <Ionicons name="headset-outline" size={18} color={colors.blue} />
                     </View>
                   )}
                   <Pressable style={s.flex} onPress={() => togglePodcast(podcast)}>
@@ -1162,7 +1146,7 @@ export function MobileScreenTabs({
                     <Ionicons
                       name={selectedPodcast?.id === podcast.id ? 'chevron-up' : 'chevron-down'}
                       size={18}
-                      color={c.muted}
+                      color={colors.ink3}
                     />
                   </Pressable>
                   <Pressable
@@ -1188,7 +1172,7 @@ export function MobileScreenTabs({
                           : 'add'
                       }
                       size={18}
-                      color={c.blue}
+                      color={colors.blue}
                     />
                   </Pressable>
                 </View>
@@ -1219,7 +1203,7 @@ export function MobileScreenTabs({
                           style={s.iconAction}
                           onPress={() => void playPodcastEpisode(selectedPodcast, episode)}
                         >
-                          <Ionicons name="play" size={17} color={c.blue} />
+                          <Ionicons name="play" size={17} color={colors.blue} />
                         </Pressable>
                       </View>
                     ))
@@ -1239,7 +1223,7 @@ export function MobileScreenTabs({
                 onChangeText={setYoutubeTitle}
                 maxLength={120}
                 placeholder="Titre (facultatif)"
-                placeholderTextColor={c.muted}
+                placeholderTextColor={colors.ink3}
                 style={s.input}
               />
               <TextInput
@@ -1248,7 +1232,7 @@ export function MobileScreenTabs({
                 autoCapitalize="none"
                 keyboardType="url"
                 placeholder="https://youtu.be/…"
-                placeholderTextColor={c.muted}
+                placeholderTextColor={colors.ink3}
                 style={s.input}
               />
               <Pressable
@@ -1256,7 +1240,7 @@ export function MobileScreenTabs({
                 style={[s.primaryButton, (busy || !youtubeIsValid) && s.disabledButton]}
                 onPress={addYoutube}
               >
-                <Ionicons name="logo-youtube" size={18} color="#fff" />
+                <Ionicons name="logo-youtube" size={18} color={colors.onDark} />
                 <Text style={s.primaryButtonText}>
                   {snapshot?.online
                     ? t('mobileScreenTabs.addAndPlay')
@@ -1269,7 +1253,7 @@ export function MobileScreenTabs({
                   {savedYoutube.map((media) => (
                     <View key={media.id} style={s.mediaRow}>
                       <View style={s.mediaPlaceholder}>
-                        <Ionicons name="logo-youtube" size={18} color="#AC4243" />
+                        <Ionicons name="logo-youtube" size={18} color={colors.alert} />
                       </View>
                       <View style={s.flex}>
                         <Text numberOfLines={1} style={s.mediaTitle}>
@@ -1283,7 +1267,7 @@ export function MobileScreenTabs({
                         style={s.iconAction}
                         onPress={() => void playMedia(media)}
                       >
-                        <Ionicons name="play" size={17} color={c.blue} />
+                        <Ionicons name="play" size={17} color={colors.blue} />
                       </Pressable>
                       <Pressable
                         accessibilityLabel={t('mobileScreenTabs.remove2', { title: media.title })}
@@ -1291,7 +1275,7 @@ export function MobileScreenTabs({
                         style={s.iconAction}
                         onPress={() => void removeMedia(media)}
                       >
-                        <Ionicons name="trash-outline" size={16} color={c.red} />
+                        <Ionicons name="trash-outline" size={16} color={colors.alert} />
                       </Pressable>
                     </View>
                   ))}
@@ -1339,7 +1323,7 @@ export function MobileScreenTabs({
                   )
                 }
               >
-                <Ionicons name="trash-outline" size={16} color={c.red} />
+                <Ionicons name="trash-outline" size={16} color={colors.alert} />
               </Pressable>
             </View>
           ))}
@@ -1509,7 +1493,7 @@ function ScheduleControls({
           style={s.scheduleAction}
           onPress={onDate}
         >
-          <Ionicons name="calendar-outline" size={15} color={c.blue} />
+          <Ionicons name="calendar-outline" size={15} color={colors.blue} />
           <Text style={s.scheduleActionText}>Date</Text>
         </Pressable>
         <Pressable
@@ -1518,7 +1502,7 @@ function ScheduleControls({
           style={s.scheduleAction}
           onPress={onTime}
         >
-          <Ionicons name="time-outline" size={15} color={c.blue} />
+          <Ionicons name="time-outline" size={15} color={colors.blue} />
           <Text style={s.scheduleActionText}>Heure</Text>
         </Pressable>
         {value ? (
@@ -1528,7 +1512,7 @@ function ScheduleControls({
             style={s.clearScheduleAction}
             onPress={onClear}
           >
-            <Ionicons name="close" size={16} color={c.muted} />
+            <Ionicons name="close" size={16} color={colors.ink3} />
           </Pressable>
         ) : null}
       </View>
@@ -1557,9 +1541,9 @@ const s = StyleSheet.create({
     borderRadius: 16,
     flexDirection: 'row',
     gap: 4,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
   },
   mainTab: {
     flex: 1,
@@ -1572,15 +1556,15 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  mainTabActive: { backgroundColor: c.blue },
-  mainTabText: { color: c.muted, fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  mainTabTextActive: { color: '#fff' },
+  mainTabActive: { backgroundColor: colors.navy },
+  mainTabText: { color: colors.ink3, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  mainTabTextActive: { color: colors.onDark },
   card: {
     padding: 13,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: c.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
     gap: 11,
   },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -1590,40 +1574,40 @@ const s = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  headingGreen: { backgroundColor: c.paleGreen },
-  headingAmber: { backgroundColor: c.paleAmber },
-  title: { color: c.navy, fontFamily: 'Georgia', fontSize: 20 },
-  detail: { color: c.muted, fontSize: 13, lineHeight: 20 },
+  headingGreen: { backgroundColor: colors.okSoft },
+  headingAmber: { backgroundColor: colors.warnSoft },
+  title: { color: colors.ink, fontSize: 20 },
+  detail: { color: colors.ink3, fontSize: 13, lineHeight: 20 },
   pickButton: {
     minHeight: 60,
     paddingHorizontal: 11,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#F7F6F2',
+    backgroundColor: colors.fill,
   },
-  pickTitle: { color: c.navy, fontSize: 14, fontWeight: '800' },
-  pickDetail: { marginTop: 3, color: c.muted, fontSize: 12 },
+  pickTitle: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  pickDetail: { marginTop: 3, color: colors.ink3, fontSize: 13 },
   photoDraft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  photoPreview: { width: 54, height: 54, borderRadius: 11, backgroundColor: c.paleBlue },
+  photoPreview: { width: 54, height: 54, borderRadius: 11, backgroundColor: colors.blueSoft },
   input: {
     minHeight: 43,
     paddingHorizontal: 11,
     paddingVertical: 9,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
-    color: c.navy,
+    borderColor: colors.line,
+    color: colors.ink,
     fontSize: 14,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   messageInput: { minHeight: 95, textAlignVertical: 'top' },
-  counter: { color: c.muted, textAlign: 'right', fontSize: 12 },
+  counter: { color: colors.ink3, textAlign: 'right', fontSize: 13 },
   primaryButton: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -1632,25 +1616,25 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
   disabledButton: { opacity: 0.45 },
-  primaryButtonText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  primaryButtonText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
   secondaryButton: {
     minHeight: 38,
     paddingHorizontal: 11,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
-  secondaryButtonText: { color: c.navy, fontSize: 13, fontWeight: '800' },
+  secondaryButtonText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   subheadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  subheading: { color: c.navy, fontSize: 15, fontWeight: '900' },
+  subheading: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   speedControl: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   roundButton: {
     width: 29,
@@ -1658,21 +1642,32 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  speedValue: { minWidth: 36, color: c.navy, textAlign: 'center', fontSize: 13, fontWeight: '900' },
+  speedValue: {
+    minWidth: 36,
+    color: colors.ink,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '600',
+  },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   photoCard: {
     width: '48%',
     padding: 7,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: c.line,
-    backgroundColor: '#fff',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
     gap: 6,
   },
-  libraryPhoto: { width: '100%', aspectRatio: 1, borderRadius: 9, backgroundColor: c.paleBlue },
-  photoTitle: { minHeight: 28, color: c.navy, fontSize: 12, fontWeight: '800' },
+  libraryPhoto: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 9,
+    backgroundColor: colors.blueSoft,
+  },
+  photoTitle: { minHeight: 28, color: colors.ink, fontSize: 13, fontWeight: '600' },
   photoActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   iconAction: {
     width: 34,
@@ -1680,10 +1675,10 @@ const s = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F0EC',
+    backgroundColor: colors.fill2,
   },
-  emptyText: { paddingVertical: 9, color: c.muted, textAlign: 'center', fontSize: 13 },
-  fieldLabel: { color: c.navy, fontSize: 13, fontWeight: '900' },
+  emptyText: { paddingVertical: 9, color: colors.ink3, textAlign: 'center', fontSize: 13 },
+  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   chipRow: { alignItems: 'center', gap: 7 },
   favoriteChip: {
     minHeight: 34,
@@ -1692,20 +1687,20 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: c.paleAmber,
+    backgroundColor: colors.warnSoft,
   },
   favoriteEmoji: { fontSize: 16 },
-  favoriteText: { color: c.navy, fontSize: 12, fontWeight: '800' },
+  favoriteText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   messageChip: {
     minHeight: 34,
     paddingHorizontal: 10,
     borderRadius: 17,
     justifyContent: 'center',
-    backgroundColor: '#EEEBE5',
+    backgroundColor: colors.fill,
   },
-  messageChipActive: { backgroundColor: c.blue },
-  messageChipText: { color: c.navy, fontSize: 12, fontWeight: '800' },
-  messageChipTextActive: { color: '#fff' },
+  messageChipActive: { backgroundColor: colors.navy },
+  messageChipText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  messageChipTextActive: { color: colors.onDark },
   addMessageChip: {
     minHeight: 34,
     paddingHorizontal: 9,
@@ -1713,7 +1708,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
   emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   emojiButton: {
@@ -1722,7 +1717,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3F0EA',
+    backgroundColor: colors.fill,
   },
   emojiText: { fontSize: 17 },
   messageTiming: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -1732,12 +1727,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: c.line,
-    color: c.navy,
+    borderColor: colors.line,
+    color: colors.ink,
     textAlign: 'center',
     fontSize: 14,
-    fontWeight: '800',
-    backgroundColor: '#fff',
+    fontWeight: '600',
+    backgroundColor: colors.surface,
   },
   actionRow: { flexDirection: 'row', gap: 8 },
   schedulePanel: {
@@ -1747,7 +1742,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#F6F4EF',
+    backgroundColor: colors.fill,
   },
   scheduleActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   scheduleAction: {
@@ -1757,16 +1752,16 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  scheduleActionText: { color: c.blue, fontSize: 12, fontWeight: '800' },
+  scheduleActionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
   clearScheduleAction: {
     width: 30,
     height: 30,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EEEBE5',
+    backgroundColor: colors.fill,
   },
   sourceTabs: { gap: 7, paddingVertical: 2 },
   sourceTab: {
@@ -1776,11 +1771,11 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#EEEBE5',
+    backgroundColor: colors.fill,
   },
-  sourceTabActive: { backgroundColor: c.paleBlue },
-  sourceTabText: { color: c.muted, fontSize: 12, fontWeight: '800' },
-  sourceTabTextActive: { color: c.blue },
+  sourceTabActive: { backgroundColor: colors.blueSoft },
+  sourceTabText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
+  sourceTabTextActive: { color: colors.blue },
   mediaList: { gap: 9 },
   mediaRow: {
     minHeight: 58,
@@ -1789,19 +1784,19 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#F6F4EF',
+    backgroundColor: colors.fill,
   },
-  mediaThumb: { width: 43, height: 43, borderRadius: 9, backgroundColor: c.paleBlue },
+  mediaThumb: { width: 43, height: 43, borderRadius: 9, backgroundColor: colors.blueSoft },
   mediaPlaceholder: {
     width: 43,
     height: 43,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.paleBlue,
+    backgroundColor: colors.blueSoft,
   },
-  mediaTitle: { color: c.navy, fontSize: 13, fontWeight: '900' },
-  mediaSubtitle: { marginTop: 3, color: c.muted, fontSize: 12 },
+  mediaTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  mediaSubtitle: { marginTop: 3, color: colors.ink3, fontSize: 13 },
   sourceCard: {
     minHeight: 64,
     padding: 8,
@@ -1809,7 +1804,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#F6F4EF',
+    backgroundColor: colors.fill,
   },
   playButton: {
     minHeight: 35,
@@ -1818,10 +1813,10 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  playButtonText: { color: '#fff', fontSize: 12, fontWeight: '900' },
-  footnote: { color: c.muted, fontSize: 12, lineHeight: 19 },
+  playButtonText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
+  footnote: { color: colors.ink3, fontSize: 13, lineHeight: 19 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   searchButton: {
     width: 43,
@@ -1829,16 +1824,16 @@ const s = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.blue,
+    backgroundColor: colors.navy,
   },
-  episodeCard: { padding: 9, borderRadius: 12, gap: 7, backgroundColor: '#F6F4EF' },
+  episodeCard: { padding: 9, borderRadius: 12, gap: 7, backgroundColor: colors.fill },
   episodeRow: {
     minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.line,
+    borderTopColor: colors.line,
   },
   scheduledRow: {
     minHeight: 58,
@@ -1847,7 +1842,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#F6F4EF',
+    backgroundColor: colors.fill,
   },
   pickerOverlay: { flex: 1, justifyContent: 'flex-end' },
   pickerBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 22, 36, 0.38)' },
@@ -1855,21 +1850,27 @@ const s = StyleSheet.create({
     paddingBottom: 24,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    backgroundColor: c.paper,
+    backgroundColor: colors.surface,
   },
   pickerHeader: {
     minHeight: 54,
     paddingHorizontal: 15,
     borderBottomWidth: 1,
-    borderBottomColor: c.line,
+    borderBottomColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   pickerHeaderButton: { minWidth: 62, paddingVertical: 9 },
-  pickerCancel: { color: c.muted, fontSize: 15 },
-  pickerTitle: { color: c.navy, fontSize: 16, fontWeight: '800' },
-  pickerConfirm: { color: c.blue, textAlign: 'right', fontSize: 15, fontWeight: '900' },
+  pickerCancel: { color: colors.ink3, fontSize: 15 },
+  pickerTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
+  pickerConfirm: { color: colors.blue, textAlign: 'right', fontSize: 15, fontWeight: '600' },
   picker: { height: 210 },
-  error: { padding: 9, borderRadius: 10, color: c.red, backgroundColor: c.paleAmber, fontSize: 13 },
+  error: {
+    padding: 9,
+    borderRadius: 10,
+    color: colors.alert,
+    backgroundColor: colors.warnSoft,
+    fontSize: 13,
+  },
 });

@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
@@ -32,11 +32,13 @@ import {
   withEndHour,
   withStartHour,
 } from './heatwave-view';
+import { colors } from '../theme';
+import { Text } from '../ui/Text';
 
 /** Same cache entry as the « Canicule » card of the Settings tab, so both always agree. */
 export const heatwaveQueryKey = (server: SavedServer) => ['elise', server.id, 'heatwave'];
 
-const AMBER = '#9a5d1d';
+const AMBER = colors.warn;
 
 /**
  * Settings sheet of the heatwave mode, opened from the « Canicule » card of the Settings tab
@@ -120,7 +122,7 @@ function HeatwaveSettingsForm({
   return (
     <View style={styles.stack}>
       <Text style={styles.group} accessibilityRole="header">
-        {t('heatwave.settings.triggersHeading').toUpperCase()}
+        {t('heatwave.settings.triggersHeading')}
       </Text>
       <SettingSection
         icon={House}
@@ -181,7 +183,7 @@ function HeatwaveSettingsForm({
       </Text>
 
       <Text style={styles.group} accessibilityRole="header">
-        {t('heatwave.settings.tvHeading').toUpperCase()}
+        {t('heatwave.settings.tvHeading')}
       </Text>
       <SettingSection
         icon={GlassWater}
@@ -240,7 +242,7 @@ function HeatwaveSettingsForm({
       />
 
       <Text style={styles.group} accessibilityRole="header">
-        {t('heatwave.settings.familyHeading').toUpperCase()}
+        {t('heatwave.settings.familyHeading')}
       </Text>
       <SettingSection
         icon={Bell}
@@ -314,7 +316,7 @@ function SettingSection({
           onValueChange={onToggle}
           accessibilityLabel={title}
           trackColor={{ false: ss.fill2, true: ss.success }}
-          thumbColor="#ffffff"
+          thumbColor={colors.surface}
           ios_backgroundColor={ss.fill2}
         />
       </View>
@@ -394,7 +396,7 @@ const styles = StyleSheet.create({
     borderColor: ss.line,
     backgroundColor: ss.fill,
   },
-  heroActive: { borderColor: '#ecd2ad', backgroundColor: '#fff8ee' },
+  heroActive: { borderColor: colors.warnLine, backgroundColor: colors.fill },
   heroIcon: {
     width: 46,
     height: 46,
@@ -404,7 +406,7 @@ const styles = StyleSheet.create({
     backgroundColor: ss.accentSoft,
   },
   heroIconActive: { backgroundColor: ss.warningSoft },
-  heroLabel: { color: ss.ink, fontSize: 18, fontWeight: '800' },
+  heroLabel: { color: ss.ink, fontSize: 18, fontWeight: '600' },
   heroText: { marginTop: 3, color: ss.ink2, fontSize: 15, lineHeight: 21 },
   facts: { borderRadius: 18, borderWidth: 1, borderColor: ss.line, backgroundColor: ss.bg },
   fact: { flexDirection: 'row', gap: 12, padding: 14, alignItems: 'flex-start' },
@@ -417,8 +419,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ss.accentSoft,
   },
-  factLabel: { color: ss.ink3, fontSize: 13, fontWeight: '700' },
-  factValue: { marginTop: 2, color: ss.ink, fontSize: 16, fontWeight: '700' },
+  factLabel: { color: ss.ink3, fontSize: 13, fontWeight: '600' },
+  factValue: { marginTop: 2, color: ss.ink, fontSize: 16, fontWeight: '600' },
   registry: {
     gap: 8,
     padding: 16,
@@ -426,12 +428,12 @@ const styles = StyleSheet.create({
     backgroundColor: ss.warningSoft,
   },
   registryHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  registryTitle: { flex: 1, color: '#6b4210', fontSize: 16, fontWeight: '800' },
-  registryText: { color: '#5b3a12', fontSize: 14, lineHeight: 20 },
+  registryTitle: { flex: 1, color: colors.warn, fontSize: 16, fontWeight: '600' },
+  registryText: { color: colors.warn, fontSize: 14, lineHeight: 20 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
-  link: { color: ss.accent, fontSize: 15, fontWeight: '800' },
+  link: { color: ss.accent, fontSize: 15, fontWeight: '600' },
   disclaimer: { color: ss.ink3, fontSize: 13, lineHeight: 19 },
-  group: { marginTop: 6, color: ss.ink3, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
+  group: { marginTop: 6, color: ss.ink3, fontSize: 13, fontWeight: '600' },
   note: { color: ss.ink2, fontSize: 13, lineHeight: 19 },
   section: {
     gap: 12,
@@ -452,11 +454,11 @@ const styles = StyleSheet.create({
     backgroundColor: ss.warningSoft,
   },
   sectionIconOff: { backgroundColor: ss.fill2 },
-  sectionTitle: { color: ss.ink, fontSize: 16, fontWeight: '800' },
+  sectionTitle: { color: ss.ink, fontSize: 16, fontWeight: '600' },
   sectionHint: { marginTop: 2, color: ss.ink2, fontSize: 13, lineHeight: 18 },
   controls: { gap: 10 },
   controlsOff: { opacity: 0.45 },
-  controlLabel: { color: ss.ink2, fontSize: 14, fontWeight: '700' },
+  controlLabel: { color: ss.ink2, fontSize: 14, fontWeight: '600' },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   stepControl: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepButton: {
@@ -470,7 +472,7 @@ const styles = StyleSheet.create({
     borderColor: ss.line,
   },
   stepOff: { opacity: 0.4 },
-  stepValue: { minWidth: 78, textAlign: 'center', color: ss.ink, fontSize: 16, fontWeight: '800' },
+  stepValue: { minWidth: 78, textAlign: 'center', color: ss.ink, fontSize: 16, fontWeight: '600' },
   segments: { flexDirection: 'row', gap: 6 },
   segment: {
     flex: 1,
@@ -484,9 +486,9 @@ const styles = StyleSheet.create({
     backgroundColor: ss.fill,
   },
   segmentSelected: { borderColor: ss.accent, backgroundColor: ss.accentSoft },
-  segmentText: { color: ss.ink2, fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  segmentText: { color: ss.ink2, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   segmentTextSelected: { color: ss.ink },
   summary: { gap: 6, padding: 14, borderRadius: 18, backgroundColor: ss.accentSoft },
-  summaryTitle: { color: '#1d6684', fontSize: 15, fontWeight: '800' },
-  summaryText: { color: '#1d4f66', fontSize: 14, lineHeight: 20 },
+  summaryTitle: { color: colors.blue, fontSize: 15, fontWeight: '600' },
+  summaryText: { color: colors.blue, fontSize: 14, lineHeight: 20 },
 });

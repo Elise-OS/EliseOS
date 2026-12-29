@@ -1,44 +1,33 @@
 import {
   ROOM_SENSOR_CATEGORIES,
   deviceSupportsCategory,
+  homeSetupFromPlan,
   isBedOccupancySensorModel,
   visibleRoomCategories,
   type HomePlan,
-  type PlanRoom,
   type RoomSensorCategory,
   type SensorDevice,
 } from '@elise/contracts';
+import type { Home } from 'lucide-react-native';
 import {
   Activity,
   ArrowLeft,
-  Bath,
   BedDouble,
   Bell,
-  Boxes,
   Camera,
   ChartNoAxesCombined,
-  CheckCircle2,
   ChevronRight,
-  CookingPot,
   DoorOpen,
   Droplets,
   Flame,
-  Footprints,
-  Home,
   Lightbulb,
-  Plus,
   ShieldAlert,
-  Sofa,
   Sun,
   Thermometer,
-  Toilet,
-  Trees,
   UserRound,
-  Utensils,
-  Warehouse,
   Wind,
 } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import image3RDS17BZ from '../../assets/sensor-products/3RDS17BZ.png';
 import image3RMS16BZ from '../../assets/sensor-products/3RMS16BZ.png';
 import image3RPL01084Z from '../../assets/sensor-products/3RPL01084Z.png';
@@ -55,36 +44,18 @@ import imageSEM4100 from '../../assets/sensor-products/SEM-4-1-00.png';
 import imageSNZB02P from '../../assets/sensor-products/SNZB-02P.png';
 import imageSTPH4100 from '../../assets/sensor-products/STPH-4-1-00.png';
 import imageTuyaBedPressure from '../../assets/sensor-products/TS0601_bed_presence_sensor.png';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import type { CameraItem } from '../api';
-import { dateLocale, type Language, t } from '../i18n';
+import { roomKindLabel, roomLinksText } from '../home/home-text';
+import { roomIcon } from '../home/room-icons';
+import { dateLocale, t } from '../i18n';
 import { lightReading } from '../sensors/texts';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
+import { colors, radius, shadows } from '../theme';
+import { Text } from '../ui/Text';
 
-type Locale = Language;
 type IconComponent = typeof Home;
-
-const roomIcons: Record<string, IconComponent> = {
-  LIVING_ROOM: Sofa,
-  KITCHEN: CookingPot,
-  BEDROOM: BedDouble,
-  BATHROOM: Bath,
-  TOILET: Toilet,
-  ENTRANCE: DoorOpen,
-  HALLWAY: Footprints,
-  DINING_ROOM: Utensils,
-  GARAGE: Warehouse,
-  GARDEN: Trees,
-  TERRACE: Sun,
-};
 
 const categoryIcons: Record<RoomSensorCategory, IconComponent> = {
   temperature: Thermometer,
@@ -103,25 +74,6 @@ const categoryIcons: Record<RoomSensorCategory, IconComponent> = {
   illuminance: Sun,
   camera: Camera,
   light: Lightbulb,
-};
-
-const categoryColors: Record<RoomSensorCategory, { foreground: string; background: string }> = {
-  temperature: { foreground: '#b56a29', background: '#fff0e2' },
-  humidity: { foreground: '#307ba7', background: '#e9f5fc' },
-  shower: { foreground: '#307ba7', background: '#e9f5fc' },
-  motion: { foreground: '#7252ac', background: '#f2edfb' },
-  presence: { foreground: '#297c72', background: '#e7f6f1' },
-  fall_detection: { foreground: '#b45b54', background: '#fcedeb' },
-  button: { foreground: '#8a65a9', background: '#f4edf8' },
-  contact: { foreground: '#3d719f', background: '#edf3f9' },
-  bed: { foreground: '#77619f', background: '#f1edf8' },
-  water_leak: { foreground: '#307ba7', background: '#e9f5fc' },
-  smoke: { foreground: '#b45b54', background: '#fcedeb' },
-  carbon_monoxide: { foreground: '#3d719f', background: '#edf3f9' },
-  air_quality: { foreground: '#3d719f', background: '#edf3f9' },
-  illuminance: { foreground: '#957115', background: '#fff7d9' },
-  camera: { foreground: '#3d719f', background: '#edf3f9' },
-  light: { foreground: '#9a6410', background: '#fdf2df' },
 };
 
 const sensorPhotoModels = [
@@ -169,64 +121,6 @@ const sensorPhotoAssets: Record<string, ImageSourcePropType> = {
   'SEM-4-1-00': imageSEM4100,
   TS0601_bed_presence_sensor: imageTuyaBedPressure,
 };
-
-const ROOM_KINDS = [
-  'LIVING_ROOM',
-  'BEDROOM',
-  'KITCHEN',
-  'BATHROOM',
-  'TOILET',
-  'ENTRANCE',
-  'HALLWAY',
-  'DINING_ROOM',
-  'GARAGE',
-  'GARDEN',
-  'TERRACE',
-  'STORAGE',
-  'OTHER',
-] as const;
-
-const sensorTone = { foreground: '#3d719f', background: '#edf3f9' };
-
-export function roomIcon(room: Pick<PlanRoom, 'kind' | 'name'>): IconComponent {
-  if (room.kind !== 'OTHER' && roomIcons[room.kind]) return roomIcons[room.kind];
-  const name = room.name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-  if (/salon|sejour/.test(name)) return Sofa;
-  if (/cuisine/.test(name)) return CookingPot;
-  if (/chambre/.test(name)) return BedDouble;
-  if (/salle de bain|sdb|douche/.test(name)) return Bath;
-  if (/toilette|\bwc\b/.test(name)) return Toilet;
-  if (/entree|vestibule/.test(name)) return DoorOpen;
-  if (/couloir|degagement|palier/.test(name)) return Footprints;
-  if (/salle a manger/.test(name)) return Utensils;
-  if (/garage/.test(name)) return Warehouse;
-  if (/jardin/.test(name)) return Trees;
-  if (/terrasse|balcon/.test(name)) return Sun;
-  if (/cagibi|cellier|rangement|placard|reserve/.test(name)) return Boxes;
-  return Home;
-}
-
-function AddSensorButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.addSensor, pressed && styles.addSensorPressed]}
-    >
-      <Plus size={20} color="#fff" strokeWidth={2.6} />
-      <Text style={styles.addSensorText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function roomKindLabel(kind: string) {
-  const known = ROOM_KINDS.find((candidate) => candidate === kind);
-  return known ? t(`roomKinds.${known}`) : kind;
-}
 
 function sensorDevicePhotoModel(device: SensorDevice) {
   const normalize = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -293,7 +187,7 @@ function roomDevices(plan: HomePlan, roomId: string, devices: SensorDevice[]) {
   );
 }
 
-function roomSensorCount(plan: HomePlan, roomId: string, devices: SensorDevice[]) {
+export function roomSensorCount(plan: HomePlan, roomId: string, devices: SensorDevice[]) {
   const placements = plan.placements.filter(
     (placement) =>
       placement.roomId === roomId &&
@@ -433,10 +327,11 @@ export function MobileHomePlanPanel({
   imageBaseUrl,
   loading,
   error,
-  locale,
   onRefresh,
   onRoomDetailChange,
   onAddSensor,
+  onManageRooms,
+  onEditRoom,
 }: {
   plan?: HomePlan;
   sensorDevices?: SensorDevice[];
@@ -444,19 +339,22 @@ export function MobileHomePlanPanel({
   imageBaseUrl: string;
   loading: boolean;
   error: boolean;
-  locale: Locale;
   onRefresh: () => void;
   onRoomDetailChange: (isOpen: boolean) => void;
   /** Starts the guided add-a-sensor flow (for a room when given); absent when not allowed. */
   onAddSensor?: ((roomId?: string) => void) | undefined;
+  /** Rooms, floors and what communicates with what; absent when not allowed. */
+  onManageRooms?: (() => void) | undefined;
+  onEditRoom?: ((roomId: string) => void) | undefined;
 }) {
   const devices = sensorDevices ?? [];
   const sortedLevels = useMemo(
     () => [...(plan?.levels ?? [])].sort((a, b) => a.order - b.order),
     [plan?.levels],
   );
+  const setup = useMemo(() => (plan ? homeSetupFromPlan(plan) : null), [plan]);
   const [levelId, setLevelId] = useState<string | null>(null);
-  const [showStairs, setShowStairs] = useState(false);
+  const [stairsChosen, setStairsChosen] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [category, setCategory] = useState<RoomSensorCategory | null>(null);
   const floor = sortedLevels.find(({ id }) => id === levelId) ?? sortedLevels[0];
@@ -486,169 +384,105 @@ export function MobileHomePlanPanel({
 
   if (loading && !plan) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color="#15536a" />
-        <Text style={styles.emptyText}>{t('mobileHomePlanPanel.loadingFloors')}</Text>
+      <View style={styles.message}>
+        <ActivityIndicator color={colors.navy} />
+        <Text style={styles.messageText}>{t('mobileHomePlanPanel.loadingFloors')}</Text>
       </View>
     );
   }
   if (error && !plan) {
     return (
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyText}>
+      <View style={styles.message}>
+        <Text style={styles.messageText}>
           {t('mobileHomePlanPanel.homeInformationIsUnavailable')}
         </Text>
-        <Pressable onPress={onRefresh} style={styles.retryButton}>
+        <Pressable accessibilityRole="button" onPress={onRefresh} style={styles.retryButton}>
           <Text style={styles.retryText}>{t('mobileHomePlanPanel.tryAgain')}</Text>
         </Pressable>
       </View>
     );
   }
-  if (!plan || !sortedLevels.length) {
+  if (!plan || !setup || !sortedLevels.length) {
     return (
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyText}>{t('mobileHomePlanPanel.noFloorsHaveBeenAdded')}</Text>
+      <View style={styles.message}>
+        <Text style={styles.messageText}>{t('mobileHomePlanPanel.noFloorsHaveBeenAdded')}</Text>
       </View>
     );
   }
 
   if (selectedRoom && roomFloor) {
-    const cameraCount = cameras.filter(
-      ({ room: cameraRoom }) => cameraRoom?.id === selectedRoom.id,
-    ).length;
+    const roomCameras = cameras.filter(({ room }) => room?.id === selectedRoom.id);
     const visibleCategories = visibleRoomCategories(
       selectedRoom.kind,
       selectedRoom.sensorPreferences,
       ROOM_SENSOR_CATEGORIES.filter(({ id }) =>
         id === 'camera'
-          ? cameraCount > 0
+          ? roomCameras.length > 0
           : devicesForCategory(plan, selectedRoom.id, devices, id).length > 0,
       ).map(({ id }) => id),
     );
     const entranceDevices = mainEntranceDevices(plan, selectedRoom.id, devices);
     const configuredCategories = visibleCategories.filter((id) =>
       id === 'camera'
-        ? cameraCount > 0
+        ? roomCameras.length > 0
         : devicesForCategory(plan, selectedRoom.id, devices, id).length > 0,
     );
-    const totalSensorCount = sensorDevices ? roomSensorCount(plan, selectedRoom.id, devices) : null;
     const selectedDefinition = category
       ? ROOM_SENSOR_CATEGORIES.find(({ id }) => id === category)
       : undefined;
-    const categoryDevices = category
-      ? devicesForCategory(plan, selectedRoom.id, devices, category)
-      : [];
-    const categoryCameras =
-      category === 'camera' ? cameras.filter(({ room }) => room?.id === selectedRoom.id) : [];
 
     if (category && selectedDefinition) {
-      const Icon = categoryIcons[category];
+      const categoryDevices = devicesForCategory(plan, selectedRoom.id, devices, category);
+      const categoryCameras = category === 'camera' ? roomCameras : [];
       return (
-        <View style={styles.detailPage}>
-          <Pressable onPress={() => setCategory(null)} style={styles.backButton}>
-            <ArrowLeft size={17} color="#15536a" strokeWidth={2} />
-            <Text style={styles.backText}>{t('mobileHomePlanPanel.backToRoomSensors')}</Text>
-          </Pressable>
-          <View style={styles.categoryDetailHeading}>
-            <View
-              style={[
-                styles.categoryIcon,
-                { backgroundColor: categoryColors[category].background },
-              ]}
-            >
-              <Icon size={22} color={categoryColors[category].foreground} strokeWidth={1.8} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.eyebrow}>{selectedRoom.name}</Text>
-              <Text style={styles.roomTitle}>
-                {t(`sensorCategories.${selectedDefinition.id}.label`)}
-              </Text>
-              <Text style={styles.categoryDescription}>
-                {t(`sensorCategories.${selectedDefinition.id}.description`)}
-              </Text>
-            </View>
+        <View style={styles.page}>
+          <BackButton
+            label={t('mobileHomePlanPanel.backToRoomSensors')}
+            onPress={() => setCategory(null)}
+          />
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {t(`sensorCategories.${selectedDefinition.id}.label`)}
+            </Text>
+            <Text style={styles.lead}>
+              {selectedRoom.name} · {t(`sensorCategories.${selectedDefinition.id}.description`)}
+            </Text>
           </View>
-          {category === 'camera' && categoryCameras.length ? (
-            categoryCameras.map((camera) => (
-              <View key={camera.id} style={styles.deviceRow}>
-                <View style={styles.devicePhotoFrame}>
-                  <Camera size={23} color="#3d719f" strokeWidth={1.8} />
-                </View>
-                <View style={styles.flex}>
-                  <Text style={styles.deviceName}>{camera.name}</Text>
-                  <Text style={styles.deviceMeta}>
-                    {camera.provider} ·{' '}
-                    {camera.status === 'ONLINE'
-                      ? t('mobileHomePlanPanel.online')
-                      : t('mobileHomePlanPanel.needsChecking')}
-                  </Text>
-                </View>
-              </View>
-            ))
-          ) : categoryDevices.length ? (
-            categoryDevices.map((device) => {
-              const status = deviceStatus(device);
-              const online = status === t('mobileHomePlanPanel.online');
-              const needsChecking = status === t('mobileHomePlanPanel.needsChecking');
-              const statusStyle = online
-                ? styles.deviceStatusOnline
-                : needsChecking
-                  ? styles.deviceStatusAttention
-                  : styles.deviceStatusOffline;
-              const lastSeen = deviceLastSeen(device);
-              return (
-                <View key={device.id} style={styles.deviceCard}>
-                  <View style={styles.deviceHero}>
-                    <DevicePhoto device={device} imageBaseUrl={imageBaseUrl} large />
-                    <View style={[styles.deviceSummary, styles.flex]}>
-                      <Text style={styles.deviceName}>{device.name}</Text>
-                      <Text style={styles.deviceModel}>
-                        {[device.manufacturer, device.model].filter(Boolean).join(' · ') ||
-                          t('mobileHomePlanPanel.modelNotReported')}
-                      </Text>
-                      <View style={[styles.deviceStatusBadge, statusStyle]}>
-                        <Text style={styles.deviceStatusText}>{status}</Text>
-                      </View>
+          {categoryCameras.length ? (
+            <View style={styles.list}>
+              {categoryCameras.map((camera, index) => {
+                const online = camera.status === 'ONLINE';
+                return (
+                  <View key={camera.id} style={[styles.row, index > 0 && styles.divided]}>
+                    <Camera size={22} color={colors.ink2} strokeWidth={1.8} />
+                    <View style={styles.copy}>
+                      <Text style={styles.name}>{camera.name}</Text>
+                      <Text style={styles.detail}>{camera.provider}</Text>
                     </View>
+                    <Status
+                      color={online ? colors.okMid : colors.amber}
+                      label={
+                        online
+                          ? t('mobileHomePlanPanel.online')
+                          : t('mobileHomePlanPanel.needsChecking')
+                      }
+                    />
                   </View>
-                  <View style={styles.deviceReadingCard}>
-                    <Text style={styles.deviceReadingLabel}>
-                      {t(`sensorCategories.${selectedDefinition.id}.label`)}
-                    </Text>
-                    <Text style={styles.deviceReadingValue}>{deviceReading(device, category)}</Text>
-                  </View>
-                  <View style={styles.deviceInfoList}>
-                    {device.placementNote ? (
-                      <View style={styles.deviceInfoRow}>
-                        <Text style={styles.deviceInfoLabel}>
-                          {t('mobileHomePlanPanel.placement')}
-                        </Text>
-                        <Text style={styles.deviceInfoValue}>{device.placementNote}</Text>
-                      </View>
-                    ) : null}
-                    {device.batteryPercent !== null ? (
-                      <View style={styles.deviceInfoRow}>
-                        <Text style={styles.deviceInfoLabel}>
-                          {t('mobileHomePlanPanel.battery')}
-                        </Text>
-                        <Text style={styles.deviceInfoValue}>{device.batteryPercent} %</Text>
-                      </View>
-                    ) : null}
-                    {lastSeen ? (
-                      <View style={styles.deviceInfoRow}>
-                        <Text style={styles.deviceInfoLabel}>
-                          {t('mobileHomePlanPanel.lastSignal')}
-                        </Text>
-                        <Text style={styles.deviceInfoValue}>{lastSeen}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })
+                );
+              })}
+            </View>
+          ) : categoryDevices.length ? (
+            categoryDevices.map((device) => (
+              <DeviceCard
+                key={device.id}
+                device={device}
+                category={category}
+                imageBaseUrl={imageBaseUrl}
+              />
+            ))
           ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>
+            <View style={styles.message}>
+              <Text style={styles.messageText}>
                 {sensorDevices
                   ? t('mobileHomePlanPanel.noSensorIsAssignedTo')
                   : t('mobileHomePlanPanel.sensorsAreLoading')}
@@ -659,271 +493,372 @@ export function MobileHomePlanPanel({
       );
     }
 
+    const links = roomLinksText(setup, selectedRoom.id);
+    const kind = roomKindLabel(selectedRoom.kind);
+    const rows = [
+      ...(entranceDevices.length
+        ? [
+            {
+              id: 'main-entrance',
+              label: t('mobileHomePlanPanel.mainEntrance'),
+              detail: t('mobileHomePlanPanel.theDoorLeadingOutside'),
+              count: entranceDevices.length,
+              icon: DoorOpen,
+              open: 'contact' as const,
+            },
+          ]
+        : []),
+      ...configuredCategories.map((id) => {
+        const items = id === 'camera' ? roomCameras : [];
+        const found =
+          id === 'camera' ? items : devicesForCategory(plan, selectedRoom.id, devices, id);
+        return {
+          id,
+          label: t(`sensorCategories.${id}.label`),
+          detail:
+            found.length === 1 && found[0]
+              ? found[0].name
+              : t(`sensorCategories.${id}.description`),
+          count: found.length,
+          icon: categoryIcons[id],
+          open: id,
+        };
+      }),
+    ];
     return (
-      <View style={styles.detailPage}>
-        <Pressable onPress={closeRoom} style={styles.backButton}>
-          <ArrowLeft size={17} color="#15536a" strokeWidth={2} />
-          <Text style={styles.backText}>{t('mobileHomePlanPanel.backToHome')}</Text>
-        </Pressable>
-        <View style={styles.roomHeading}>
-          <Text style={styles.eyebrow}>
-            {roomKindLabel(selectedRoom.kind)} · {roomFloor.name}
+      <View style={styles.page}>
+        <BackButton label={t('mobileHomePlanPanel.backToHome')} onPress={closeRoom} />
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {selectedRoom.name}
           </Text>
-          <Text style={styles.roomTitle}>{selectedRoom.name}</Text>
-          <View style={styles.roomMetaRow}>
-            {selectedRoom.areaM2 != null && (
-              <Text style={styles.roomMeta}>
-                {selectedRoom.areaM2.toLocaleString(dateLocale())} m²
-              </Text>
-            )}
-            <Text style={styles.roomMeta}>
-              {totalSensorCount === null
-                ? '—'
-                : t('mobileHomePlanPanel.sensorsAssigned', { count: totalSensorCount })}
-            </Text>
-          </View>
-        </View>
-        {onAddSensor ? (
-          <AddSensorButton
-            label={t('mobileSensors.addToThisRoom')}
-            onPress={() => onAddSensor(selectedRoom.id)}
-          />
-        ) : null}
-        <View style={styles.sectionHeading}>
-          <View style={styles.flex}>
-            <Text style={styles.subheading}>{t('mobileHomePlanPanel.roomSensors')}</Text>
-            <Text style={styles.sectionDescription}>
-              {t('mobileHomePlanPanel.chooseWhatYouWantTo')}
-            </Text>
-          </View>
-          <Text style={styles.sectionCount}>
-            {sensorDevices ? configuredCategories.length + (entranceDevices.length ? 1 : 0) : '—'}
+          <Text style={styles.lead}>
+            {[
+              selectedRoom.name.startsWith(kind) ? '' : kind,
+              sortedLevels.length > 1 ? roomFloor.name : '',
+              sensorDevices
+                ? t('mobileHomePlanPanel.sensorsAssigned', {
+                    count: roomSensorCount(plan, selectedRoom.id, devices),
+                  })
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
+          {links ? <Text style={styles.lead}>{links}</Text> : null}
         </View>
-        <View style={styles.categoryList}>
-          {entranceDevices.length > 0 && (
-            <SensorCategoryCard
-              label={t('mobileHomePlanPanel.mainEntrance')}
-              description={t('mobileHomePlanPanel.theDoorLeadingOutside')}
-              count={entranceDevices.length}
-              icon={DoorOpen}
-              tone={sensorTone}
-              locale={locale}
-              onPress={() => setCategory('contact')}
-            />
-          )}
-          {configuredCategories.map((id) => {
-            const definition = ROOM_SENSOR_CATEGORIES.find(
-              ({ id: categoryId }) => categoryId === id,
-            )!;
-            const items = devicesForCategory(plan, selectedRoom.id, devices, id);
-            return (
-              <SensorCategoryCard
-                key={id}
-                label={t(`sensorCategories.${definition.id}.label`)}
-                description={
-                  id === 'camera'
-                    ? cameraCount === 1
-                      ? cameras.find(({ room }) => room?.id === selectedRoom.id)?.name
-                      : t(`sensorCategories.${definition.id}.description`)
-                    : items.length === 1
-                      ? items[0].name
-                      : t(`sensorCategories.${definition.id}.description`)
-                }
-                count={id === 'camera' ? cameraCount : sensorDevices ? items.length : null}
-                icon={categoryIcons[id]}
-                tone={categoryColors[id]}
-                locale={locale}
-                onPress={() => setCategory(id)}
+        {onAddSensor || onEditRoom ? (
+          <View style={styles.actions}>
+            {onAddSensor ? (
+              <PrimaryButton
+                label={t('mobileSensors.addToThisRoom')}
+                onPress={() => onAddSensor(selectedRoom.id)}
               />
-            );
-          })}
-          {!configuredCategories.length && !entranceDevices.length && (
-            <View style={styles.emptyCard}>
-              {sensorDevices ? null : <ActivityIndicator color="#15536a" />}
-              <Text style={styles.emptyText}>
-                {sensorDevices
-                  ? t('mobileHomePlanPanel.noSensorsAreConfiguredFor')
-                  : t('mobileHomePlanPanel.loadingSensors')}
-              </Text>
-            </View>
-          )}
-        </View>
+            ) : null}
+            {onEditRoom ? (
+              <SecondaryButton
+                label={t('homeConfig.room.edit')}
+                onPress={() => onEditRoom(selectedRoom.id)}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        <SectionHeading title={t('mobileHomePlanPanel.roomSensors')} />
+        {rows.length ? (
+          <View style={styles.list}>
+            {rows.map((row, index) => (
+              <Row
+                key={row.id}
+                icon={row.icon}
+                name={row.label}
+                detail={row.detail}
+                side={sensorDevices ? String(row.count) : '—'}
+                sideLabel={t('mobileHomePlanPanel.sensorCount', { count: row.count })}
+                divided={index > 0}
+                onPress={() => setCategory(row.open)}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.message}>
+            {sensorDevices ? null : <ActivityIndicator color={colors.navy} />}
+            <Text style={styles.messageText}>
+              {sensorDevices
+                ? t('mobileHomePlanPanel.noSensorsAreConfiguredFor')
+                : t('mobileHomePlanPanel.loadingSensors')}
+            </Text>
+          </View>
+        )}
       </View>
     );
   }
 
-  const activeStairs = sortedLevels.flatMap((level) =>
-    level.stairs.map((stair) => ({ stair, level })),
-  );
+  const stairs = sortedLevels.flatMap((level) => level.stairs);
+  const showStairs = stairsChosen && stairs.length > 0;
   const roomById = new Map(
     plan.levels.flatMap(({ rooms }) => rooms).map((room) => [room.id, room] as const),
   );
   const levelById = new Map(plan.levels.map((level) => [level.id, level] as const));
   const visibleRooms = floor?.rooms ?? [];
+  const places = [
+    ...sortedLevels.map((level) => ({
+      id: level.id,
+      label: level.name,
+      selected: !showStairs && floor?.id === level.id,
+      open: () => {
+        setStairsChosen(false);
+        setLevelId(level.id);
+      },
+    })),
+    ...(stairs.length
+      ? [
+          {
+            id: 'stairs',
+            label: t('mobileHomePlanPanel.stairs'),
+            selected: showStairs,
+            open: () => setStairsChosen(true),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <View style={styles.container}>
+    <View style={styles.page}>
       {onAddSensor ? (
-        <AddSensorButton label={t('mobileSensors.addASensor')} onPress={() => onAddSensor()} />
+        <PrimaryButton label={t('mobileSensors.addASensor')} onPress={() => onAddSensor()} />
       ) : null}
-      <View style={styles.levelTabsHeading}>
-        <Text style={styles.eyebrow}>{t('mobileHomePlanPanel.homeLevels')}</Text>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.levelTabs}
-      >
-        {sortedLevels.map((level) => (
-          <Pressable
-            key={level.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: !showStairs && floor?.id === level.id }}
-            onPress={() => {
-              setShowStairs(false);
-              setLevelId(level.id);
-            }}
-            style={[
-              styles.levelBadge,
-              !showStairs && floor?.id === level.id && styles.levelBadgeActive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.levelBadgeText,
-                !showStairs && floor?.id === level.id && styles.levelBadgeTextActive,
-              ]}
+      <SectionHeading
+        title={
+          showStairs
+            ? t('mobileHomePlanPanel.stairsInThisHome')
+            : t('mobileHomePlanPanel.roomByRoom')
+        }
+        action={
+          onManageRooms ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('homeConfig.manage.open')}
+              hitSlop={8}
+              onPress={onManageRooms}
+              style={({ pressed }) => [styles.headingAction, pressed && styles.dimmed]}
             >
-              {level.name}
+              <Text style={styles.headingActionText}>{t('homeConfig.manage.open')}</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.count}>
+              {showStairs
+                ? t('mobileHomePlanPanel.stairCount', { count: stairs.length })
+                : t('mobileHomePlanPanel.roomCount', { count: visibleRooms.length })}
             </Text>
-          </Pressable>
-        ))}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: showStairs }}
-          onPress={() => setShowStairs(true)}
-          style={[styles.levelBadge, showStairs && styles.levelBadgeActive]}
+          )
+        }
+      />
+      {places.length > 1 ? (
+        <ScrollView
+          horizontal
+          accessibilityLabel={t('mobileHomePlanPanel.homeLevels')}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.places}
         >
-          <ChartNoAxesCombined
-            size={16}
-            color={showStairs ? '#15536a' : '#667384'}
-            strokeWidth={1.9}
-          />
-          <Text style={[styles.levelBadgeText, showStairs && styles.levelBadgeTextActive]}>
-            {t('mobileHomePlanPanel.stairs')}
-          </Text>
-        </Pressable>
-      </ScrollView>
-
-      <View style={styles.sectionHeading}>
-        <View style={styles.flex}>
-          <Text style={styles.eyebrow}>
-            {showStairs
-              ? t('mobileHomePlanPanel.betweenLevels')
-              : t('mobileHomePlanPanel.roomByRoom')}
-          </Text>
-          <Text style={styles.subheading}>
-            {showStairs
-              ? t('mobileHomePlanPanel.stairsInThisHome')
-              : t('mobileHomePlanPanel.detailsForThisLevel')}
-          </Text>
-        </View>
-        <Text style={styles.sectionCount}>
-          {showStairs
-            ? t('mobileHomePlanPanel.stairCount', { count: activeStairs.length })
-            : t('mobileHomePlanPanel.roomCount', { count: visibleRooms.length })}
-        </Text>
-      </View>
-
-      {showStairs ? (
-        activeStairs.length ? (
-          <View style={styles.roomList}>
-            {activeStairs.map(({ stair }) => {
-              const fromRoom = roomById.get(stair.fromRoomId);
-              const toRoom = roomById.get(stair.toRoomId);
-              const fromLevel = levelById.get(stair.fromFloorId);
-              const toLevel = levelById.get(stair.toFloorId);
-              const count = sensorDevices ? sensorCountForStair(plan, stair.id, devices) : null;
-              return (
-                <View key={stair.id} style={styles.roomCard}>
-                  <View style={styles.stairIcon}>
-                    <ChartNoAxesCombined size={20} color="#176078" strokeWidth={1.8} />
-                  </View>
-                  <View style={styles.roomCopy}>
-                    <Text style={styles.roomName} numberOfLines={2}>
-                      {t('mobileHomePlanPanel.stairs2')} · {fromRoom?.name ?? '—'} ↔{' '}
-                      {toRoom?.name ?? '—'}
-                    </Text>
-                    <Text style={styles.roomSubline} numberOfLines={1}>
-                      {fromLevel?.name ?? '—'} → {toLevel?.name ?? '—'}
-                    </Text>
-                    <Text style={styles.roomSensorCount}>
-                      {count ?? '—'} {t('mobileHomePlanPanel.sensorsMotionAndPresence')}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          <View style={styles.emptyCard}>
-            <ChartNoAxesCombined size={25} color="#2c7185" strokeWidth={1.8} />
-            <Text style={styles.emptyText}>{t('mobileHomePlanPanel.noStairsHaveBeenAdded')}</Text>
-          </View>
-        )
-      ) : visibleRooms.length ? (
-        <View style={styles.roomList}>
-          {visibleRooms.map((room) => {
-            const Icon = roomIcon(room);
-            const count = sensorDevices ? roomSensorCount(plan, room.id, devices) : null;
-            return (
+          <View style={styles.track}>
+            {places.map((place) => (
               <Pressable
-                key={room.id}
+                key={place.id}
                 accessibilityRole="button"
-                onPress={() => openRoom(room.id)}
-                style={({ pressed }) => [styles.roomCard, pressed && styles.roomCardPressed]}
+                accessibilityState={{ selected: place.selected }}
+                onPress={place.open}
+                style={[styles.place, place.selected && styles.placeSelected]}
               >
-                <View style={[styles.roomIcon, { backgroundColor: room.geometry.color }]}>
-                  <Icon size={19} color="#173e64" strokeWidth={1.8} />
-                </View>
-                <View style={styles.roomCopy}>
-                  <Text style={styles.roomName} numberOfLines={1}>
-                    {room.name}
-                  </Text>
-                  <Text style={styles.roomSubline} numberOfLines={1}>
-                    {roomKindLabel(room.kind)}
-                    {room.areaM2 != null ? ` · ${room.areaM2.toLocaleString(dateLocale())} m²` : ''}
-                  </Text>
-                  <Text style={styles.roomSensorCount}>
-                    {count == null
-                      ? `— ${t('mobileHomePlanPanel.sensors')}`
-                      : t('mobileHomePlanPanel.sensorCount', { count })}
-                  </Text>
-                </View>
-                <ChevronRight size={18} color="#54677B" />
+                <Text style={[styles.placeText, place.selected && styles.placeTextSelected]}>
+                  {place.label}
+                </Text>
               </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+      ) : null}
+      {showStairs ? (
+        <View style={styles.list}>
+          {stairs.map((stair, index) => {
+            const count = sensorDevices ? sensorCountForStair(plan, stair.id, devices) : null;
+            return (
+              <Row
+                key={stair.id}
+                icon={ChartNoAxesCombined}
+                name={`${roomById.get(stair.fromRoomId)?.name ?? '—'} ↔ ${roomById.get(stair.toRoomId)?.name ?? '—'}`}
+                detail={`${levelById.get(stair.fromFloorId)?.name ?? '—'} → ${levelById.get(stair.toFloorId)?.name ?? '—'}`}
+                more={`${count ?? '—'} ${t('mobileHomePlanPanel.sensorsMotionAndPresence')}`}
+                divided={index > 0}
+              />
+            );
+          })}
+        </View>
+      ) : visibleRooms.length ? (
+        <View style={styles.list}>
+          {visibleRooms.map((room, index) => {
+            const kind = roomKindLabel(room.kind);
+            const sensors = sensorDevices
+              ? t('mobileHomePlanPanel.sensorCount', {
+                  count: roomSensorCount(plan, room.id, devices),
+                })
+              : `— ${t('mobileHomePlanPanel.sensors')}`;
+            return (
+              <Row
+                key={room.id}
+                icon={roomIcon(room)}
+                name={room.name}
+                detail={room.name.startsWith(kind) ? sensors : `${kind} · ${sensors}`}
+                divided={index > 0}
+                onPress={() => openRoom(room.id)}
+              />
             );
           })}
         </View>
       ) : (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>{t('mobileHomePlanPanel.noRoomsAreListedOn')}</Text>
+        <View style={styles.message}>
+          <Text style={styles.messageText}>{t('mobileHomePlanPanel.noRoomsAreListedOn')}</Text>
         </View>
       )}
     </View>
   );
 }
 
-function DevicePhoto({
+function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, pressed && styles.dimmed]}
+    >
+      <ArrowLeft size={19} color={colors.blue} strokeWidth={2} />
+      <Text style={styles.backText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function SectionHeading({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <View style={styles.sectionHeading}>
+      <Text accessibilityRole="header" style={styles.section}>
+        {title}
+      </Text>
+      {action}
+    </View>
+  );
+}
+
+function Row({
+  icon: Icon,
+  name,
+  detail,
+  more,
+  side,
+  sideLabel,
+  divided,
+  onPress,
+}: {
+  icon: IconComponent;
+  name: string;
+  detail: string;
+  more?: string;
+  side?: string;
+  /** What `side` means, for a screen reader. */
+  sideLabel?: string;
+  divided: boolean;
+  onPress?: () => void;
+}) {
+  const content = (
+    <>
+      <Icon size={22} color={colors.ink2} strokeWidth={1.8} />
+      <View style={styles.copy}>
+        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.detail}>{detail}</Text>
+        {more ? <Text style={styles.detail}>{more}</Text> : null}
+      </View>
+      {side ? <Text style={styles.side}>{side}</Text> : null}
+      {onPress ? <ChevronRight size={18} color={colors.ink4} /> : null}
+    </>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[name, detail, sideLabel].filter(Boolean).join('. ')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={[styles.row, divided && styles.divided]}>{content}</View>
+  );
+}
+
+function Status({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={styles.status}>
+      <View style={[styles.statusDot, { backgroundColor: color }]} />
+      <Text style={styles.statusText}>{label}</Text>
+    </View>
+  );
+}
+
+function DeviceCard({
   device,
+  category,
   imageBaseUrl,
-  large = false,
 }: {
   device: SensorDevice;
+  category: RoomSensorCategory;
   imageBaseUrl: string;
-  large?: boolean;
 }) {
+  const status = deviceStatus(device);
+  const lastSeen = deviceLastSeen(device);
+  const facts = [
+    device.placementNote
+      ? { label: t('mobileHomePlanPanel.placement'), value: device.placementNote }
+      : null,
+    device.batteryPercent !== null
+      ? { label: t('mobileHomePlanPanel.battery'), value: `${device.batteryPercent} %` }
+      : null,
+    lastSeen ? { label: t('mobileHomePlanPanel.lastSignal'), value: lastSeen } : null,
+  ].filter((fact) => fact !== null);
+  return (
+    <View style={styles.device}>
+      <View style={styles.deviceHero}>
+        <DevicePhoto device={device} imageBaseUrl={imageBaseUrl} />
+        <View style={styles.copy}>
+          <Text style={styles.name}>{device.name}</Text>
+          <Text style={styles.detail}>
+            {[device.manufacturer, device.model].filter(Boolean).join(' · ') ||
+              t('mobileHomePlanPanel.modelNotReported')}
+          </Text>
+          <Status
+            color={
+              status === t('mobileHomePlanPanel.online')
+                ? colors.okMid
+                : status === t('mobileHomePlanPanel.needsChecking')
+                  ? colors.amber
+                  : colors.alert
+            }
+            label={status}
+          />
+        </View>
+      </View>
+      <View style={styles.reading}>
+        <Text style={styles.factLabel}>{t(`sensorCategories.${category}.label`)}</Text>
+        <Text style={styles.readingValue}>{deviceReading(device, category)}</Text>
+      </View>
+      {facts.map((fact) => (
+        <View key={fact.label} style={styles.fact}>
+          <Text style={styles.factLabel}>{fact.label}</Text>
+          <Text style={styles.factValue}>{fact.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function DevicePhoto({ device, imageBaseUrl }: { device: SensorDevice; imageBaseUrl: string }) {
   const photoModel = sensorDevicePhotoModel(device);
   const localPhoto = photoModel ? sensorPhotoAssets[photoModel] : undefined;
   const remotePhoto = sensorDevicePhotoUrl(device, imageBaseUrl);
@@ -931,17 +866,17 @@ function DevicePhoto({
   useEffect(() => setFailed(false), [photoModel, remotePhoto]);
   const photo = failed ? null : (localPhoto ?? (remotePhoto ? { uri: remotePhoto } : null));
   return (
-    <View style={large ? styles.devicePhotoFrameLarge : styles.devicePhotoFrame}>
+    <View style={styles.photoFrame}>
       {photo ? (
         <Image
           accessibilityLabel={`${device.manufacturer ?? ''} ${device.model ?? device.name}`.trim()}
           source={photo}
           resizeMode="contain"
           onError={() => setFailed(true)}
-          style={large ? styles.devicePhotoLarge : styles.devicePhoto}
+          style={styles.photo}
         />
       ) : (
-        <Text style={styles.devicePhotoFallback}>
+        <Text style={styles.photoFallback}>
           {(device.manufacturer?.slice(0, 2) ?? device.name.slice(0, 2)).toUpperCase()}
         </Text>
       )}
@@ -949,315 +884,138 @@ function DevicePhoto({
   );
 }
 
-function SensorCategoryCard({
-  label,
-  description,
-  count,
-  icon: Icon,
-  tone,
-  onPress,
-}: {
-  label: string;
-  description?: string;
-  count: number | null;
-  icon: IconComponent;
-  tone: { foreground: string; background: string };
-  locale: Locale;
-  onPress: () => void;
-}) {
-  const configured = (count ?? 0) > 0;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.categoryCard,
-        configured && styles.categoryCardConfigured,
-        pressed && styles.categoryCardPressed,
-      ]}
-    >
-      <View style={[styles.categoryIcon, { backgroundColor: tone.background }]}>
-        <Icon size={22} color={tone.foreground} strokeWidth={1.8} />
-      </View>
-      <View style={styles.categoryCopy}>
-        <Text style={styles.categoryTitle} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text style={styles.categoryDescription} numberOfLines={2}>
-          {description ?? ''}
-        </Text>
-        <Text style={[styles.categoryStatus, configured && styles.categoryStatusConfigured]}>
-          {count === null
-            ? t('mobileHomePlanPanel.loading')
-            : configured
-              ? t('mobileHomePlanPanel.sensorsConfigured', { count })
-              : t('mobileHomePlanPanel.notConfigured')}
-        </Text>
-      </View>
-      {configured ? (
-        <CheckCircle2 size={17} color="#267256" />
-      ) : (
-        <ChevronRight size={18} color="#54677B" />
-      )}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { gap: 12 },
-  addSensor: {
-    minHeight: 52,
-    paddingHorizontal: 18,
-    borderRadius: 16,
+  page: { gap: 16 },
+  dimmed: { opacity: 0.6 },
+  back: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#17364f',
+    paddingRight: 8,
   },
-  addSensorPressed: { opacity: 0.8 },
-  addSensorText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  loading: {
-    minHeight: 86,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-    borderWidth: 1,
-    borderColor: '#dfe5e7',
-    borderRadius: 18,
-    backgroundColor: '#fff',
-    padding: 18,
-  },
-  levelTabsHeading: { paddingHorizontal: 2, paddingTop: 5 },
-  eyebrow: { color: '#376884', fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
-  levelTabs: { gap: 7, paddingVertical: 2, paddingRight: 20 },
-  levelBadge: {
-    minHeight: 38,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#dbe3e5',
-    borderRadius: 999,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
-  levelBadgeActive: { borderColor: '#2c7185', backgroundColor: '#eaf5f6' },
-  levelBadgeText: { color: '#57677A', fontSize: 16, fontWeight: '700' },
-  levelBadgeTextActive: { color: '#15536a' },
+  backText: { color: colors.blue, fontSize: 16, fontWeight: '600' },
+  heading: { gap: 6 },
+  title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '600' },
+  lead: { color: colors.ink2, fontSize: 16, lineHeight: 23 },
+  actions: { gap: 10 },
   sectionHeading: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginTop: 5,
-  },
-  flex: { flex: 1 },
-  subheading: { marginTop: 3, color: '#12385f', fontSize: 20, fontWeight: '700' },
-  sectionDescription: { marginTop: 5, color: '#56697B', fontSize: 16, lineHeight: 23 },
-  sectionCount: { color: '#55677C', fontSize: 15, fontWeight: '600', paddingBottom: 2 },
-  roomList: { gap: 9 },
-  roomCard: {
-    minHeight: 82,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#dfe5e7',
-    borderRadius: 16,
-    backgroundColor: '#fff',
+    minHeight: 44,
+    marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
   },
-  roomCardPressed: { borderColor: '#4792a0', backgroundColor: '#fbfefe' },
-  roomIcon: {
-    width: 46,
-    height: 46,
-    borderWidth: 1,
-    borderColor: '#445b6a33',
-    borderRadius: 13,
+  section: { flexShrink: 1, color: colors.ink, fontSize: 20, lineHeight: 26, fontWeight: '600' },
+  headingAction: { minHeight: 44, justifyContent: 'center' },
+  headingActionText: { color: colors.blue, fontSize: 16, fontWeight: '600' },
+  count: { color: colors.ink3, fontSize: 15, fontWeight: '500' },
+  places: { flexGrow: 1 },
+  track: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: radius.control,
+    backgroundColor: colors.fill2,
+  },
+  place: {
+    flexGrow: 1,
+    minHeight: 44,
+    paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.m,
   },
-  stairIcon: {
-    width: 46,
-    height: 46,
-    borderWidth: 1,
-    borderColor: '#d7e9ee',
-    borderRadius: 13,
-    backgroundColor: '#e7f4f5',
+  placeSelected: { backgroundColor: colors.surface, ...shadows.card },
+  placeText: { color: colors.ink3, fontSize: 15, fontWeight: '500' },
+  placeTextSelected: { color: colors.ink, fontWeight: '600' },
+  list: { borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' },
+  row: {
+    minHeight: 68,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 14,
   },
-  roomCopy: { flex: 1, minWidth: 0 },
-  roomName: { color: '#173e64', fontSize: 17, fontWeight: '700' },
-  roomSubline: { marginTop: 3, color: '#55677C', fontSize: 14 },
-  roomSensorCount: { marginTop: 6, color: '#54677B', fontSize: 13, fontWeight: '700' },
-  emptyCard: {
+  divided: { borderTopWidth: 1, borderColor: colors.line },
+  pressed: { backgroundColor: colors.fill },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
+  name: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  detail: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  side: { color: colors.ink3, fontSize: 15, fontWeight: '500' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { color: colors.ink2, fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  message: {
     minHeight: 92,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#dfe5e7',
-    borderRadius: 16,
-    backgroundColor: '#fff',
-  },
-  emptyText: { color: '#55677C', fontSize: 16, lineHeight: 23, textAlign: 'center' },
-  retryButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 11,
-    backgroundColor: '#15536a',
-  },
-  retryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  detailPage: { gap: 14, paddingBottom: 5 },
-  backButton: {
-    alignSelf: 'flex-start',
-    minHeight: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingRight: 8,
-  },
-  backText: { color: '#15536a', fontSize: 16, fontWeight: '700' },
-  roomHeading: {
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#dfe5e7',
-    borderRadius: 18,
-    backgroundColor: '#fff',
-  },
-  roomTitle: {
-    marginTop: 4,
-    color: '#12385f',
-    fontSize: 27,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  roomMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 11 },
-  roomMeta: { color: '#5b6e7c', fontSize: 14, fontWeight: '600' },
-  categoryList: { gap: 9 },
-  categoryCard: {
-    minHeight: 91,
-    padding: 13,
-    borderWidth: 1,
-    borderColor: '#dfe6ed',
-    borderRadius: 17,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 12,
+    padding: 20,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  categoryCardConfigured: { borderColor: '#b7d4d1' },
-  categoryCardPressed: { backgroundColor: '#fbfefe', borderColor: '#a9c4d7' },
-  categoryIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 15,
+  messageText: { color: colors.ink2, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  retryButton: {
+    minHeight: 46,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    backgroundColor: colors.navy,
+  },
+  retryText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
+  device: {
+    paddingHorizontal: 16,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  deviceHero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16 },
+  photoFrame: {
+    width: 84,
+    height: 84,
+    padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.control,
+    backgroundColor: colors.fill,
   },
-  categoryCopy: { flex: 1, minWidth: 0 },
-  categoryTitle: { color: '#173e64', fontSize: 17, fontWeight: '700' },
-  categoryDescription: { marginTop: 3, color: '#56697B', fontSize: 14, lineHeight: 19 },
-  categoryStatus: { marginTop: 5, color: '#5b6e7c', fontSize: 13, fontWeight: '600' },
-  categoryStatusConfigured: { color: '#267256' },
-  categoryDetailHeading: {
+  photo: { width: '100%', height: '100%' },
+  photoFallback: { color: colors.ink3, fontSize: 16, fontWeight: '600' },
+  reading: {
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    paddingVertical: 5,
-  },
-  deviceRow: {
-    minHeight: 82,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderWidth: 1,
-    borderColor: '#dfe5e7',
-    borderRadius: 14,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  deviceCard: {
-    gap: 13,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#dfe5e7',
-    borderRadius: 16,
-    backgroundColor: '#fff',
-  },
-  deviceHero: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  deviceSummary: { gap: 4 },
-  devicePhotoFrame: {
-    width: 58,
-    height: 58,
-    flex: 0,
-    flexShrink: 0,
-    borderWidth: 1,
-    borderColor: '#e7edf1',
-    borderRadius: 12,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  devicePhotoFrameLarge: {
-    width: 88,
-    height: 88,
-    minWidth: 88,
-    flex: 0,
-    flexShrink: 0,
-    padding: 7,
-    borderWidth: 1,
-    borderColor: '#d5e2e8',
-    borderRadius: 16,
-    backgroundColor: '#e6f0f4',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  devicePhoto: { width: '100%', height: '100%' },
-  devicePhotoLarge: { width: '100%', height: '100%' },
-  devicePhotoFallback: { color: '#527083', fontSize: 15, fontWeight: '700' },
-  deviceName: { color: '#173e64', fontSize: 17, fontWeight: '700' },
-  deviceModel: { color: '#55677C', fontSize: 14, lineHeight: 20 },
-  deviceMeta: { marginTop: 4, color: '#55677C', fontSize: 13 },
-  deviceStatusBadge: {
-    alignSelf: 'flex-start',
-    marginTop: 3,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  deviceStatusOnline: { backgroundColor: '#e7f4ed' },
-  deviceStatusAttention: { backgroundColor: '#fff2dc' },
-  deviceStatusOffline: { backgroundColor: '#fceceb' },
-  deviceStatusText: { color: '#326b4e', fontSize: 13, fontWeight: '700' },
-  deviceReadingCard: {
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: '#f2f6f8',
-  },
-  deviceReadingLabel: { color: '#55677C', fontSize: 14, fontWeight: '600' },
-  deviceReadingValue: { marginTop: 3, color: '#173e64', fontSize: 20, fontWeight: '700' },
-  deviceInfoList: { gap: 7 },
-  deviceInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 12,
+    borderTopWidth: 1,
+    borderColor: colors.line,
   },
-  deviceInfoLabel: { color: '#55677C', fontSize: 14 },
-  deviceInfoValue: {
-    flex: 1,
-    color: '#173e64',
-    fontSize: 14,
+  readingValue: {
+    flexShrink: 1,
+    color: colors.ink,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '600',
+    textAlign: 'right',
+  },
+  fact: {
+    paddingVertical: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 16,
+    borderTopWidth: 1,
+    borderColor: colors.line,
+  },
+  factLabel: { color: colors.ink3, fontSize: 15, lineHeight: 21 },
+  factValue: {
+    flex: 1,
+    color: colors.ink,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '500',
     textAlign: 'right',
   },
 });

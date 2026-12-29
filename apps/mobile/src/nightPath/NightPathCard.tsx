@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, MoonStar } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { MobileApiError, mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
 import { colors } from '../theme';
 import { nightPathCardText } from './night-path-view';
 import { NightPathSheet, nightPathsQueryKey } from './NightPathSheet';
+import { Text } from '../ui/Text';
 
 /**
  * « Chemin lumineux » card of the home tab: what is set up, and the way into the sheet where
@@ -42,15 +43,15 @@ export function NightPathCard({
         style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       >
         <View style={styles.icon}>
-          <MoonStar size={24} color="#9a6410" strokeWidth={2} />
+          <MoonStar size={24} color={colors.warn} strokeWidth={2} />
         </View>
         <View style={styles.text}>
-          <Text style={styles.eyebrow}>{t('nightPath.cardEyebrow').toUpperCase()}</Text>
+          <Text style={styles.eyebrow}>{t('nightPath.cardEyebrow')}</Text>
           <Text style={styles.title}>{t('nightPath.title')}</Text>
           <Text style={styles.detail}>{text}</Text>
           <Text style={styles.action}>{action}</Text>
         </View>
-        <ChevronRight size={20} color={colors.muted} />
+        <ChevronRight size={20} color={colors.ink3} />
       </Pressable>
       {open ? (
         <NightPathSheet
@@ -74,7 +75,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 18,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.surface,
   },
   pressed: { opacity: 0.8 },
   icon: {
@@ -83,11 +84,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fdf2df',
+    backgroundColor: colors.warnSoft,
   },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  eyebrow: { color: colors.accent, fontSize: 12, letterSpacing: 0.6, fontWeight: '900' },
-  title: { color: colors.navy, fontFamily: 'Georgia', fontSize: 22 },
-  detail: { color: colors.muted, fontSize: 15, lineHeight: 21 },
-  action: { marginTop: 4, color: colors.blue, fontSize: 14, fontWeight: '800' },
+  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  title: { color: colors.ink, fontSize: 22 },
+  detail: { color: colors.ink3, fontSize: 15, lineHeight: 21 },
+  action: { marginTop: 4, color: colors.blue, fontSize: 14, fontWeight: '600' },
 });

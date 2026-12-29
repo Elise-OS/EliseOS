@@ -10,12 +10,12 @@ import {
   Pressable,
   Share,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import type { Locale } from './MobileSetup';
-import { colors } from '../theme';
+import { colors, radius } from '../theme';
 import { textBlock } from '../i18n';
+import { Text } from '../ui/Text';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -76,7 +76,7 @@ export function RemoteAccessStep({
     if (!status && !checked) {
       return (
         <View style={styles.waitingRow}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.ink3} />
           <Text style={styles.waitingText}>{t.checking}</Text>
         </View>
       );
@@ -86,9 +86,9 @@ export function RemoteAccessStep({
         return (
           <Pressable style={styles.action} disabled={busy} onPress={onConnect}>
             {busy ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.onDark} />
             ) : (
-              <Ionicons name="link-outline" size={18} color="#fff" />
+              <Ionicons name="link-outline" size={18} color={colors.onDark} />
             )}
             <Text style={styles.actionText}>{t.connect}</Text>
           </Pressable>
@@ -100,17 +100,17 @@ export function RemoteAccessStep({
               style={styles.action}
               onPress={() => void Linking.openURL(status.authUrl!).catch(onError)}
             >
-              <Ionicons name="open-outline" size={18} color="#fff" />
+              <Ionicons name="open-outline" size={18} color={colors.onDark} />
               <Text style={styles.actionText}>{t.approve}</Text>
             </Pressable>
             <View style={styles.waitingRow}>
-              <ActivityIndicator color={colors.accent} />
+              <ActivityIndicator color={colors.ink3} />
               <Text style={styles.waitingText}>{t.waiting}</Text>
             </View>
           </View>
         ) : (
           <View style={styles.waitingRow}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.ink3} />
             <Text style={styles.waitingText}>{t.waiting}</Text>
           </View>
         );
@@ -118,15 +118,15 @@ export function RemoteAccessStep({
         return status.actionRequired === 'ENABLE_HTTPS' || status.actionRequired === 'RETRY' ? (
           <Pressable style={styles.action} disabled={busy} onPress={onEnable}>
             {busy ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.onDark} />
             ) : (
-              <Ionicons name="flash-outline" size={18} color="#fff" />
+              <Ionicons name="flash-outline" size={18} color={colors.onDark} />
             )}
             <Text style={styles.actionText}>{t.enable}</Text>
           </Pressable>
         ) : (
           <View style={styles.waitingRow}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.ink3} />
             <Text style={styles.waitingText}>{t.configuring}</Text>
           </View>
         );
@@ -139,8 +139,8 @@ export function RemoteAccessStep({
     <View style={styles.wrap}>
       <View style={styles.benefits}>
         {t.benefits.map((label, index) => (
-          <View key={label} style={styles.benefit}>
-            <Ionicons name={BENEFIT_ICONS[index]} size={17} color={colors.green} />
+          <View key={label} style={[styles.benefit, index > 0 && styles.divided]}>
+            <Ionicons name={BENEFIT_ICONS[index]} size={22} color={colors.ink2} />
             <Text style={styles.benefitText}>{label}</Text>
           </View>
         ))}
@@ -150,7 +150,7 @@ export function RemoteAccessStep({
         <View style={styles.readyCard}>
           <View style={styles.readyHeader}>
             <View style={styles.readyIcon}>
-              <Ionicons name="checkmark" size={22} color="#fff" />
+              <Ionicons name="checkmark" size={22} color={colors.onDark} />
             </View>
             <Text style={styles.readyTitle}>{t.ready}</Text>
           </View>
@@ -167,7 +167,7 @@ export function RemoteAccessStep({
                   {status.remoteUrl}
                 </Text>
               </View>
-              <Ionicons name="expand-outline" size={20} color={colors.navy} />
+              <Ionicons name="expand-outline" size={20} color={colors.ink} />
             </Pressable>
           ) : null}
           <Text style={styles.readyHint}>{t.readyHint}</Text>
@@ -175,13 +175,13 @@ export function RemoteAccessStep({
             style={styles.secondary}
             onPress={() => void Linking.openURL(TAILSCALE_APP).catch(() => {})}
           >
-            <Ionicons name="download-outline" size={17} color={colors.navy} />
+            <Ionicons name="download-outline" size={17} color={colors.ink} />
             <Text style={styles.secondaryText}>{t.installApp}</Text>
           </Pressable>
         </View>
       ) : unavailable ? (
         <View style={styles.notice}>
-          <Ionicons name="information-circle-outline" size={20} color={colors.navy} />
+          <Ionicons name="information-circle-outline" size={22} color={colors.ink2} />
           <Text style={styles.noticeText}>
             {status?.state === 'DEGRADED' ? t.degraded : t.unavailable}
           </Text>
@@ -196,7 +196,7 @@ export function RemoteAccessStep({
                 <View style={styles.rail}>
                   <View style={[styles.dot, done && styles.dotDone, current && styles.dotCurrent]}>
                     {done ? (
-                      <Ionicons name="checkmark" size={14} color="#fff" />
+                      <Ionicons name="checkmark" size={14} color={colors.onDark} />
                     ) : (
                       <Text style={[styles.dotNumber, current && styles.dotNumberCurrent]}>
                         {index + 1}
@@ -274,7 +274,7 @@ function AddressModal({
               accessibilityRole="button"
               accessibilityLabel={t.addressClose}
             >
-              <Ionicons name="close" size={24} color={colors.navy} />
+              <Ionicons name="close" size={24} color={colors.ink} />
             </Pressable>
           </View>
           <Text style={styles.sheetHint}>{t.addressHint}</Text>
@@ -288,7 +288,11 @@ function AddressModal({
             onPress={onCopy}
             accessibilityRole="button"
           >
-            <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color="#fff" />
+            <Ionicons
+              name={copied ? 'checkmark' : 'copy-outline'}
+              size={18}
+              color={colors.onDark}
+            />
             <Text style={styles.actionText}>{copied ? t.addressCopied : t.addressCopy}</Text>
           </Pressable>
           <Pressable
@@ -302,7 +306,7 @@ function AddressModal({
               ).catch(() => setShareFailed(true))
             }
           >
-            <Ionicons name="share-outline" size={17} color={colors.navy} />
+            <Ionicons name="share-outline" size={17} color={colors.ink} />
             <Text style={styles.secondaryText}>{t.addressSave}</Text>
           </Pressable>
           <Pressable
@@ -310,7 +314,7 @@ function AddressModal({
             accessibilityRole="link"
             onPress={() => void Linking.openURL(url).catch(() => {})}
           >
-            <Ionicons name="open-outline" size={17} color={colors.navy} />
+            <Ionicons name="open-outline" size={17} color={colors.ink} />
             <Text style={styles.secondaryText}>{t.addressOpen}</Text>
           </Pressable>
           {shareFailed ? <Text style={styles.error}>{t.addressSaveFailed}</Text> : null}
@@ -321,143 +325,127 @@ function AddressModal({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 14, marginBottom: 20 },
-  benefits: { gap: 8 },
-  benefit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 13,
-    backgroundColor: colors.greenSoft,
+  wrap: { gap: 16 },
+  benefits: {
+    paddingHorizontal: 18,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  benefitText: { color: colors.navy, fontSize: 16, fontWeight: '600' },
+  benefit: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  divided: { borderTopWidth: 1, borderTopColor: colors.line },
+  benefitText: { flex: 1, color: colors.ink, fontSize: 16, lineHeight: 22 },
   card: {
-    padding: 16,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+    paddingHorizontal: 18,
+    paddingTop: 20,
+    paddingBottom: 4,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  step: { flexDirection: 'row', gap: 12 },
+  step: { flexDirection: 'row', gap: 14 },
   rail: { alignItems: 'center', width: 28 },
   dot: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paper,
+    backgroundColor: colors.fill2,
   },
-  dotDone: { backgroundColor: colors.green, borderColor: colors.green },
-  dotCurrent: { borderColor: colors.accent },
-  dotNumber: { color: colors.muted, fontWeight: '700', fontSize: 16 },
-  dotNumberCurrent: { color: colors.accent },
-  line: { flex: 1, width: 2, minHeight: 18, backgroundColor: colors.line, marginVertical: 4 },
-  lineDone: { backgroundColor: colors.green },
-  stepBody: { flex: 1, paddingBottom: 18, gap: 4 },
-  stepTitle: { color: colors.navy, fontSize: 17, fontWeight: '700' },
-  stepTitleMuted: { color: colors.muted },
-  stepHint: { color: colors.muted, fontSize: 15, lineHeight: 23 },
+  dotDone: { backgroundColor: colors.okMid },
+  dotCurrent: { backgroundColor: colors.navy },
+  dotNumber: { color: colors.ink3, fontWeight: '600', fontSize: 15 },
+  dotNumberCurrent: { color: colors.onDark },
+  line: { flex: 1, width: 2, minHeight: 16, backgroundColor: colors.line, marginVertical: 4 },
+  lineDone: { backgroundColor: colors.okMid },
+  stepBody: { flex: 1, paddingTop: 2, paddingBottom: 18, gap: 3 },
+  stepTitle: { color: colors.ink, fontSize: 16, lineHeight: 23, fontWeight: '600' },
+  stepTitleMuted: { color: colors.ink3 },
+  stepHint: { color: colors.ink3, fontSize: 15, lineHeight: 22 },
   actionGroup: { gap: 10, marginTop: 8 },
   action: {
     marginTop: 8,
-    minHeight: 46,
-    borderRadius: 13,
-    backgroundColor: colors.blue,
+    minHeight: 50,
+    borderRadius: radius.control,
+    backgroundColor: colors.navy,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 16,
   },
-  actionDone: { backgroundColor: colors.green },
-  actionText: { color: '#fff', fontWeight: '700', fontSize: 17 },
-  waitingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  waitingText: { color: colors.accent, fontSize: 16, fontWeight: '600' },
-  readyCard: {
-    padding: 16,
-    borderRadius: 19,
-    backgroundColor: colors.greenSoft,
-    gap: 12,
-  },
+  actionDone: { backgroundColor: colors.ok },
+  actionText: { color: colors.onDark, fontWeight: '600', fontSize: 16 },
+  waitingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  waitingText: { flexShrink: 1, color: colors.ink2, fontSize: 15, lineHeight: 21 },
+  readyCard: { padding: 18, borderRadius: radius.card, backgroundColor: colors.surface, gap: 14 },
   readyHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   readyIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.green,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.okMid,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  readyTitle: { color: colors.navy, fontSize: 19, fontWeight: '700' },
+  readyTitle: { flex: 1, color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '600' },
   address: {
-    padding: 12,
-    borderRadius: 13,
-    backgroundColor: colors.paper,
+    minHeight: 60,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
-  addressText: { flex: 1, gap: 3 },
-  addressLabel: { color: colors.muted, fontSize: 14, fontWeight: '700', letterSpacing: 0.6 },
-  addressValue: { color: colors.navy, fontSize: 16, fontWeight: '600' },
-  readyHint: { color: colors.navy, fontSize: 16, lineHeight: 23 },
+  addressText: { flex: 1, gap: 2 },
+  addressLabel: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  addressValue: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  readyHint: { color: colors.ink2, fontSize: 15, lineHeight: 22 },
   secondary: {
-    minHeight: 44,
-    borderRadius: 13,
+    minHeight: 50,
+    paddingHorizontal: 16,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  secondaryText: { color: colors.navy, fontWeight: '700', fontSize: 17 },
+  secondaryText: { color: colors.ink, fontWeight: '600', fontSize: 16 },
   notice: {
     flexDirection: 'row',
-    gap: 10,
-    padding: 14,
-    borderRadius: 15,
-    backgroundColor: colors.amberSoft,
+    gap: 14,
+    padding: 18,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
-  noticeText: { flex: 1, color: colors.navy, fontSize: 16, lineHeight: 23 },
-  later: { color: colors.muted, fontSize: 15, lineHeight: 23, textAlign: 'center' },
-  error: { color: colors.red, fontSize: 16, textAlign: 'center' },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    padding: 20,
-  },
+  noticeText: { flex: 1, color: colors.ink, fontSize: 16, lineHeight: 24 },
+  later: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: {
     width: '100%',
-    maxWidth: 520,
+    maxWidth: 560,
     alignSelf: 'center',
     padding: 20,
-    borderRadius: 22,
-    backgroundColor: colors.paper,
+    paddingBottom: 32,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.surface,
     gap: 12,
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { color: colors.navy, fontSize: 21, fontWeight: '700' },
-  sheetHint: { color: colors.muted, fontSize: 16, lineHeight: 23 },
-  urlBox: {
-    padding: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.greenSoft,
-  },
+  sheetTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  sheetHint: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
+  urlBox: { padding: 16, borderRadius: radius.control, backgroundColor: colors.fill },
   urlText: {
-    color: colors.navy,
-    fontSize: 20,
-    lineHeight: 28,
-    fontWeight: '700',
+    color: colors.ink,
+    fontSize: 18,
+    lineHeight: 26,
+    fontWeight: '600',
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
   },
 });

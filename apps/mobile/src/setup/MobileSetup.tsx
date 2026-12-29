@@ -1,5 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { Installation, RemoteAccessStatus } from '@elise/contracts';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  EyeOff,
+  HeartHandshake,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Utensils,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,21 +22,22 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import eliseLogo from '../../assets/logo.png';
+import eliseLogo from '../../assets/logo-transparent.png';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { isClock } from './clock';
 import { RemoteAccessStep } from './RemoteAccessStep';
 import { RoutineTimeField } from './RoutineTimeField';
 import { SetupSummary } from './SetupSummary';
-import { colors } from '../theme';
+import { PrimaryButton, SetupNotice } from '../sensors/ui';
+import { colors, radius } from '../theme';
 import { currentLanguage, type Language, t as i18nT, textBlock } from '../i18n';
 import { habitLabel, RELATIONS, relationLabel } from './labels';
+import { Field } from '../ui/Field';
+import { Text } from '../ui/Text';
 
 export type Locale = Language;
 
@@ -99,22 +112,12 @@ function generateUsername(firstName: string, lastName: string): string {
 // Texts of this screen, kept as one block in the catalogs (mobileSetup.copy).
 const copyText = () => textBlock('mobileSetup.copy');
 
-function Choice({
-  active,
-  label,
-  onPress,
-}: {
-  active: boolean;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable style={[styles.choice, active && styles.choiceActive]} onPress={onPress}>
-      <Text style={[styles.choiceText, active && styles.choiceTextActive]}>{label}</Text>
-      {active ? <Ionicons name="checkmark-circle" size={20} color={colors.green} /> : null}
-    </Pressable>
-  );
-}
+const HABIT_ICONS: Record<string, LucideIcon> = {
+  Lever: Sun,
+  Déjeuner: Utensils,
+  Dîner: UtensilsCrossed,
+  Coucher: Moon,
+};
 
 export function MobileSetup({
   server,
@@ -135,6 +138,7 @@ export function MobileSetup({
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(() => (previewMode ? previewDraft : initialDraft));
   const [error, setError] = useState('');
+  const [openHabit, setOpenHabit] = useState<string | null>('Lever');
   const [busy, setBusy] = useState(false);
   const [creationPhase, setCreationPhase] = useState<'form' | 'creating' | 'ready'>('form');
   const [creationStep, setCreationStep] = useState(0);
@@ -377,42 +381,38 @@ export function MobileSetup({
   if (creationPhase !== 'form') {
     const ready = creationPhase === 'ready';
     return (
-      <SafeAreaView style={styles.creationScreen}>
-        <View style={styles.creationGlow} />
-        <Animated.View
-          style={[
-            styles.creationLogoWrap,
-            {
-              opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.78, 1] }),
-              transform: [
-                { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.06] }) },
-              ],
-            },
-          ]}
-        >
-          <Image source={eliseLogo} style={styles.creationLogo} resizeMode="contain" />
-        </Animated.View>
-        <Text style={styles.creationEyebrow}>{ready ? 'ÉLISE OS' : t.steps[0].toUpperCase()}</Text>
-        <Text style={styles.creationTitle}>{ready ? t.readyTitle : t.creatingTitle}</Text>
-        <Text style={styles.creationIntro}>{ready ? t.readyText : t.creatingIntro}</Text>
-        {!ready ? (
+      <SafeAreaView style={styles.creation}>
+        <View style={styles.creationBody}>
+          <Animated.View
+            style={[
+              styles.creationLogoWrap,
+              {
+                transform: [
+                  { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
+                ],
+              },
+            ]}
+          >
+            <Image source={eliseLogo} style={styles.creationLogo} resizeMode="contain" />
+          </Animated.View>
+          <Text style={styles.creationTitle} accessibilityLiveRegion="polite">
+            {ready ? t.readyTitle : t.creatingTitle}
+          </Text>
+          <Text style={styles.creationIntro}>{ready ? t.readyText : t.creatingIntro}</Text>
           <View style={styles.creationList}>
             {t.creatingSteps.map((label, index) => {
-              const complete = index < creationStep;
-              const active = index === creationStep;
+              const complete = ready || index < creationStep;
+              const active = !ready && index === creationStep;
               return (
                 <View key={label} style={styles.creationRow}>
-                  <View
-                    style={[
-                      styles.creationCheck,
-                      (complete || active) && styles.creationCheckActive,
-                    ]}
-                  >
+                  <View style={styles.creationMark}>
                     {complete ? (
-                      <Ionicons name="checkmark" size={15} color="#fff" />
+                      <Check size={20} strokeWidth={2.4} color={colors.onDark} />
                     ) : active ? (
-                      <ActivityIndicator size="small" color="#fff" />
-                    ) : null}
+                      <ActivityIndicator size="small" color={colors.onDark} />
+                    ) : (
+                      <View style={styles.creationDot} />
+                    )}
                   </View>
                   <Text
                     style={[
@@ -426,15 +426,19 @@ export function MobileSetup({
               );
             })}
           </View>
-        ) : (
-          <View style={styles.readyCheck}>
-            <Ionicons name="checkmark" size={34} color="#fff" />
-          </View>
-        )}
+        </View>
         <Text style={styles.creationLocal}>{previewMode ? t.preview : t.secure}</Text>
       </SafeAreaView>
     );
   }
+
+  const residentFullName = [draft.residentFirstName.trim(), draft.residentLastName.trim()]
+    .filter(Boolean)
+    .join(' ');
+  const patchHabit = (name: string, value: Partial<Draft['habits'][string]>) =>
+    patch({ habits: { ...draft.habits, [name]: { ...draft.habits[name], ...value } } });
+  // Once the account exists, going back would only show answers that can no longer change.
+  const canGoBack = step <= 3 || step === 5;
 
   return (
     <KeyboardAvoidingView
@@ -443,36 +447,42 @@ export function MobileSetup({
     >
       <SafeAreaView style={styles.shell}>
         <View style={styles.header}>
-          {step <= 3 || step === 5 ? (
-            <Pressable style={styles.back} onPress={step ? () => setStep(step - 1) : onBack}>
-              <Ionicons name="arrow-back" size={20} color={colors.navy} />
+          {canGoBack ? (
+            <Pressable
+              style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t.back}
+              onPress={step ? () => setStep(step - 1) : onBack}
+              hitSlop={6}
+            >
+              <ChevronLeft size={24} strokeWidth={2.2} color={colors.blue} />
             </Pressable>
           ) : (
-            <View style={styles.backSpacer} />
+            <View style={styles.back} />
           )}
-          <Text style={styles.brand}>Élise</Text>
+          <Text style={styles.stepName} numberOfLines={1}>
+            {t.steps[step]}
+          </Text>
           <Text style={styles.counter}>
             {step + 1}/{t.steps.length}
           </Text>
         </View>
         <View style={styles.progress}>
-          <View
-            style={[styles.progressValue, { width: `${((step + 1) / t.steps.length) * 100}%` }]}
-          />
+          {t.steps.map((name, index) => (
+            <View
+              key={name}
+              style={[styles.progressPart, index <= step && styles.progressPartDone]}
+            />
+          ))}
         </View>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
         >
-          {previewMode ? (
-            <View style={styles.previewBadge}>
-              <Ionicons name="eye-outline" size={16} color={colors.blue} />
-              <Text style={styles.previewBadgeText}>{t.preview}</Text>
-            </View>
-          ) : null}
-          {step > 0 ? <Text style={styles.eyebrow}>{t.eyebrows[step]}</Text> : null}
-          <Text style={styles.title}>
+          <Text style={styles.title} accessibilityRole="header">
             {t.titles[step].replace(
               '{{name}}',
               draft.residentFirstName.trim() || draft.dailyName.trim() || t.profileDefault,
@@ -481,80 +491,100 @@ export function MobileSetup({
           <Text style={styles.intro}>{t.intros[step]}</Text>
 
           {step === 0 ? (
-            <>
-              <View style={styles.heroCard}>
-                <Image source={eliseLogo} style={styles.heroLogo} resizeMode="contain" />
-                <Text style={styles.heroName}>{server.instanceName}</Text>
-                <Text style={styles.heroUrl}>{server.url}</Text>
-              </View>
-              <View style={styles.welcomePills}>
-                <View style={styles.welcomePill}>
-                  <Ionicons name="shield-checkmark-outline" size={15} color={colors.green} />
-                  <Text style={styles.welcomePillText}>{t.localBadge}</Text>
-                </View>
-                <View style={styles.welcomePill}>
-                  <Ionicons name="eye-off-outline" size={15} color={colors.blue} />
-                  <Text style={styles.welcomePillText}>{t.privacyBadge}</Text>
-                </View>
-                <View style={styles.welcomePill}>
-                  <Ionicons name="people-outline" size={15} color={colors.blue} />
-                  <Text style={styles.welcomePillText}>{t.caregiverBadge}</Text>
+            <View style={styles.card}>
+              <View style={styles.server}>
+                <Image source={eliseLogo} style={styles.serverLogo} resizeMode="contain" />
+                <View style={styles.serverCopy}>
+                  <Text style={styles.serverName}>{server.instanceName}</Text>
+                  <Text style={styles.serverUrl} numberOfLines={1}>
+                    {server.url}
+                  </Text>
                 </View>
               </View>
-            </>
+              {(
+                [
+                  [ShieldCheck, t.localBadge],
+                  [EyeOff, t.privacyBadge],
+                  [HeartHandshake, t.caregiverBadge],
+                ] as const
+              ).map(([Icon, label]) => (
+                <View key={label} style={styles.promise}>
+                  <Icon size={22} strokeWidth={1.8} color={colors.ink2} />
+                  <Text style={styles.promiseText}>{label}</Text>
+                </View>
+              ))}
+            </View>
           ) : null}
 
           {step === 1 ? (
-            <View style={styles.fields}>
-              <TextInput
-                style={styles.input}
-                placeholder={t.firstName}
-                value={draft.firstName}
-                onChangeText={(firstName) => patchCaregiverName('firstName', firstName)}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder={t.lastName}
-                value={draft.lastName}
-                onChangeText={(lastName) => patchCaregiverName('lastName', lastName)}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder={t.username}
+            <View style={styles.form}>
+              <View style={styles.pair}>
+                <Field
+                  half
+                  label={t.firstName}
+                  autoComplete="given-name"
+                  value={draft.firstName}
+                  onChangeText={(firstName) => patchCaregiverName('firstName', firstName)}
+                />
+                <Field
+                  half
+                  label={t.lastName}
+                  autoComplete="family-name"
+                  value={draft.lastName}
+                  onChangeText={(lastName) => patchCaregiverName('lastName', lastName)}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>{t.relation}</Text>
+                <View style={styles.choices} accessibilityRole="radiogroup">
+                  {RELATIONS.map(({ value }) => {
+                    const active = draft.relation === value;
+                    return (
+                      <Pressable
+                        key={value}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active }}
+                        style={[styles.choice, active && styles.choiceActive]}
+                        onPress={() => patch({ relation: value })}
+                      >
+                        <Text style={[styles.choiceText, active && styles.choiceTextActive]}>
+                          {relationLabel(value)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+              <Field
+                label={t.username}
                 autoCapitalize="none"
+                autoComplete="username"
                 value={draft.username}
                 onChangeText={(username) => patch({ username, usernameEdited: true })}
               />
-              <Text style={styles.label}>{t.relation}</Text>
-              <View style={styles.choiceGrid}>
-                {RELATIONS.map(({ value }) => (
-                  <Choice
-                    key={value}
-                    active={draft.relation === value}
-                    label={relationLabel(value)}
-                    onPress={() => patch({ relation: value })}
-                  />
-                ))}
+              <View style={styles.field}>
+                <Field
+                  label={t.password}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                  value={draft.password}
+                  onChangeText={(password) => patch({ password })}
+                />
+                <View style={styles.strength}>
+                  {[1, 2, 3].map((value) => (
+                    <View
+                      key={value}
+                      style={[styles.strengthBar, value <= strength && styles.strengthOn]}
+                    />
+                  ))}
+                </View>
               </View>
-              <TextInput
-                style={styles.input}
-                placeholder={t.password}
+              <Field
+                label={t.confirm}
                 secureTextEntry
-                value={draft.password}
-                onChangeText={(password) => patch({ password })}
-              />
-              <View style={styles.strength}>
-                {[1, 2, 3].map((value) => (
-                  <View
-                    key={value}
-                    style={[styles.strengthBar, value <= strength && styles.strengthOn]}
-                  />
-                ))}
-              </View>
-              <TextInput
-                style={styles.input}
-                placeholder={t.confirm}
-                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="new-password"
                 value={draft.confirmation}
                 onChangeText={(confirmation) => patch({ confirmation })}
               />
@@ -562,32 +592,24 @@ export function MobileSetup({
           ) : null}
 
           {step === 2 ? (
-            <View style={styles.residentLayout}>
-              <View style={styles.residentPreview}>
-                <View style={styles.residentPreviewMark}>
-                  <Ionicons name="heart-outline" size={21} color="#fff" />
+            <View style={styles.form}>
+              <View style={styles.resident}>
+                <View style={styles.residentMark}>
+                  <Text style={styles.residentInitial}>
+                    {(draft.dailyName.trim() || t.profileDefault).charAt(0).toUpperCase()}
+                  </Text>
                 </View>
-                <Text style={styles.residentPreviewKicker}>{t.profileKicker}</Text>
-                <Text style={styles.residentPreviewName}>
-                  {draft.dailyName || t.profileDefault}
-                </Text>
-                <Text style={styles.residentPreviewFullName}>
-                  {[draft.residentFirstName, draft.residentLastName].filter(Boolean).join(' ') ||
-                    t.profileNameEmpty}
-                </Text>
-                <View style={styles.residentPreviewNote}>
-                  <Ionicons name="sparkles-outline" size={16} color="#D0E0BF" />
-                  <Text style={styles.residentPreviewNoteText}>{t.profileHint}</Text>
+                <View style={styles.serverCopy}>
+                  <Text style={styles.residentName}>
+                    {draft.dailyName.trim() || t.profileDefault}
+                  </Text>
+                  <Text style={styles.serverUrl}>{residentFullName || t.profileNameEmpty}</Text>
                 </View>
               </View>
-              <View style={styles.residentForm}>
-                <View style={styles.residentFormHeading}>
-                  <Text style={styles.residentFormTitle}>{t.profileDetails}</Text>
-                  <Text style={styles.residentFormHint}>{t.profileDetailsHint}</Text>
-                </View>
-                <Text style={styles.fieldLabel}>{t.firstName}</Text>
-                <TextInput
-                  style={styles.input}
+              <View style={styles.pair}>
+                <Field
+                  half
+                  label={t.firstName}
                   placeholder={i18nT('mobileSetup.eGElise')}
                   value={draft.residentFirstName}
                   onChangeText={(residentFirstName) =>
@@ -601,103 +623,91 @@ export function MobileSetup({
                     }))
                   }
                 />
-                <Text style={styles.fieldLabel}>{t.lastName}</Text>
-                <TextInput
-                  style={styles.input}
+                <Field
+                  half
+                  label={t.lastName}
                   placeholder={i18nT('mobileSetup.eGMartin')}
                   value={draft.residentLastName}
                   onChangeText={(residentLastName) => patch({ residentLastName })}
                 />
-                <Text style={styles.fieldLabel}>{t.dailyName}</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder={i18nT('mobileSetup.eGLily')}
-                  value={draft.dailyName}
-                  onChangeText={(dailyName) => patch({ dailyName, dailyNameEdited: true })}
-                />
               </View>
+              <Field
+                label={t.dailyName}
+                hint={t.profileHint}
+                placeholder={i18nT('mobileSetup.eGLily')}
+                value={draft.dailyName}
+                onChangeText={(dailyName) => patch({ dailyName, dailyNameEdited: true })}
+              />
             </View>
           ) : null}
 
           {step === 3 ? (
-            <View style={styles.routinesSection}>
-              <View style={styles.routinesOverview}>
-                <View>
-                  <Text style={styles.routinesOverviewTitle}>{t.routineCount}</Text>
-                  <Text style={styles.routinesOverviewHint}>{t.routineHint}</Text>
-                </View>
-                <View style={styles.routinesCount}>
-                  <Text style={styles.routinesCountText}>4</Text>
-                </View>
-              </View>
-              <View style={styles.fields}>
-                {Object.entries(draft.habits).map(([name, habit]) => {
-                  const displayName = habitLabel(name);
-                  const iconName =
-                    name === 'Lever'
-                      ? 'sunny-outline'
-                      : name === 'Coucher'
-                        ? 'moon-outline'
-                        : name === 'Déjeuner'
-                          ? 'cafe-outline'
-                          : 'restaurant-outline';
+            <>
+              <View style={styles.card}>
+                {Object.entries(draft.habits).map(([name, habit], index) => {
+                  const Icon = HABIT_ICONS[name] ?? Sun;
+                  const open = openHabit === name;
                   return (
-                    <View style={styles.habit} key={name}>
-                      <View style={styles.habitHeader}>
-                        <View style={styles.habitIcon}>
-                          <Ionicons name={iconName} size={19} color={colors.green} />
-                        </View>
-                        <View style={styles.habitHeadingCopy}>
-                          <Text style={styles.habitName}>{displayName}</Text>
+                    <View key={name} style={index > 0 && styles.divided}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: open }}
+                        onPress={() => setOpenHabit(open ? null : name)}
+                        style={({ pressed }) => [styles.habit, pressed && styles.pressed]}
+                      >
+                        <Icon size={22} strokeWidth={1.8} color={colors.ink2} />
+                        <View style={styles.serverCopy}>
+                          <Text style={styles.habitName}>{habitLabel(name)}</Text>
                           <Text style={styles.habitSummary}>
                             {habit.unknown ? t.routineLearn : `${habit.from} – ${habit.to}`}
                           </Text>
                         </View>
-                      </View>
-                      <View style={styles.routineTimes}>
-                        <RoutineTimeField
-                          label={t.routineFrom}
-                          value={habit.from}
-                          disabled={habit.unknown}
-                          locale={locale}
-                          onChange={(from) =>
-                            patch({ habits: { ...draft.habits, [name]: { ...habit, from } } })
-                          }
-                        />
-                        <RoutineTimeField
-                          label={t.routineUntil}
-                          value={habit.to}
-                          disabled={habit.unknown}
-                          locale={locale}
-                          onChange={(to) =>
-                            patch({ habits: { ...draft.habits, [name]: { ...habit, to } } })
-                          }
-                        />
-                      </View>
-                      <Choice
-                        active={habit.unknown}
-                        label={t.unknown}
-                        onPress={() =>
-                          patch({
-                            habits: {
-                              ...draft.habits,
-                              [name]: { ...habit, unknown: !habit.unknown },
-                            },
-                          })
-                        }
-                      />
+                        <View style={open && styles.turned}>
+                          <ChevronDown size={20} strokeWidth={2} color={colors.ink4} />
+                        </View>
+                      </Pressable>
+                      {open ? (
+                        <View style={styles.habitDetails}>
+                          {habit.unknown ? null : (
+                            <>
+                              <RoutineTimeField
+                                label={t.routineFrom}
+                                value={habit.from}
+                                locale={locale}
+                                onChange={(from) => patchHabit(name, { from })}
+                              />
+                              <RoutineTimeField
+                                label={t.routineUntil}
+                                value={habit.to}
+                                locale={locale}
+                                onChange={(to) => patchHabit(name, { to })}
+                              />
+                            </>
+                          )}
+                          <Pressable
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: habit.unknown }}
+                            onPress={() => patchHabit(name, { unknown: !habit.unknown })}
+                            style={styles.unknown}
+                          >
+                            <View style={[styles.box, habit.unknown && styles.boxOn]}>
+                              {habit.unknown ? (
+                                <Check size={16} strokeWidth={3} color={colors.onDark} />
+                              ) : null}
+                            </View>
+                            <Text style={styles.unknownText}>{t.unknown}</Text>
+                          </Pressable>
+                        </View>
+                      ) : null}
                     </View>
                   );
                 })}
               </View>
-              <View style={styles.routineNote}>
-                <Ionicons name="sparkles-outline" size={18} color={colors.green} />
-                <Text style={styles.routineNoteText}>
-                  <Text style={styles.routineNoteTitle}>{i18nT('mobileSetup.nothingIsFixed')}</Text>
-                  {t.routineNote}
-                </Text>
-              </View>
-            </View>
+              <Text style={styles.note}>
+                {i18nT('mobileSetup.nothingIsFixed')}
+                {t.routineNote}
+              </Text>
+            </>
           ) : null}
 
           {step === 4 ? (
@@ -722,376 +732,203 @@ export function MobileSetup({
                 relation: draft.relation,
                 username: draft.username,
               }}
-              resident={{
-                dailyName: draft.dailyName.trim(),
-                fullName: `${draft.residentFirstName.trim()} ${draft.residentLastName.trim()}`,
-              }}
+              resident={{ dailyName: draft.dailyName.trim(), fullName: residentFullName }}
               habits={draft.habits}
               remoteReady={remoteStatus?.state === 'READY'}
             />
           ) : null}
-
-          {error ? (
-            <View style={styles.error}>
-              <Ionicons name="alert-circle-outline" size={19} color={colors.red} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-          <Pressable
-            style={styles.primary}
-            disabled={busy || (step === 5 && !previewMode && !session)}
-            onPress={step === 0 ? () => setStep(1) : next}
-          >
-            {busy ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <>
-                <Text style={styles.primaryText}>
-                  {step === 0
-                    ? t.start
-                    : step === 4
-                      ? t.remoteContinue
-                      : step === 5
-                        ? previewMode
-                          ? t.previewFinish
-                          : t.finish
-                        : t.next}
-                </Text>
-                <Ionicons name="arrow-forward" size={19} color="#fff" />
-              </>
-            )}
-          </Pressable>
         </ScrollView>
+        <View style={styles.footer}>
+          {error ? (
+            <SetupNotice tone="danger">{error}</SetupNotice>
+          ) : previewMode ? (
+            <Text style={styles.preview}>{t.preview}</Text>
+          ) : null}
+          <PrimaryButton
+            busy={busy}
+            disabled={step === 5 && !previewMode && !session}
+            onPress={next}
+            label={
+              step === 0
+                ? t.start
+                : step === 4
+                  ? t.remoteContinue
+                  : step === 5
+                    ? previewMode
+                      ? t.previewFinish
+                      : t.finish
+                    : t.next
+            }
+          />
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: colors.cream },
+  shell: { flex: 1, backgroundColor: colors.ground },
+  pressed: { backgroundColor: colors.fill },
   header: {
-    height: 62,
-    paddingHorizontal: 20,
+    height: 56,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backSpacer: { width: 40, height: 40 },
   back: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.line,
+    width: 44,
+    height: 44,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brand: { color: colors.navy, fontFamily: 'Georgia', fontWeight: '600', fontSize: 22 },
-  counter: { width: 40, textAlign: 'right', color: colors.muted, fontWeight: '700' },
-  progress: { height: 3, backgroundColor: colors.line },
-  progressValue: { height: 3, backgroundColor: colors.accent },
-  content: { padding: 22, paddingBottom: 50 },
-  previewBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    borderRadius: 999,
-    backgroundColor: '#E5EEF4',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    marginBottom: 16,
+  stepName: {
+    flex: 1,
+    color: colors.ink,
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
   },
-  previewBadgeText: { color: colors.blue, fontSize: 13, fontWeight: '900', letterSpacing: 0.6 },
-  eyebrow: {
-    color: colors.accent,
-    fontSize: 13,
-    letterSpacing: 0.6,
-    fontWeight: '800',
-    marginTop: 8,
-    marginBottom: 8,
-  },
-  title: { color: colors.navy, fontFamily: 'Georgia', fontSize: 32, lineHeight: 40 },
-  intro: { color: colors.muted, fontSize: 17, lineHeight: 26, marginTop: 11, marginBottom: 24 },
-  heroCard: {
-    backgroundColor: colors.paper,
-    borderRadius: 22,
-    padding: 24,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
-    marginBottom: 22,
-  },
-  heroLogo: { width: 112, height: 112, marginBottom: 15 },
-  heroName: { color: colors.navy, fontFamily: 'Georgia', fontSize: 26 },
-  heroUrl: { color: colors.muted, marginTop: 5 },
-  welcomePills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 22,
-  },
-  welcomePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  welcomePillText: { color: colors.navy, fontSize: 14, fontWeight: '700' },
-  fields: { gap: 12, marginBottom: 20 },
-  residentLayout: { gap: 13, marginBottom: 8 },
-  residentPreview: {
-    borderRadius: 19,
-    backgroundColor: colors.blue,
-    padding: 19,
-    overflow: 'hidden',
-  },
-  residentPreviewMark: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,.13)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 17,
-  },
-  residentPreviewKicker: {
-    color: '#C8D9DC',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  residentPreviewName: {
-    color: '#fff',
-    fontFamily: 'Georgia',
-    fontSize: 29,
-    marginTop: 7,
-  },
-  residentPreviewFullName: { color: '#D6E0E2', fontSize: 15, marginTop: 5 },
-  residentPreviewNote: {
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,.16)',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 9,
-    marginTop: 17,
-    paddingTop: 12,
-  },
-  residentPreviewNoteText: { flex: 1, color: '#F4F7F4', fontSize: 14, lineHeight: 22 },
-  residentForm: {
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    padding: 18,
-  },
-  residentFormHeading: { marginBottom: 10 },
-  residentFormTitle: { color: colors.navy, fontFamily: 'Georgia', fontSize: 23 },
-  residentFormHint: { color: colors.muted, fontSize: 14, marginTop: 4 },
-  // The resident form has no gap: the label owns the space above its field.
-  fieldLabel: {
-    color: colors.navy,
+  counter: {
+    width: 44,
+    paddingRight: 8,
+    textAlign: 'right',
+    color: colors.ink3,
     fontSize: 15,
-    fontWeight: '800',
-    marginTop: 14,
-    marginBottom: 7,
+    fontVariant: ['tabular-nums'],
   },
-  input: {
-    minHeight: 52,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    color: colors.navy,
-    paddingHorizontal: 15,
-    fontSize: 17,
-  },
-  label: { color: colors.navy, fontWeight: '800', marginTop: 8, marginBottom: 2 },
-  choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: {
-    minHeight: 46,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    paddingHorizontal: 14,
+  progress: { flexDirection: 'row', gap: 4, paddingHorizontal: 20 },
+  progressPart: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.line },
+  progressPartDone: { backgroundColor: colors.navy },
+  content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 28 },
+  title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '600' },
+  intro: { color: colors.ink2, fontSize: 16, lineHeight: 24, marginTop: 10, marginBottom: 24 },
+  card: { borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' },
+  divided: { borderTopWidth: 1, borderTopColor: colors.line },
+  server: { padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  serverLogo: { width: 52, height: 52 },
+  serverCopy: { flex: 1, gap: 2 },
+  serverName: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  serverUrl: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  promise: {
+    minHeight: 56,
+    marginHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    gap: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
-  choiceActive: { borderColor: '#9BB8A6', backgroundColor: '#E8F1EB' },
-  choiceText: { color: colors.navy, flexShrink: 1 },
-  choiceTextActive: { fontWeight: '700' },
+  promiseText: { flex: 1, color: colors.ink, fontSize: 16, lineHeight: 22 },
+  form: { gap: 20 },
+  pair: { flexDirection: 'row', gap: 12 },
+  field: { gap: 8 },
+  fieldLabel: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: {
+    minHeight: 44,
+    paddingHorizontal: 15,
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.surface,
+  },
+  choiceActive: { borderColor: colors.navy, backgroundColor: colors.navy },
+  choiceText: { color: colors.ink2, fontSize: 15, fontWeight: '500' },
+  choiceTextActive: { color: colors.onDark, fontWeight: '600' },
   strength: { flexDirection: 'row', gap: 5 },
   strengthBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.line },
-  strengthOn: { backgroundColor: colors.green },
-  routinesSection: { gap: 11, marginBottom: 10 },
-  routinesOverview: {
-    minHeight: 58,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: '#E2E8E2',
-    backgroundColor: '#F5F7F3',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  routinesOverviewTitle: { color: colors.navy, fontSize: 15, fontWeight: '800' },
-  routinesOverviewHint: { color: colors.muted, fontSize: 13, marginTop: 3 },
-  routinesCount: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: '#E4EEE6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  routinesCountText: { color: colors.green, fontSize: 17, fontWeight: '900' },
-  habit: {
-    padding: 15,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    gap: 13,
-  },
-  habitHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  habitIcon: {
-    width: 41,
-    height: 41,
-    borderRadius: 14,
-    backgroundColor: '#EAF2EB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  habitHeadingCopy: { flex: 1 },
-  habitName: { color: colors.navy, fontSize: 17, fontWeight: '800', marginTop: 2 },
-  habitSummary: { color: colors.muted, fontSize: 13, marginTop: 3 },
-  routineTimes: { gap: 8 },
-  routineNote: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E4ECE4',
-    backgroundColor: '#EDF3F0',
-    padding: 13,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 9,
-  },
-  routineNoteText: { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 21 },
-  routineNoteTitle: { color: colors.navy, fontWeight: '800' },
-  error: {
-    flexDirection: 'row',
-    gap: 8,
-    padding: 13,
-    borderRadius: 12,
-    backgroundColor: '#F8E7E4',
-    marginBottom: 14,
-  },
-  errorText: { color: colors.red, flex: 1, lineHeight: 19 },
-  primary: {
-    minHeight: 55,
-    borderRadius: 15,
-    backgroundColor: colors.blue,
-    paddingHorizontal: 19,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  creationScreen: {
-    flex: 1,
+  strengthOn: { backgroundColor: colors.okMid },
+  resident: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  residentMark: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 30,
-    overflow: 'hidden',
   },
-  creationGlow: {
-    position: 'absolute',
-    width: 420,
-    height: 420,
-    borderRadius: 210,
-    backgroundColor: 'rgba(255,255,255,.06)',
-    top: -170,
+  residentInitial: { color: colors.onDark, fontSize: 24, lineHeight: 30, fontWeight: '600' },
+  residentName: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  habit: {
+    minHeight: 68,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
-  creationLogoWrap: {
-    width: 150,
-    height: 150,
-    borderRadius: 42,
-    backgroundColor: colors.paper,
+  habitName: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  habitSummary: {
+    color: colors.ink3,
+    fontSize: 15,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
+  },
+  turned: { transform: [{ rotate: '180deg' }] },
+  habitDetails: { gap: 10, paddingHorizontal: 18, paddingBottom: 14 },
+  unknown: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  box: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: colors.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 28,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 14 },
   },
-  creationLogo: { width: 126, height: 126 },
-  creationEyebrow: {
-    color: '#A9C4D5',
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    marginBottom: 9,
+  boxOn: { borderColor: colors.navy, backgroundColor: colors.navy },
+  unknownText: { flex: 1, color: colors.ink, fontSize: 16, lineHeight: 22 },
+  note: { color: colors.ink3, fontSize: 14, lineHeight: 20, marginTop: 16 },
+  footer: {
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    backgroundColor: colors.surface,
   },
+  preview: { color: colors.ink3, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  creation: { flex: 1, backgroundColor: colors.navy, paddingHorizontal: 28 },
+  creationBody: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  creationLogoWrap: {
+    width: 104,
+    height: 104,
+    borderRadius: 28,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 32,
+  },
+  creationLogo: { width: 72, height: 72 },
   creationTitle: {
-    color: '#fff',
-    fontFamily: 'Georgia',
-    fontSize: 31,
-    lineHeight: 39,
+    color: colors.onDark,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '600',
     textAlign: 'center',
   },
   creationIntro: {
-    color: '#CAD6DF',
-    fontSize: 17,
-    lineHeight: 26,
+    color: colors.onDarkSoft,
+    fontSize: 16,
+    lineHeight: 24,
     textAlign: 'center',
-    marginTop: 11,
-    maxWidth: 330,
+    marginTop: 10,
   },
-  creationList: { width: '100%', maxWidth: 340, marginTop: 31, gap: 14 },
+  creationList: { alignSelf: 'center', marginTop: 32, gap: 16 },
   creationRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  creationCheck: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,.28)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  creationCheckActive: { backgroundColor: colors.green, borderColor: colors.green },
-  creationRowText: { color: '#7E94A7', fontSize: 17 },
-  creationRowTextActive: { color: '#fff', fontWeight: '700' },
-  readyCheck: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 30,
-  },
+  creationMark: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  creationDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink4 },
+  creationRowText: { flexShrink: 1, color: colors.onDarkSoft, fontSize: 16, lineHeight: 22 },
+  creationRowTextActive: { color: colors.onDark, fontWeight: '600' },
   creationLocal: {
-    position: 'absolute',
-    bottom: 34,
-    color: '#90A6B8',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    paddingBottom: 24,
+    color: colors.onDarkSoft,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: 'center',
   },
 });
