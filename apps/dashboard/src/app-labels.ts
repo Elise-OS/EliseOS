@@ -1,10 +1,10 @@
-import { t as i18nT } from './i18n';
+import { dateLocale, t as i18nT } from './i18n';
 import type { ActivityItem } from './app-types';
 
 export function time(value?: string): string {
   if (!value) return '—';
   const date = new Date(Number.isNaN(Number(value)) ? value : Number(value));
-  return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(dateLocale(), { hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
 export function formatMinute(value: number | null): string {
