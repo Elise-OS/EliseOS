@@ -1,3 +1,4 @@
+import './settings-page.css';
 import { LiaisonPage } from './LiaisonPage';
 import { WelcomePage } from './WelcomePage';
 import { AlertsPage, type SafetyCategory } from './AlertsPage';
@@ -10,6 +11,7 @@ import {
   BookOpen,
   CalendarDays,
   Camera,
+  Check,
   ChevronRight,
   CircleCheck,
   CircleHelp,
@@ -202,29 +204,23 @@ export function SidebarBehaviorSetting({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <article className="settings-option-row sidebar-behavior-settings">
-      <div className="settings-option-copy">
-        <span className="settings-option-icon settings-option-icon--blue">
-          <PanelLeftClose />
-        </span>
-        <div>
-          <h2>{i18nT('app.automaticSidebar')}</h2>
-          <p>
-            {disabled ? i18nT('app.theSidebarStaysOpenWhile') : i18nT('app.hideTheSidebarWhenThe')}
-          </p>
-        </div>
-        <button
-          type="button"
-          className={`config-toggle-btn ${enabled && !disabled ? 'is-on' : ''}`}
-          role="switch"
-          aria-checked={enabled && !disabled}
-          aria-label={i18nT('app.automaticallyHideTheSidebar')}
-          disabled={disabled}
-          onClick={() => onChange(!enabled)}
-        >
-          <span className="config-toggle-handle" />
-        </button>
+    <article className="settings-option-row">
+      <PanelLeftClose />
+      <div>
+        <h3>{i18nT('app.automaticSidebar')}</h3>
+        <p>
+          {disabled ? i18nT('app.theSidebarStaysOpenWhile') : i18nT('app.hideTheSidebarWhenThe')}
+        </p>
       </div>
+      <button
+        type="button"
+        className="switch"
+        role="switch"
+        aria-checked={enabled && !disabled}
+        aria-label={i18nT('app.automaticallyHideTheSidebar')}
+        disabled={disabled}
+        onClick={() => onChange(!enabled)}
+      />
     </article>
   );
 }
@@ -380,16 +376,12 @@ export function SimulationPanel({
   locale?: Locale;
 }) {
   return (
-    <article className="settings-option-row settings-demo-row simulation-card">
-      <div className="settings-option-copy">
-        <span className="settings-option-icon settings-option-icon--purple">
-          <Radar />
-        </span>
-        <div>
-          <span className="eyebrow">{i18nT('app.demoMode')}</span>
-          <h2>{i18nT('app.testASituation')}</h2>
-          <p>{i18nT('app.theseScenariosFollowTheSame')}</p>
-        </div>
+    <article className="settings-option-row simulation-card">
+      <Radar />
+      <div>
+        <span className="eyebrow">{i18nT('app.demoMode')}</span>
+        <h3>{i18nT('app.testASituation')}</h3>
+        <p>{i18nT('app.theseScenariosFollowTheSame')}</p>
       </div>
       <div className="simulation-grid">
         {scenarios.map((scenario) => (
@@ -1563,26 +1555,22 @@ export function App() {
             </section>
           ) : active === 8 ? (
             <section className="section-view settings-page">
-              <header className="page-hero settings-hero">
-                <div className="page-hero__copy settings-hero-copy">
+              <header className="page-hero">
+                <div className="page-hero__copy">
                   <span className="page-hero__eyebrow">Élise OS</span>
                   <h2 className="page-hero__title">{t.nav[8]}</h2>
                   <p className="page-hero__text">{i18nT('app.adaptEliseToYourDaily')}</p>
                 </div>
-                <span className="settings-hero-icon" aria-hidden="true">
-                  <Settings />
-                </span>
               </header>
 
-              <nav className="settings-tabs" aria-label={i18nT('app.settingsSections')}>
+              <nav className="segmented settings-tabs" aria-label={i18nT('app.settingsSections')}>
                 {visibleSettingsTabs(currentAccess.capabilities).map((tab) => {
                   const Icon = settingsTabIcons[tab];
                   return (
                     <button
                       key={tab}
                       type="button"
-                      className={settingsTab === tab ? 'is-selected' : ''}
-                      aria-selected={settingsTab === tab}
+                      aria-pressed={settingsTab === tab}
                       onClick={() => setSettingsTab(tab)}
                     >
                       <Icon aria-hidden="true" /> {settingsTabLabel(tab)}
@@ -1592,43 +1580,35 @@ export function App() {
               </nav>
 
               {settingsTab === 'general' && (
-                <details className="elise-card settings-section-card settings-disclosure settings-general-card">
-                  <summary className="settings-section-heading">
-                    <span className="settings-section-icon">
-                      <Settings />
-                    </span>
+                <details className="settings-disclosure">
+                  <summary className="settings-heading">
+                    <Settings />
                     <div>
                       <span className="eyebrow">{i18nT('app.applicationPreferences')}</span>
                       <h2>{i18nT('app.general')}</h2>
                       <p>{i18nT('app.essentialSettingsForThisDevice')}</p>
                     </div>
-                    <span className="settings-disclosure-chevron" aria-hidden="true">
-                      <ChevronRight />
-                    </span>
+                    <ChevronRight className="settings-chevron" />
                   </summary>
 
                   <div className="settings-option-list">
                     <article className="settings-option-row settings-language-row">
-                      <div className="settings-option-copy">
-                        <span className="settings-option-icon settings-option-icon--sage">
-                          <Languages />
-                        </span>
-                        <div>
-                          <h3>{i18nT('app.interfaceLanguage')}</h3>
-                          <p>{i18nT('app.chooseTheLanguageEliseUses')}</p>
-                        </div>
+                      <Languages />
+                      <div>
+                        <h3>{i18nT('app.interfaceLanguage')}</h3>
+                        <p>{i18nT('app.chooseTheLanguageEliseUses')}</p>
                       </div>
                       <div className="settings-language-options" role="group" aria-label="Language">
                         {dashboardLanguages.map((language) => (
                           <button
                             key={language.code}
-                            className={locale === language.code ? 'is-selected' : ''}
+                            type="button"
                             onClick={() => changeLocale(language.code)}
                             aria-pressed={locale === language.code}
                           >
                             <FlagIcon language={language.code} />
                             <strong>{language.name}</strong>
-                            {locale === language.code && <CircleCheck />}
+                            {locale === language.code && <Check />}
                           </button>
                         ))}
                       </div>
@@ -1641,18 +1621,15 @@ export function App() {
                       onChange={changeSidebarAutoHide}
                     />
 
-                    <article className="settings-option-row guided-tour-settings">
-                      <div className="settings-option-copy">
-                        <span className="settings-option-icon settings-option-icon--amber">
-                          <Sparkles />
-                        </span>
-                        <div>
-                          <h3>{i18nT('app.guidedTour')}</h3>
-                          <p>{i18nT('app.rediscoverTheEssentialAreasOf')}</p>
-                        </div>
+                    <article className="settings-option-row">
+                      <Sparkles />
+                      <div>
+                        <h3>{i18nT('app.guidedTour')}</h3>
+                        <p>{i18nT('app.rediscoverTheEssentialAreasOf')}</p>
                       </div>
-                      <Button
-                        className="button-secondary"
+                      <button
+                        type="button"
+                        className="btn"
                         onClick={() => {
                           tourReturnActive.current = active;
                           setHomeSetupPreview(false);
@@ -1660,7 +1637,7 @@ export function App() {
                         }}
                       >
                         {i18nT('app.replayTheTour')}
-                      </Button>
+                      </button>
                     </article>
 
                     {simulationScenarios.length > 0 && (

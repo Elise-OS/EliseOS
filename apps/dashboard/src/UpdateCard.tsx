@@ -1,5 +1,5 @@
+import './settings-page.css';
 import type { UpdateStatus } from '@elise/contracts';
-import { Button } from '@elise/ui';
 import {
   ArrowRight,
   Check,
@@ -33,6 +33,14 @@ interface UpdateCardProps {
 }
 
 type UpdateTone = 'ok' | 'new' | 'busy' | 'warn' | 'idle';
+
+const headingTone = {
+  ok: 'ok',
+  new: 'new',
+  busy: 'busy',
+  warn: 'attention',
+  idle: 'idle',
+} as const;
 
 const terminalStates = new Set<UpdateStatus['state']>([
   'UP_TO_DATE',
@@ -159,15 +167,9 @@ export function UpdateCard({
   };
 
   return (
-    <details
-      className={`elise-card settings-section-card settings-disclosure update-card update-card--${tone}`}
-      data-testid="update-card"
-    >
-      <summary className="settings-section-heading update-card-heading">
-        <span className="settings-section-icon settings-section-icon--blue update-card-badge">
-          <Download />
-          {available && <span className="update-card-badge-dot" aria-hidden="true" />}
-        </span>
+    <details className="settings-disclosure update-card" data-testid="update-card">
+      <summary className="settings-heading">
+        <Download />
         <div>
           <span className="eyebrow">{t('updateCard.deviceMaintenance')}</span>
           <h2>{t('updateCard.eliseOsUpdates')}</h2>
@@ -177,9 +179,9 @@ export function UpdateCard({
               : t('updateCard.eachVersionIsVerifiedBefore')}
           </p>
         </div>
-        <span className={`update-state update-state--${state.toLowerCase()}`} role="status">
+        <span className={`settings-state is-${headingTone[tone]}`} role="status">
           {running ? (
-            <LoaderCircle className="spin" />
+            <LoaderCircle className="is-spinning" />
           ) : tone === 'ok' ? (
             <Check />
           ) : tone === 'warn' ? (
@@ -189,9 +191,7 @@ export function UpdateCard({
           ) : null}
           {stateLabel[state]}
         </span>
-        <span className="settings-disclosure-chevron" aria-hidden="true">
-          <ChevronRight />
-        </span>
+        <ChevronRight className="settings-chevron" />
       </summary>
 
       <div className="update-card-body">
@@ -240,24 +240,29 @@ export function UpdateCard({
 
           <div className="update-hero-actions">
             {available && !installing && (
-              <Button
-                className="update-install-button"
+              <button
+                type="button"
+                className="btn btn--primary"
                 onClick={() => void confirmInstall()}
                 disabled={running}
               >
                 <Download /> {t('updateCard.install', { latestVersion: status?.latestVersion })}
-              </Button>
+              </button>
             )}
             {state === 'SUCCEEDED' && (
               // This page still runs the previous dashboard until it reloads.
-              <Button className="update-install-button" onClick={() => window.location.reload()}>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => window.location.reload()}
+              >
                 <RefreshCw /> {t('updateCard.openTheNewVersion')}
-              </Button>
+              </button>
             )}
-            <Button className="button-secondary" onClick={onCheck} disabled={running}>
-              <RefreshCw className={state === 'CHECKING' ? 'spin' : undefined} />{' '}
+            <button type="button" className="btn" onClick={onCheck} disabled={running}>
+              <RefreshCw className={state === 'CHECKING' ? 'is-spinning' : undefined} />{' '}
               {t('updateCard.checkNow')}
-            </Button>
+            </button>
           </div>
         </section>
 
@@ -331,9 +336,7 @@ export function UpdateCard({
         )}
 
         <div className="update-safety">
-          <span className="update-safety-icon">
-            <ShieldCheck />
-          </span>
+          <ShieldCheck />
           <div>
             <strong>{t('updateCard.safeUpdates')}</strong>
             <p>{t('updateCard.eachVersionIsVerifiedBefore')}</p>
@@ -348,16 +351,14 @@ export function UpdateCard({
             onToggle={(event) => setCredentialsOpen(event.currentTarget.open)}
           >
             <summary>
-              <span className="update-credentials-icon">
-                <KeyRound />
-              </span>
+              <KeyRound />
               <span>
                 {status?.authConfigured
                   ? t('updateCard.changeDownloadAccount')
                   : t('updateCard.configureDownloadAccount')}
                 {status?.authUsername && <small>{status.authUsername}</small>}
               </span>
-              <ChevronRight className="update-credentials-chevron" />
+              <ChevronRight className="settings-chevron" />
             </summary>
             <div className="update-credentials-body">
               <p>{t('updateCard.theTokenStaysOnThis')}</p>
@@ -365,6 +366,7 @@ export function UpdateCard({
                 <label>
                   {t('updateCard.botAccountName')}
                   <input
+                    className="field-input"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     autoComplete="username"
@@ -374,6 +376,7 @@ export function UpdateCard({
                 <label>
                   {t('updateCard.githubToken')}
                   <input
+                    className="field-input"
                     type="password"
                     value={token}
                     onChange={(event) => setToken(event.target.value)}
@@ -383,7 +386,9 @@ export function UpdateCard({
                 </label>
               </div>
               <div className="update-credentials-actions">
-                <Button
+                <button
+                  type="button"
+                  className="btn btn--primary"
                   onClick={() => {
                     onSaveCredentials(username, token);
                     setToken('');
@@ -391,15 +396,16 @@ export function UpdateCard({
                   disabled={!username.trim() || !token.trim() || busy}
                 >
                   <ShieldCheck /> {t('updateCard.save')}
-                </Button>
+                </button>
                 {status?.authConfigured && (
-                  <Button
-                    className="button-secondary"
+                  <button
+                    type="button"
+                    className="btn"
                     onClick={onDeleteCredentials}
                     disabled={busy}
                   >
                     {t('updateCard.removeAccount')}
-                  </Button>
+                  </button>
                 )}
               </div>
             </div>

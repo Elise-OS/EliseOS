@@ -1,5 +1,5 @@
+import './settings-page.css';
 import type { RemoteAccessStatus } from '@elise/contracts';
-import { Button } from '@elise/ui';
 import {
   Check,
   ChevronRight,
@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Link2,
   LoaderCircle,
-  QrCode,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
@@ -75,14 +74,18 @@ export function RemoteAccessActivation({
         </span>
       </div>
       {authUrl ? (
-        <Button onClick={() => window.open(authUrl, '_blank', 'noopener,noreferrer')}>
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => window.open(authUrl, '_blank', 'noopener,noreferrer')}
+        >
           {t('remoteAccessCard.openTailscale')} <ExternalLink />
-        </Button>
+        </button>
       ) : (
         onFinish && (
-          <Button onClick={onFinish} disabled={busy}>
+          <button type="button" className="btn btn--primary" onClick={onFinish} disabled={busy}>
             {t('remoteAccessCard.finishActivation')}
-          </Button>
+          </button>
         )
       )}
     </div>
@@ -137,7 +140,7 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
     void QRCode.toDataURL(deepLink, {
       width: 220,
       margin: 1,
-      color: { dark: '#20352e', light: '#ffffff' },
+      color: { dark: '#07182b', light: '#ffffff' },
     }).then(setQrCode);
   }, [deepLink]);
 
@@ -176,40 +179,43 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
         DEGRADED: t('remoteAccessCard.needsAttention'),
       }[status.state];
 
+  const tone =
+    !status || ['AUTHORIZING', 'CONFIGURING'].includes(status.state)
+      ? 'busy'
+      : status.state === 'READY'
+        ? 'ok'
+        : status.state === 'SIGNED_OUT'
+          ? ''
+          : 'attention';
   const Container = compact ? 'section' : 'details';
   const Heading = compact ? 'header' : 'summary';
 
   return (
-    <Container className={`remote-access-card${compact ? ' is-compact' : ''}`}>
-      <Heading className="remote-access-heading">
-        <span className="remote-access-icon">
-          <ShieldCheck />
-        </span>
+    <Container className={`remote-access-card ${compact ? 'is-compact' : 'settings-disclosure'}`}>
+      <Heading className="settings-heading">
+        <ShieldCheck />
         <div>
           <span className="eyebrow">{t('remoteAccessCard.privateConnection')}</span>
           <h2>{t('remoteAccessCard.remoteAccess')}</h2>
           <p>{t('remoteAccessCard.useEliseAwayFromHome')}</p>
         </div>
-        <span className={`remote-access-state state-${status?.state.toLowerCase() ?? 'loading'}`}>
-          {status?.state === 'READY' ? (
+        <span className={`settings-state${tone && ` is-${tone}`}`}>
+          {tone === 'ok' ? (
             <Check />
-          ) : status?.state === 'UNAVAILABLE' ? (
+          ) : tone === 'attention' ? (
             <CircleAlert />
           ) : (
-            <LoaderCircle />
+            tone === 'busy' && <LoaderCircle className="is-spinning" />
           )}
           {stateLabel}
         </span>
-        {!compact && (
-          <span className="remote-access-chevron" aria-hidden="true">
-            <ChevronRight />
-          </span>
-        )}
+        {!compact && <ChevronRight className="settings-chevron" />}
       </Heading>
 
       <div className="remote-access-body">
         {status?.state === 'UNAVAILABLE' && (
-          <p className="remote-access-message warning">
+          <p className="remote-access-message is-attention">
+            <CircleAlert />
             {t('remoteAccessCard.thePrivateAccessServiceIs')}
           </p>
         )}
@@ -224,9 +230,14 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
               </span>
             </div>
             {localGateway && (
-              <Button onClick={() => void action('connect')} disabled={busy}>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => void action('connect')}
+                disabled={busy}
+              >
                 {t('remoteAccessCard.enablePrivateAccess')}
-              </Button>
+              </button>
             )}
           </div>
         )}
@@ -234,16 +245,20 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
         {status?.state === 'AUTHORIZING' && (
           <div className="remote-access-action">
             <div>
-              <LoaderCircle className="spin" />
+              <LoaderCircle className="is-spinning" />
               <span>
                 <strong>{t('remoteAccessCard.approveTheTailscaleConnection')}</strong>
                 <small>{t('remoteAccessCard.approvalWillBeDetectedAutomatically')}</small>
               </span>
             </div>
             {status.authUrl && (
-              <Button onClick={() => window.open(status.authUrl!, '_blank', 'noopener,noreferrer')}>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => window.open(status.authUrl!, '_blank', 'noopener,noreferrer')}
+              >
                 {t('remoteAccessCard.openTailscale')} <ExternalLink />
-              </Button>
+              </button>
             )}
           </div>
         )}
@@ -266,6 +281,7 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
               </span>
               <button
                 type="button"
+                className="icon-btn"
                 onClick={() => void copyValue(status.remoteUrl!, t('remoteAccessCard.linkCopied'))}
                 aria-label={t('remoteAccessCard.copyLink')}
               >
@@ -289,41 +305,46 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
               )}
             </div>
             <div className="remote-access-controls">
-              <Button
-                className="button-secondary"
+              <button
+                type="button"
+                className="btn"
                 onClick={() => window.open(status.remoteUrl!, '_blank', 'noopener,noreferrer')}
               >
                 <ExternalLink /> {t('remoteAccessCard.testConnection')}
-              </Button>
+              </button>
               {localGateway && (
-                <Button
-                  className="button-secondary"
+                <button
+                  type="button"
+                  className="btn"
                   onClick={() => void action('disable')}
                   disabled={busy}
                 >
                   {t('remoteAccessCard.disableEliseAccess')}
-                </Button>
+                </button>
               )}
             </div>
             <div className="remote-access-share">
               {qrCode && <img src={qrCode} alt={t('remoteAccessCard.eliseConnectionQrCode')} />}
               <div>
-                <QrCode />
                 <strong>{t('remoteAccessCard.addEliseToTheApp')}</strong>
                 <p>{t('remoteAccessCard.scanThisCodeFromThe')}</p>
-                <Button
-                  className="button-secondary"
+                <button
+                  type="button"
+                  className="btn"
                   onClick={() => void copyValue(deepLink, t('remoteAccessCard.appLinkCopied'))}
                 >
                   <Smartphone /> {t('remoteAccessCard.copyAppLink')}
-                </Button>
+                </button>
               </div>
             </div>
           </div>
         )}
 
         <details className="remote-access-guide">
-          <summary>{t('remoteAccessCard.howDoIInviteSomeone')}</summary>
+          <summary>
+            {t('remoteAccessCard.howDoIInviteSomeone')}
+            <ChevronRight className="settings-chevron" />
+          </summary>
           <ol>
             <li>{t('remoteAccessCard.createTheirAccountAndChoose')}</li>
             <li>{t('remoteAccessCard.inTailscaleShareOnlyThe')}</li>

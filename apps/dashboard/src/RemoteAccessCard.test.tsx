@@ -7,9 +7,9 @@ describe('RemoteAccessCard', () => {
   it('starts closed in settings while keeping its heading and status visible', () => {
     const html = renderToStaticMarkup(<RemoteAccessCard locale="fr" />);
 
-    expect(html).toContain('<details class="remote-access-card"');
-    expect(html).not.toContain('<details class="remote-access-card" open=""');
-    expect(html).toContain('remote-access-chevron');
+    expect(html).toContain('<details class="remote-access-card settings-disclosure"');
+    expect(html).not.toContain('<details class="remote-access-card settings-disclosure" open=""');
+    expect(html).toContain('settings-chevron');
     expect(html).toContain('Accès à distance');
     expect(html).toContain('Vérification…');
   });
