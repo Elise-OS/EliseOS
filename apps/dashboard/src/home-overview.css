@@ -1,0 +1,509 @@
+/* « Le logement »: the rooms, the plan of the floor, and what Élise watches there. */
+.home-overview-page :is(h3, p, strong) {
+  color: inherit;
+}
+.home-overview-page .eyebrow {
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.home-overview-page h3,
+.coverage-card-title strong,
+.night-path-overview-title strong {
+  display: block;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.home-overview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+.home-overview-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.home-overview-status svg {
+  width: 17px;
+  height: 17px;
+}
+.home-overview-status.ready {
+  color: var(--ok);
+}
+.home-overview-status.incomplete {
+  color: var(--warn);
+}
+.home-overview-status.attention {
+  color: var(--alert);
+}
+
+.home-overview-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 330px);
+  gap: 40px 64px;
+  align-items: start;
+}
+
+/* The rooms come first on screen, the plan right after */
+.home-overview-plan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.home-overview-floor-tabs {
+  order: 1;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.home-overview-rooms {
+  order: 2;
+  margin-top: 32px;
+}
+.home-overview-plan-card > header {
+  order: 3;
+  margin-top: 48px;
+}
+.home-overview-plan-layout {
+  order: 4;
+  margin-top: 20px;
+  border-radius: var(--r-xl);
+  background: var(--fill);
+}
+.home-overview-legend {
+  order: 5;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.home-overview-rooms > header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+.home-overview-rooms > header > span {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.home-overview-room-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 40px;
+  margin-top: 14px;
+}
+.home-overview-room-cards > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.home-overview-room-cards > button > svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.6;
+}
+.home-overview-room-cards > button > svg:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-4);
+  stroke-width: 2;
+  transition:
+    color 160ms ease,
+    transform 160ms var(--ease);
+}
+.home-overview-room-cards > button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -14px;
+  border-radius: var(--r-l);
+  background: var(--fill);
+  opacity: 0;
+  transition: opacity 140ms ease;
+  content: '';
+}
+.home-overview-room-cards {
+  isolation: isolate;
+}
+.home-overview-room-cards > button:hover::before {
+  opacity: 1;
+}
+.home-overview-room-cards > button:hover > svg:last-child {
+  color: var(--ink);
+  transform: translateX(3px);
+}
+.room-card-copy,
+.room-card-copy > * {
+  display: block;
+  min-width: 0;
+}
+.room-card-copy strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.room-card-copy small,
+.room-card-copy i {
+  margin-top: 3px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  font-style: normal;
+  line-height: 1.4;
+}
+.home-overview-stairs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.home-overview-stairs-empty > svg {
+  width: 28px;
+  height: 28px;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+.home-overview-stairs-empty p {
+  margin: 0;
+}
+
+/* The plan reads like a drawing: white rooms, ink walls, and the lit room is where someone is */
+.home-overview-map {
+  display: block;
+  width: 100%;
+  height: 470px;
+  padding: 26px;
+  touch-action: manipulation;
+}
+.home-overview-map > svg {
+  color: var(--ink-3);
+}
+.home-overview-room {
+  cursor: pointer;
+  outline: none;
+}
+.home-overview-room polygon {
+  fill: var(--surface);
+  stroke: var(--navy);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  transition: fill 180ms ease;
+}
+.home-overview-room:hover polygon {
+  fill: var(--blue-soft);
+}
+.home-overview-room.has-presence polygon {
+  fill: #fdf0d3;
+}
+.home-overview-room:focus-visible polygon {
+  stroke: var(--focus);
+  stroke-width: 8px;
+}
+.home-overview-room text {
+  fill: var(--ink);
+  font-size: 23px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.home-overview-room text.room-area {
+  fill: var(--ink-3);
+  font-size: 19px;
+  font-weight: 500;
+}
+.presence-marker {
+  pointer-events: none;
+}
+.presence-marker-pulse {
+  fill: color-mix(in srgb, var(--navy) 16%, transparent);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: overview-presence-pulse 2.6s ease-out infinite;
+}
+.presence-marker-core {
+  fill: var(--navy);
+}
+.presence-marker-center {
+  fill: #fff;
+}
+@keyframes overview-presence-pulse {
+  0% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+.home-overview-legend :is(button, span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+}
+.home-overview-legend button {
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-overview-legend svg {
+  width: 18px;
+  height: 18px;
+  color: var(--navy);
+}
+.home-overview-legend :is(.presence-stale, .presence-empty) svg {
+  color: var(--ink-4);
+}
+
+/* Right-hand column: three subjects, separated by a line */
+.home-overview-side-column {
+  display: grid;
+  align-content: start;
+}
+.home-overview-summary-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  text-align: left;
+}
+.home-overview-summary-card + .home-overview-summary-card {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.home-overview-summary-card > header,
+.coverage-card-title,
+.night-path-overview-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.home-overview-summary-card > header > svg,
+.coverage-card-title > svg,
+.night-path-overview-title > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-top: 25px;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+.home-overview-summary-card > header,
+.coverage-card-title {
+  margin-bottom: 14px;
+}
+.equipment-state-row,
+.coverage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.equipment-state-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.equipment-state-row > strong {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.equipment-state-row i {
+  width: 9px;
+  height: 9px;
+  margin: 0 4px;
+  border-radius: 50%;
+}
+.equipment-state-row i.online {
+  background: var(--ok-mid);
+}
+.equipment-state-row i.degraded {
+  background: var(--amber);
+}
+.equipment-state-row i.offline {
+  background: var(--alert);
+}
+.equipment-state-row svg {
+  width: 17px;
+  height: 17px;
+  color: var(--ink-3);
+}
+.zigbee-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 0.9375rem;
+}
+.zigbee-state > svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--ink-3);
+}
+.zigbee-state > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+}
+.zigbee-state strong {
+  font-weight: 600;
+}
+.zigbee-state span {
+  color: var(--ink-3);
+}
+.coverage-row small {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+button.home-overview-summary-card {
+  cursor: pointer;
+}
+.night-path-overview-card p {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.coverage-card-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--blue);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.coverage-card-hint svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  transition: transform 160ms var(--ease);
+}
+button.home-overview-summary-card:hover .coverage-card-hint {
+  color: var(--navy);
+}
+button.home-overview-summary-card:hover .coverage-card-hint svg {
+  transform: translateX(3px);
+}
+
+.home-overview-empty {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 28px;
+  border-radius: var(--r-xl);
+  color: var(--ink);
+  background: var(--warn-soft);
+}
+.home-overview-empty > svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--warn);
+}
+.home-overview-empty h3 {
+  font-size: 1.125rem;
+}
+.home-overview-empty p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+.home-overview-empty button {
+  margin-left: auto;
+}
+
+@media (max-width: 1240px) {
+  .home-overview-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-overview-side-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 48px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .home-overview-summary-card + .home-overview-summary-card {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+@media (max-width: 700px) {
+  .home-overview-page .page-hero__actions .btn {
+    flex: 1 1 100%;
+  }
+  .home-overview-room-cards,
+  .home-overview-side-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-overview-map {
+    height: 330px;
+    padding: 12px;
+  }
+  .home-overview-room text {
+    font-size: 25px;
+  }
+  .home-overview-room text.room-area {
+    font-size: 21px;
+  }
+  .home-overview-empty {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .home-overview-empty button {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presence-marker-pulse {
+    animation: none;
+  }
+}

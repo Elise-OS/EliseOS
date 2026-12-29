@@ -31,7 +31,8 @@ import { SensorCoverageRecommendations } from './SensorCoverageRecommendations';
 import { sensorDeviceHealthStatus } from './sensor-ui';
 import { DataLoadingScreen } from './DataLoadingScreen';
 import { roomIcon, roomKindLabel } from './home-visuals';
-import { type Locale, t, textBlock } from './i18n';
+import './home-overview.css';
+import { dateLocale, type Locale, t, textBlock } from './i18n';
 import { coverageFamilyLabel } from './i18n/data';
 import { subscribeRealtime } from './realtime';
 
@@ -85,6 +86,9 @@ export const roomAreaM2 = (room: PlanRoom) =>
       return sum + point.x * next.y - next.x * point.y;
     }, 0) / 2,
   ) / 10_000;
+
+export const roomAreaLabel = (areaM2: number) =>
+  `${new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 1 }).format(areaM2)} m²`;
 
 export function locatePlanRoom(plan: HomePlan, roomId: string | null | undefined) {
   if (!roomId) return null;
@@ -362,12 +366,6 @@ function MiniPlan({
       role="img"
       aria-label={t('homeOverview.floorPlan', { name: floor.name })}
     >
-      <defs>
-        <pattern id="overview-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-          <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#dce7ec" strokeWidth="1" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" rx="20" fill="url(#overview-grid)" />
       {floor.rooms.map((room) => {
         const center = roomCenter(room);
         const occupied = room.id === presence?.roomId;
@@ -382,12 +380,12 @@ function MiniPlan({
               if (event.key === 'Enter' || event.key === ' ') onSelect(room.id);
             }}
           >
-            <polygon points={points(room)} fill={room.geometry.color} />
+            <polygon points={points(room)} />
             <text x={center.x} y={center.y - 6} textAnchor="middle">
               {room.name}
             </text>
             <text className="room-area" x={center.x} y={center.y + 20} textAnchor="middle">
-              {roomAreaM2(room).toFixed(1)} m²
+              {roomAreaLabel(roomAreaM2(room))}
             </text>
             {occupied && (
               <g
@@ -632,13 +630,13 @@ export function HomeOverview({
         </div>
         <div className="page-hero__actions home-overview-actions">
           {canManage && (
-            <button className="primary" onClick={() => onManage()}>
+            <button className="btn btn--primary" onClick={() => onManage()}>
               <Home /> {t('homeOverview.manageMyHome')}
             </button>
           )}
           {canManage && (
             <button
-              className="add-sensor"
+              className="btn"
               onClick={() => {
                 setSensorFlowCategory(undefined);
                 setSensorFlowOpen(true);
@@ -657,7 +655,9 @@ export function HomeOverview({
             <h3>{t('homeOverview.thePlanIsTemporarilyUnavailable')}</h3>
             <p>{t('homeOverview.otherHomeInformationRemainsAvailable')}</p>
           </div>
-          <button onClick={() => void refresh(true)}>{t('homeOverview.tryAgain')}</button>
+          <button className="btn" onClick={() => void refresh(true)}>
+            {t('homeOverview.tryAgain')}
+          </button>
         </div>
       ) : (
         <>
@@ -671,13 +671,14 @@ export function HomeOverview({
                   </div>
                 </header>
               )}
-              <div className="home-overview-floor-tabs" role="tablist">
+              <div className="segmented home-overview-floor-tabs" role="tablist">
                 {[...plan.levels]
                   .sort((a, b) => a.order - b.order)
                   .map((level) => (
                     <button
                       key={level.id}
-                      className={!showStairs && floor?.id === level.id ? 'active' : ''}
+                      role="tab"
+                      aria-selected={!showStairs && floor?.id === level.id}
                       onClick={() => {
                         setShowStairs(false);
                         setFloorId(level.id);
@@ -686,7 +687,7 @@ export function HomeOverview({
                       {level.name}
                     </button>
                   ))}
-                <button className={showStairs ? 'active' : ''} onClick={() => setShowStairs(true)}>
+                <button role="tab" aria-selected={showStairs} onClick={() => setShowStairs(true)}>
                   {t('homeOverview.stairs')}
                 </button>
               </div>
@@ -765,9 +766,7 @@ export function HomeOverview({
                         ).length;
                         return (
                           <button key={stair.id} onClick={() => onManageStair(stair.id)}>
-                            <span className="room-card-color stair-card-color">
-                              <Stairs aria-hidden="true" />
-                            </span>
+                            <Stairs aria-hidden="true" />
                             <span className="room-card-copy">
                               <strong>
                                 {t('homeOverview.stairs2')} · {fromRoom?.name ?? '—'} ↔{' '}
@@ -777,7 +776,7 @@ export function HomeOverview({
                                 {fromLevel?.name ?? '—'} → {toLevel?.name ?? '—'}
                               </small>
                               <i>
-                                {sensorCount} {t('homeOverview.sensors')} ·{' '}
+                                {t('homeOverview.sensorCount', { count: sensorCount })} ·{' '}
                                 {t('homeOverview.motionAndPresence')}
                               </i>
                             </span>
@@ -812,20 +811,15 @@ export function HomeOverview({
                         const RoomIcon = roomIcon(room);
                         return (
                           <button key={room.id} onClick={() => onManage(room.id)}>
-                            <span
-                              className="room-card-color"
-                              style={{ background: room.geometry.color }}
-                            >
-                              <RoomIcon aria-hidden="true" />
-                            </span>
+                            <RoomIcon aria-hidden="true" />
                             <span className="room-card-copy">
                               <strong>{room.name}</strong>
                               <small>
-                                {roomKindLabel(room.kind)} · {roomAreaM2(room).toFixed(1)} m²
+                                {roomKindLabel(room.kind)} · {roomAreaLabel(roomAreaM2(room))}
                               </small>
                               <i>
-                                {sensorCount} {t('homeOverview.sensors')} · {cameraCount}{' '}
-                                {t('homeOverview.cameras')}
+                                {t('homeOverview.sensorCount', { count: sensorCount })} ·{' '}
+                                {t('homeOverview.cameraCount', { count: cameraCount })}
                               </i>
                             </span>
                             <ArrowRight />
@@ -838,7 +832,7 @@ export function HomeOverview({
                     <Stairs aria-hidden="true" />
                     <p>{t('homeOverview.noStairsHaveBeenAdded')}</p>
                     {canManage && (
-                      <button onClick={() => onManage()}>
+                      <button className="btn btn--primary" onClick={() => onManage()}>
                         <Plus /> {t('homeOverview.addStairsToThePlan')}
                       </button>
                     )}

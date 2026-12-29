@@ -484,43 +484,6 @@
 }
 
 /* Home overview card */
-.night-path-overview-card {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-}
-.night-path-overview-card .night-path-overview-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-.night-path-overview-card .night-path-overview-title > svg {
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  box-sizing: content-box;
-  border-radius: var(--r-m);
-  color: var(--ink);
-  background: var(--warn-soft);
-}
-.night-path-overview-card strong {
-  display: block;
-  color: var(--ink);
-  font-size: 1.25rem;
-}
-.night-path-overview-card p {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 0.9375rem;
-}
-.night-path-overview-card .coverage-card-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 
 @media (max-width: 640px) {
   .night-path-dialog {

@@ -598,8 +598,8 @@ export function ActivityPage({ locale, timeZone }: ActivityPageProps) {
               <div className="activity-sequence-events">
                 {sequence.hiddenEventCount > 0 && (
                   <p>
-                    {t('activityPage.repetitiveEventsWereGrouped', {
-                      hiddenEventCount: sequence.hiddenEventCount,
+                    {t('activityPage.repetitiveEventsGrouped', {
+                      count: sequence.hiddenEventCount,
                     })}
                   </p>
                 )}
