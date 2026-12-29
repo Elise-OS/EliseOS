@@ -14,6 +14,7 @@ import type { AccessCapability, MembershipRole } from '@elise/contracts';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../platform/prisma.service';
 import { activeMembership, capabilitiesFor } from './access-policy';
+import { sessionExpiry } from './session-lifetime';
 
 interface PublicUser {
   id: string;
@@ -159,7 +160,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       data: {
         userId: user.id,
         tokenHash: this.digest(token),
-        expiresAt: new Date(Date.now() + 30 * 86_400_000),
+        expiresAt: sessionExpiry(),
       },
     });
     return { token, user: this.publicUser(user, user.memberships[0]!.systemRole) };
@@ -302,7 +303,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         data: {
           userId: user.id,
           tokenHash: this.digest(token),
-          expiresAt: new Date(Date.now() + 30 * 86_400_000),
+          expiresAt: sessionExpiry(),
         },
       });
 
@@ -322,11 +323,30 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     return this.publicUser(user, membership.systemRole);
   }
 
-  public async changePassword(userId: string, newPassword: string): Promise<PublicUser> {
+  /**
+   * A temporary password is replaced right after signing in with it. Any other password is only
+   * changed by someone who knows it: a phone or a tablet left open must not be enough. Every other
+   * device has to sign in again, whoever was using it.
+   */
+  public async changePassword(
+    userId: string,
+    sessionId: string,
+    newPassword: string,
+    currentPassword?: string,
+  ): Promise<PublicUser> {
+    const account = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (
+      !account.mustChangePassword &&
+      !(currentPassword && (await verify(account.passwordHash, currentPassword)))
+    )
+      throw new ForbiddenException('Le mot de passe actuel est incorrect.');
     const passwordHash = await hash(newPassword);
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash, mustChangePassword: false },
+    const user = await this.prisma.$transaction(async (tx) => {
+      await tx.session.deleteMany({ where: { userId, id: { not: sessionId } } });
+      return tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, mustChangePassword: false },
+      });
     });
     const membership = await this.prisma.membership.findFirstOrThrow({
       where: activeMembership(userId),

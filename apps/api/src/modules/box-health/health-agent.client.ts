@@ -37,6 +37,13 @@ export class HealthAgentClient {
   public status(): Promise<HostHealthStatus> {
     return this.request('GET', '/status');
   }
+  /** Home networks the box is connected to, as CIDR ranges. */
+  public async networks(): Promise<string[]> {
+    const { networks } = await this.request<{ networks?: unknown }>('GET', '/network');
+    return Array.isArray(networks)
+      ? networks.filter((network): network is string => typeof network === 'string')
+      : [];
+  }
   public backup(): Promise<{ accepted: boolean }> {
     return this.request('POST', '/backup');
   }

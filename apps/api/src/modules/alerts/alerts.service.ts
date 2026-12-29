@@ -5,8 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  alertRuleSettingsSchema,
-  DEFAULT_ALERT_RULE_SETTINGS,
+  alertRulesFor,
+  BEDTIME_HABIT,
+  WAKE_UP_HABIT,
   type AlertRuleSettings,
 } from '@elise/contracts';
 import { Prisma } from '@prisma/client';
@@ -196,14 +197,18 @@ export class AlertsService {
 
   public async rules(userId: string): Promise<AlertRuleSettings> {
     const home = await this.memberHome(userId);
-    const revision = await this.prisma.configurationRevision.findFirst({
-      where: { homeId: home.id },
-      orderBy: { version: 'desc' },
-      select: { settings: true },
-    });
-    const settings = revision?.settings as Record<string, unknown> | undefined;
-    const parsed = alertRuleSettingsSchema.safeParse(settings?.alertRules);
-    return parsed.success ? parsed.data : DEFAULT_ALERT_RULE_SETTINGS;
+    const [revision, usualHours] = await Promise.all([
+      this.prisma.configurationRevision.findFirst({
+        where: { homeId: home.id },
+        orderBy: { version: 'desc' },
+        select: { settings: true },
+      }),
+      this.prisma.habitProfile.findMany({
+        where: { homeId: home.id, validTo: null, kind: { in: [BEDTIME_HABIT, WAKE_UP_HABIT] } },
+        select: { kind: true, startMinute: true, endMinute: true },
+      }),
+    ]);
+    return alertRulesFor(revision?.settings, usualHours);
   }
 
   public async updateRules(userId: string, rules: AlertRuleSettings): Promise<AlertRuleSettings> {

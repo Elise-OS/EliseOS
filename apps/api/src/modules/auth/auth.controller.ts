@@ -17,6 +17,7 @@ import { parseRequest } from '../../platform/zod-validation';
 import type { AuthenticatedRequest } from './authenticated-request';
 import { AuthService } from './auth.service';
 import { LoginThrottle } from './login-throttle';
+import { setSessionCookie } from './session-lifetime';
 import { SessionGuard } from './session.guard';
 
 const loginSchema = z.object({
@@ -33,6 +34,8 @@ const bootstrapSchema = z.object({
 
 const changePasswordSchema = z.object({
   newPassword: z.string().min(12).max(256),
+  // Only asked when the password is not a temporary one.
+  currentPassword: z.string().min(1).max(256).optional(),
 });
 
 @ApiTags('auth')
@@ -70,7 +73,7 @@ export class AuthController {
   ) {
     const input = parseRequest(loginSchema, body);
     const result = await this.throttledLogin(input.identifier, input.password, request);
-    this.setSessionCookie(request, response, result.token);
+    setSessionCookie(request, response, result.token);
     return { user: result.user };
   }
 
@@ -90,7 +93,7 @@ export class AuthController {
   ) {
     const input = parseRequest(bootstrapSchema, body);
     const result = await this.auth.bootstrap(input);
-    this.setSessionCookie(request, response, result.token);
+    setSessionCookie(request, response, result.token);
     return {
       accessToken: result.token,
       user: result.user,
@@ -110,7 +113,14 @@ export class AuthController {
   @UseGuards(SessionGuard)
   public async changePassword(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
     const input = parseRequest(changePasswordSchema, body);
-    return { user: await this.auth.changePassword(request.userId, input.newPassword) };
+    return {
+      user: await this.auth.changePassword(
+        request.userId,
+        request.sessionId,
+        input.newPassword,
+        input.currentPassword,
+      ),
+    };
   }
 
   @Post('logout')
@@ -135,16 +145,5 @@ export class AuthController {
       if (error instanceof UnauthorizedException) this.throttle.recordFailure(identifier, address);
       throw error;
     }
-  }
-
-  private setSessionCookie(request: Request, response: Response, token: string): void {
-    const forwardedProtocol = request.header('x-forwarded-proto')?.split(',')[0]?.trim();
-    response.cookie('elise_session', token, {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: process.env.COOKIE_SECURE === 'true' || forwardedProtocol === 'https',
-      maxAge: 30 * 86_400_000,
-      path: '/',
-    });
   }
 }

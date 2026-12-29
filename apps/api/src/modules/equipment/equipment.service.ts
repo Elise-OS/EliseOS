@@ -11,6 +11,7 @@ import {
   type HomeAssistantInventory,
 } from '@elise/contracts';
 import { Prisma } from '@prisma/client';
+import { isDeepStrictEqual } from 'node:util';
 import { PrismaService } from '../../platform/prisma.service';
 import { rolesFor } from '../auth/access-policy';
 import { IngestionService } from '../sensing/ingestion.service';
@@ -28,6 +29,14 @@ const INTERNAL_HOME_ASSISTANT_INTEGRATIONS = new Set([
   'uptime',
   'version',
 ]);
+
+/** A first inventory writes every row: a slow box may need far more than the default 5 seconds. */
+const INVENTORY_TRANSACTION = { maxWait: 15_000, timeout: 60_000 };
+
+/** Whether the stored row already holds these values (JSON keys may come back in any order). */
+function isUnchanged(row: Record<string, unknown>, data: Record<string, unknown>): boolean {
+  return Object.entries(data).every(([key, value]) => isDeepStrictEqual(row[key], value));
+}
 
 function isBridgeControlEntity(entity: HomeAssistantInventory['entities'][number]) {
   const normalized = `${entity.entityId} ${entity.name}`.toLowerCase().replaceAll('_', ' ');
@@ -140,209 +149,219 @@ export class EquipmentService {
     });
     if (!home) return;
 
+    // Rows that did not change are left alone: rewriting everything kept the whole equipment
+    // locked for seconds, and an SOS arriving at that moment had to wait.
     await this.prisma.$transaction(async (tx) => {
+      const homeId = fullInventory.homeId;
+      const generatedAt = new Date(fullInventory.generatedAt);
+      const seenEntityIds = inventory.entities.map(({ entityId }) => entityId);
+      const allEntityIds = fullInventory.entities.map(({ entityId }) => entityId);
+      const connections = this.deviceConnections(fullInventory, inventory);
+      const previousDevices = new Map(
+        (await tx.device.findMany({ where: { homeId } })).map((device) => [
+          device.sourceDeviceId,
+          device,
+        ]),
+      );
+      const previousEntities = new Map(
+        (await tx.deviceEntity.findMany({ where: { homeId } })).map((entity) => [
+          entity.entityId,
+          entity,
+        ]),
+      );
+      const previousSensors = new Map(
+        (await tx.sensor.findMany({ where: { homeId } })).map((sensor) => [
+          sensor.entityId,
+          sensor,
+        ]),
+      );
+
       const deviceIds = new Map<string, string>();
-      const inferredZigbeeIdentifiers = new Map<string, string>();
-      for (const entity of fullInventory.entities) {
-        const identifier = entity.entityId.toLowerCase().match(/0x[0-9a-f]{16}/)?.[0];
-        if (
-          entity.deviceId &&
-          identifier &&
-          entity.protocol === 'zigbee' &&
-          ['mqtt', 'zigbee2mqtt'].includes(entity.integration ?? '')
-        ) {
-          inferredZigbeeIdentifiers.set(entity.deviceId, identifier);
-        }
-      }
       for (const source of fullInventory.devices) {
-        const inferredZigbeeIdentifier = inferredZigbeeIdentifiers.get(source.deviceId) ?? null;
-        const sourceNetworkIdentifier = source.networkIdentifier ?? inferredZigbeeIdentifier;
-        const networkIdentifier = sourceNetworkIdentifier?.toLowerCase() ?? null;
-        const device = await tx.device.upsert({
-          where: {
-            homeId_sourceDeviceId: {
-              homeId: fullInventory.homeId,
-              sourceDeviceId: source.deviceId,
-            },
-          },
-          update: {
-            name: source.name,
-            networkIdentifier,
-            ...(inferredZigbeeIdentifier ? { protocol: 'zigbee', integration: 'zigbee2mqtt' } : {}),
-            manufacturer: source.manufacturer ?? null,
-            model: source.model ?? null,
-            lastSeenAt: new Date(fullInventory.generatedAt),
-          },
-          create: {
-            homeId: fullInventory.homeId,
-            sourceDeviceId: source.deviceId,
-            networkIdentifier,
-            protocol: inferredZigbeeIdentifier ? 'zigbee' : null,
-            integration: inferredZigbeeIdentifier ? 'zigbee2mqtt' : null,
-            name: source.name,
-            manufacturer: source.manufacturer ?? null,
-            model: source.model ?? null,
-            lastSeenAt: new Date(fullInventory.generatedAt),
-          },
-        });
+        const connection = connections.get(source.deviceId);
+        const networkIdentifier = source.networkIdentifier ?? connection?.zigbeeIdentifier;
+        const data = {
+          name: source.name,
+          networkIdentifier: networkIdentifier?.toLowerCase() ?? null,
+          manufacturer: source.manufacturer ?? null,
+          model: source.model ?? null,
+          ...(connection?.protocol ? { protocol: connection.protocol } : {}),
+          ...(connection?.integration ? { integration: connection.integration } : {}),
+        };
+        const previous = previousDevices.get(source.deviceId);
+        const device =
+          previous && isUnchanged(previous, data)
+            ? previous
+            : await tx.device.upsert({
+                where: { homeId_sourceDeviceId: { homeId, sourceDeviceId: source.deviceId } },
+                update: data,
+                create: {
+                  ...data,
+                  homeId,
+                  sourceDeviceId: source.deviceId,
+                  lastSeenAt: generatedAt,
+                },
+              });
         deviceIds.set(source.deviceId, device.id);
       }
 
-      const allEntityIds: string[] = [];
       for (const entity of fullInventory.entities) {
-        allEntityIds.push(entity.entityId);
-        const linkedDeviceId = entity.deviceId ? (deviceIds.get(entity.deviceId) ?? null) : null;
+        const data = {
+          deviceId: entity.deviceId ? (deviceIds.get(entity.deviceId) ?? null) : null,
+          name: entity.name,
+          domain: entity.domain,
+          deviceClass: entity.deviceClass ?? null,
+          integration: entity.integration ?? null,
+          protocol: entity.protocol ?? null,
+          available: entity.available,
+          removedAt: null,
+        };
+        const json = {
+          state: entity.state ?? null,
+          actions: entity.actions,
+          lightFeatures: entity.lightFeatures ?? null,
+        };
+        const previous = previousEntities.get(entity.entityId);
+        if (previous && isUnchanged(previous, { ...data, ...json })) continue;
+        const written = {
+          ...data,
+          state: json.state ?? Prisma.JsonNull,
+          actions: json.actions,
+          lightFeatures: json.lightFeatures ?? Prisma.JsonNull,
+          lastSeenAt: generatedAt,
+        };
         await tx.deviceEntity.upsert({
-          where: {
-            homeId_entityId: { homeId: fullInventory.homeId, entityId: entity.entityId },
-          },
-          update: {
-            deviceId: linkedDeviceId,
-            name: entity.name,
-            domain: entity.domain,
-            deviceClass: entity.deviceClass ?? null,
-            integration: entity.integration ?? null,
-            protocol: entity.protocol ?? null,
-            available: entity.available,
-            state: entity.state ?? Prisma.JsonNull,
-            actions: entity.actions,
-            lightFeatures: entity.lightFeatures ?? Prisma.JsonNull,
-            lastSeenAt: new Date(fullInventory.generatedAt),
-            removedAt: null,
-          },
-          create: {
-            homeId: fullInventory.homeId,
-            deviceId: linkedDeviceId,
-            entityId: entity.entityId,
-            name: entity.name,
-            domain: entity.domain,
-            deviceClass: entity.deviceClass ?? null,
-            integration: entity.integration ?? null,
-            protocol: entity.protocol ?? null,
-            available: entity.available,
-            state: entity.state ?? Prisma.JsonNull,
-            actions: entity.actions,
-            lightFeatures: entity.lightFeatures ?? Prisma.JsonNull,
-            lastSeenAt: new Date(fullInventory.generatedAt),
-          },
+          where: { homeId_entityId: { homeId, entityId: entity.entityId } },
+          update: written,
+          create: { ...written, homeId, entityId: entity.entityId },
         });
       }
 
-      const seenEntityIds: string[] = [];
-      const previousSensors = await tx.sensor.findMany({
-        where: { homeId: inventory.homeId },
-        select: { entityId: true, unavailableSince: true, available: true, status: true },
-      });
-      const previousByEntityId = new Map(
-        previousSensors.map((sensor) => [sensor.entityId, sensor]),
-      );
       const availabilityObservedAt = new Date();
+      const reachableDeviceIds = new Set<string>();
       for (const entity of inventory.entities) {
-        seenEntityIds.push(entity.entityId);
-        const previous = previousByEntityId.get(entity.entityId);
-        const unavailableSince = entity.available
-          ? null
-          : previous?.available === false
-            ? (previous.unavailableSince ?? availabilityObservedAt)
-            : availabilityObservedAt;
-        const linkedDeviceId = entity.deviceId ? (deviceIds.get(entity.deviceId) ?? null) : null;
-        if (linkedDeviceId) {
-          await tx.device.update({
-            where: { id: linkedDeviceId },
-            data: {
-              ...(entity.integration ? { integration: entity.integration } : {}),
-              ...(entity.protocol ? { protocol: entity.protocol } : {}),
-            },
-          });
-        }
+        const previous = previousSensors.get(entity.entityId);
+        const deviceId = entity.deviceId ? (deviceIds.get(entity.deviceId) ?? null) : null;
+        if (entity.available && deviceId) reachableDeviceIds.add(deviceId);
+        // What an administrator confirmed by hand is not forgotten at the next inventory.
+        const confirmedByHand = previous?.classificationSource === 'USER';
+        const data = {
+          deviceId,
+          sourceName: entity.name,
+          domain: entity.domain,
+          deviceClass: entity.deviceClass ?? null,
+          unit: entity.unit ?? null,
+          ...(confirmedByHand
+            ? {}
+            : {
+                capability: entity.capability ?? 'unknown',
+                compatibility: entity.compatibility,
+                classificationConfidence: entity.capability ? 1 : 0,
+                classificationReason: entity.capability
+                  ? `Reconnu grâce au type ${entity.deviceClass ?? entity.domain}`
+                  : 'Métadonnées insuffisantes : confirmation nécessaire',
+              }),
+          available: entity.available,
+          unavailableSince: entity.available
+            ? null
+            : previous?.available === false
+              ? (previous.unavailableSince ?? availabilityObservedAt)
+              : availabilityObservedAt,
+          status: !entity.available
+            ? ('OFFLINE' as const)
+            : previous?.status === 'DEGRADED'
+              ? ('DEGRADED' as const)
+              : ('ONLINE' as const),
+          removedAt: null,
+        };
+        if (previous && isUnchanged(previous, data)) continue;
         await tx.sensor.upsert({
-          where: { homeId_entityId: { homeId: inventory.homeId, entityId: entity.entityId } },
-          update: {
-            deviceId: linkedDeviceId,
-            sourceName: entity.name,
-            domain: entity.domain,
-            deviceClass: entity.deviceClass ?? null,
-            unit: entity.unit ?? null,
-            capability: entity.capability ?? 'unknown',
-            compatibility: entity.compatibility,
-            classificationConfidence: entity.capability ? 1 : 0,
-            classificationReason: entity.capability
-              ? `Reconnu grâce au type ${entity.deviceClass ?? entity.domain}`
-              : 'Métadonnées insuffisantes : confirmation nécessaire',
-            available: entity.available,
-            unavailableSince,
-            status: entity.available
-              ? previous?.status === 'DEGRADED'
-                ? 'DEGRADED'
-                : 'ONLINE'
-              : 'OFFLINE',
-            removedAt: null,
-          },
+          where: { homeId_entityId: { homeId, entityId: entity.entityId } },
+          update: data,
           create: {
-            homeId: inventory.homeId,
-            deviceId: linkedDeviceId,
+            ...data,
+            homeId,
             entityId: entity.entityId,
-            sourceName: entity.name,
-            domain: entity.domain,
-            deviceClass: entity.deviceClass ?? null,
-            unit: entity.unit ?? null,
             capability: entity.capability ?? 'unknown',
-            compatibility: entity.compatibility,
             analysisEnabled: Boolean(entity.capability),
-            classificationConfidence: entity.capability ? 1 : 0,
-            classificationReason: entity.capability
-              ? `Reconnu grâce au type ${entity.deviceClass ?? entity.domain}`
-              : 'Métadonnées insuffisantes : confirmation nécessaire',
-            available: entity.available,
-            unavailableSince,
-            status: entity.available ? 'ONLINE' : 'OFFLINE',
           },
         });
-        if (entity.available && linkedDeviceId) {
-          await tx.device.updateMany({
-            where: {
-              id: linkedDeviceId,
-              enabled: true,
-              roomId: { not: null },
-              placementConfirmedAt: { not: null },
-              installationStatus: 'ATTENTION',
-            },
-            data: { installationStatus: 'OPERATIONAL' },
-          });
-        }
       }
 
+      if (reachableDeviceIds.size > 0)
+        await tx.device.updateMany({
+          where: {
+            id: { in: [...reachableDeviceIds] },
+            enabled: true,
+            roomId: { not: null },
+            placementConfirmedAt: { not: null },
+            installationStatus: 'ATTENTION',
+          },
+          data: { installationStatus: 'OPERATIONAL' },
+        });
       if (inventory.full) {
         await tx.sensor.updateMany({
-          where: { homeId: inventory.homeId, entityId: { notIn: seenEntityIds } },
+          where: { homeId, entityId: { notIn: seenEntityIds }, removedAt: null },
           data: { available: false, status: 'OFFLINE', removedAt: new Date() },
         });
         await tx.deviceEntity.updateMany({
-          where: { homeId: fullInventory.homeId, entityId: { notIn: allEntityIds } },
+          where: { homeId, entityId: { notIn: allEntityIds }, removedAt: null },
           data: { available: false, removedAt: new Date() },
         });
       }
 
+      const synchronized = {
+        bridgeConnected: true,
+        homeAssistantSeenAt: new Date(),
+        inventorySeenAt: generatedAt,
+        entityCount: fullInventory.entities.length,
+        deviceCount: fullInventory.devices.length,
+      };
       await tx.equipmentSyncState.upsert({
-        where: { homeId: inventory.homeId },
-        update: {
-          bridgeConnected: true,
-          homeAssistantSeenAt: new Date(),
-          inventorySeenAt: new Date(inventory.generatedAt),
-          entityCount: fullInventory.entities.length,
-          deviceCount: fullInventory.devices.length,
-          lastError: null,
-        },
-        create: {
-          homeId: inventory.homeId,
-          bridgeConnected: true,
-          homeAssistantSeenAt: new Date(),
-          inventorySeenAt: new Date(inventory.generatedAt),
-          entityCount: fullInventory.entities.length,
-          deviceCount: fullInventory.devices.length,
-        },
+        where: { homeId },
+        update: { ...synchronized, lastError: null },
+        create: { ...synchronized, homeId },
       });
-    });
+      if (deviceIds.size > 0)
+        await tx.device.updateMany({
+          where: { id: { in: [...deviceIds.values()] } },
+          data: { lastSeenAt: generatedAt },
+        });
+    }, INVENTORY_TRANSACTION);
+  }
+
+  /** How each device is reached, from its entities: the last one that says so wins. */
+  private deviceConnections(
+    fullInventory: HomeAssistantInventory,
+    sensorInventory: HomeAssistantInventory,
+  ) {
+    const connections = new Map<
+      string,
+      { zigbeeIdentifier?: string; protocol?: string; integration?: string }
+    >();
+    for (const entity of fullInventory.entities) {
+      const zigbeeIdentifier = entity.entityId.toLowerCase().match(/0x[0-9a-f]{16}/)?.[0];
+      if (
+        entity.deviceId &&
+        zigbeeIdentifier &&
+        entity.protocol === 'zigbee' &&
+        ['mqtt', 'zigbee2mqtt'].includes(entity.integration ?? '')
+      )
+        connections.set(entity.deviceId, {
+          zigbeeIdentifier,
+          protocol: 'zigbee',
+          integration: 'zigbee2mqtt',
+        });
+    }
+    for (const { deviceId, protocol, integration } of sensorInventory.entities) {
+      if (!deviceId || (!protocol && !integration)) continue;
+      connections.set(deviceId, {
+        ...connections.get(deviceId),
+        ...(protocol ? { protocol } : {}),
+        ...(integration ? { integration } : {}),
+      });
+    }
+    return connections;
   }
 
   public async ingestMappedState(payload: unknown): Promise<void> {

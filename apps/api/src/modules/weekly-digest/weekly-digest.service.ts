@@ -44,6 +44,9 @@ const WATCHED_CAPABILITIES = new Set<string>([
   'button',
 ]);
 const MEAL_HABITS: Record<string, WeeklyDigestMeal> = {
+  // The setup of the box stores its French labels.
+  Déjeuner: 'LUNCH',
+  Dîner: 'DINNER',
   BREAKFAST: 'BREAKFAST',
   LUNCH: 'LUNCH',
   DINNER: 'DINNER',

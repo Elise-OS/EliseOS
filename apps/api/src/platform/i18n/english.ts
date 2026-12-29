@@ -9,6 +9,10 @@ const EXACT: Record<string, string> = {
   // Sign-in
   'Trop de tentatives de connexion. Réessayez dans quelques minutes.':
     'Too many sign-in attempts. Try again in a few minutes.',
+  'Le mot de passe actuel est incorrect.': 'The current password is incorrect.',
+  // Database refusals (see platform/database-errors.ts)
+  'Cet élément n’existe plus.': 'This item no longer exists.',
+  'Cette valeur est déjà utilisée.': 'This value is already used.',
   // Alerts and cameras
   'Cette alerte a déjà changé de statut.': 'This alert has already changed status.',
   'La découverte caméra accepte uniquement des plages privées de 256 adresses maximum.':
@@ -253,6 +257,8 @@ const EXACT: Record<string, string> = {
   'Alerte de chute': 'Fall alert',
   'Le détecteur signale une chute possible. Vérifiez rapidement la situation.':
     'The detector reports a possible fall. Check the situation quickly.',
+  'Remplacée par un nouvel appui sur le bouton d’assistance':
+    'Replaced by a new press of the assistance button',
   'Signal revenu à la normale avant une nouvelle activation':
     'Signal back to normal before a new activation',
   'Configuration refusée.': 'Configuration refused.',
@@ -293,6 +299,17 @@ const EXACT: Record<string, string> = {
   'Capteur de présence': 'Presence sensor',
   'Détecteur d’ouverture': 'Contact sensor',
   'Détecteur de fuite d’eau': 'Water leak detector',
+  'Tailscale a refusé d’ouvrir l’accès privé. Réessayez dans un instant.':
+    'Tailscale refused to open the private access. Try again in a moment.',
+  'Tailscale ne répond pas. Réessayez dans un instant.':
+    'Tailscale is not answering. Try again in a moment.',
+  'Tailscale doit d’abord être rattaché au compte de la famille':
+    'Tailscale must first be linked to the family account',
+  'L’accès web est actif, mais la caméra distante doit être vérifiée':
+    'Web access is on, but the remote camera must be checked',
+  'Nom de machine invalide': 'Invalid machine name',
+  'L’accès à distance ne répond pas sur la box. Réessayez dans un instant.':
+    'Remote access is not answering on the box. Try again in a moment.',
   'Les mises à jour exigent le réseau local ou Tailscale.':
     'Updates require the local network or Tailscale.',
   'Une porte': 'A door',
@@ -300,6 +317,12 @@ const EXACT: Record<string, string> = {
     'The battery level is temporarily unavailable.',
   'Activité nocturne inhabituelle': 'Unusual night-time activity',
   'Retour automatique à la normale': 'Automatically back to normal',
+  'Le boîtier Élise ne reçoit plus les capteurs': 'The Élise box no longer receives the sensors',
+  'Le service qui reçoit les capteurs et les appels à l’aide ne répond plus depuis plus de cinq minutes. Tant qu’il est arrêté, un appui sur le bouton d’appel ou une chute ne déclenche aucune alerte. Prenez des nouvelles de votre proche et redémarrez le boîtier Élise.':
+    'The service that receives the sensors and the calls for help has not answered for more than five minutes. While it is stopped, a press on the call button or a fall raises no alert. Check on your relative and restart the Élise box.',
+  'La surveillance automatique est interrompue': 'Automatic monitoring has stopped',
+  'Le service qui analyse les capteurs et envoie les notifications ne répond plus. Tant qu’il est arrêté, aucune alerte ni notification ne peut être émise. Redémarrez le boîtier Élise.':
+    'The service that analyses the sensors and sends notifications is not answering. While it is stopped, no alert or notification can be sent. Restart the Élise box.',
   'Données capteurs suffisantes': 'Enough sensor data',
   'Aucune activité récente': 'No recent activity',
   'Données capteurs insuffisantes': 'Not enough sensor data',
@@ -327,8 +350,7 @@ const EXACT: Record<string, string> = {
   'Place le salon à 15,5 °C depuis quinze minutes.':
     'Puts the living room at 15.5 °C for fifteen minutes.',
   'Activité nocturne répétée': 'Repeated night-time activity',
-  'Ajoute plusieurs mouvements rapprochés pendant la nuit.':
-    'Adds several close movements during the night.',
+  'Ajoute trois levers au cours de la nuit.': 'Adds three times out of bed during the night.',
   'Place la batterie du capteur d’entrée à 8 %.': 'Puts the entrance sensor battery at 8%.',
   'Place la dernière communication du capteur trois heures auparavant.':
     'Puts the sensor’s last communication three hours ago.',

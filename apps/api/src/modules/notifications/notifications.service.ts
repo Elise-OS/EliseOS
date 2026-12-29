@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import type { PushPlatform } from '@prisma/client';
 import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from '@elise/contracts';
 import { PrismaService } from '../../platform/prisma.service';
+import { ALERTED_PHONE_LIFETIME_MS, sessionExpiry } from '../auth/session-lifetime';
 
 @Injectable()
 export class NotificationsService {
@@ -47,6 +48,11 @@ export class NotificationsService {
     input: { expoPushToken: string; platform: PushPlatform; deviceName?: string | undefined },
   ) {
     await this.assertActiveMember(userId);
+    // Alerts only go to signed-in phones: the session must outlive months without opening the app.
+    await this.prisma.session.updateMany({
+      where: { id: sessionId, userId },
+      data: { expiresAt: sessionExpiry(ALERTED_PHONE_LIFETIME_MS) },
+    });
     return this.prisma.pushSubscription.upsert({
       where: { expoPushToken: input.expoPushToken },
       update: {

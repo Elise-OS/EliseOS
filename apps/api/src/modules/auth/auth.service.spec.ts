@@ -1,4 +1,5 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { hash } from '@node-rs/argon2';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
 
@@ -217,5 +218,51 @@ describe('AuthService expired sessions', () => {
     const service = new AuthService({ session: { deleteMany } } as never);
 
     await expect(service.purgeExpiredSessions()).resolves.toBe(0);
+  });
+});
+
+describe('AuthService password change', () => {
+  const setup = async (mustChangePassword: boolean) => {
+    const account = {
+      ...createdUser,
+      passwordHash: await hash('Ancien-Mot-2026!'),
+      mustChangePassword,
+    };
+    const tx = {
+      session: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) },
+      user: { update: vi.fn().mockResolvedValue({ ...account, mustChangePassword: false }) },
+    };
+    const prisma = {
+      user: { findUniqueOrThrow: vi.fn().mockResolvedValue(account) },
+      membership: { findFirstOrThrow: vi.fn().mockResolvedValue({ systemRole: 'CAREGIVER' }) },
+      $transaction: vi.fn((callback: (client: typeof tx) => unknown) =>
+        Promise.resolve(callback(tx)),
+      ),
+    };
+    return { tx, service: new AuthService(prisma as never) };
+  };
+
+  it('replaces a temporary password and signs every other device out', async () => {
+    const { tx, service } = await setup(true);
+    await expect(
+      service.changePassword('user-1', 'session-1', 'Nouveau-Mot-2026!'),
+    ).resolves.toMatchObject({ mustChangePassword: false });
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', id: { not: 'session-1' } },
+    });
+  });
+
+  it('asks for the current password otherwise', async () => {
+    const { tx, service } = await setup(false);
+    await expect(
+      service.changePassword('user-1', 'session-1', 'Nouveau-Mot-2026!'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.changePassword('user-1', 'session-1', 'Nouveau-Mot-2026!', 'Mauvais-Mot-2026!'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.user.update).not.toHaveBeenCalled();
+    await expect(
+      service.changePassword('user-1', 'session-1', 'Nouveau-Mot-2026!', 'Ancien-Mot-2026!'),
+    ).resolves.toMatchObject({ id: 'user-1' });
   });
 });

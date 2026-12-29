@@ -3,6 +3,8 @@ import type { RemoteAccessStatus } from '@elise/contracts';
 import { remoteAccessStatusSchema } from '@elise/contracts';
 import http from 'node:http';
 
+const NO_ANSWER = 'L’accès à distance ne répond pas sur la box. Réessayez dans un instant.';
+
 @Injectable()
 export class RemoteAccessAgentClient {
   private readonly socketPath =
@@ -52,7 +54,7 @@ export class RemoteAccessAgentClient {
                 const message =
                   typeof parsed === 'object' && parsed && 'error' in parsed
                     ? String(parsed.error)
-                    : 'Remote access agent rejected the request';
+                    : NO_ANSWER;
                 reject(new ServiceUnavailableException(message));
                 return;
               }
@@ -61,16 +63,14 @@ export class RemoteAccessAgentClient {
               reject(
                 error instanceof ServiceUnavailableException
                   ? error
-                  : new ServiceUnavailableException('Invalid response from remote access agent'),
+                  : new ServiceUnavailableException(NO_ANSWER),
               );
             }
           });
         },
       );
       request.on('timeout', () => request.destroy(new Error('Agent request timed out')));
-      request.on('error', () =>
-        reject(new ServiceUnavailableException('Remote access agent is unavailable')),
-      );
+      request.on('error', () => reject(new ServiceUnavailableException(NO_ANSWER)));
       request.end(body);
     });
   }

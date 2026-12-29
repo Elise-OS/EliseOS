@@ -11,8 +11,20 @@ import type {
   UpdatePerson,
   UpdatePersonAccess,
 } from '@elise/contracts';
+import { isDuplicate } from '../../platform/database-errors';
 import { PrismaService } from '../../platform/prisma.service';
 import { activeMembership } from '../auth/access-policy';
+
+/** Two people cannot share a username, an e-mail, a phone number or a place in the call order. */
+async function withClearConflict<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (isDuplicate(error))
+      throw new ConflictException('Identifiant, email, téléphone ou priorité déjà utilisé.');
+    throw error;
+  }
+}
 
 @Injectable()
 export class PeopleService {
@@ -36,8 +48,8 @@ export class PeopleService {
       throw new ForbiddenException('Seul le propriétaire peut nommer un administrateur.');
     }
     const passwordHash = input.access ? await hash(input.access.temporaryPassword) : null;
-    try {
-      return await this.prisma.$transaction(async (tx) => {
+    return withClearConflict(
+      this.prisma.$transaction(async (tx) => {
         const last = await tx.trustedContact.findFirst({
           where: { homeId: context.homeId },
           orderBy: { priority: 'desc' },
@@ -100,13 +112,8 @@ export class PeopleService {
           },
         });
         return this.view(contact, userId);
-      });
-    } catch (error) {
-      if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002') {
-        throw new ConflictException('Identifiant, email, téléphone ou priorité déjà utilisé.');
-      }
-      throw error;
-    }
+      }),
+    );
   }
 
   public async update(userId: string, personId: string, input: UpdatePerson) {
@@ -115,55 +122,57 @@ export class PeopleService {
     this.assertTarget(context.role, contact.user?.memberships[0]?.systemRole ?? null);
     const firstName = input.firstName ?? contact.firstName;
     const lastName = input.lastName ?? contact.lastName;
-    return this.prisma.$transaction(async (tx) => {
-      if (contact.userId) {
-        await tx.user.update({
-          where: { id: contact.userId },
+    return withClearConflict(
+      this.prisma.$transaction(async (tx) => {
+        if (contact.userId) {
+          await tx.user.update({
+            where: { id: contact.userId },
+            data: {
+              displayName: `${firstName} ${lastName}`.trim(),
+              ...(input.email !== undefined
+                ? { email: input.email ? input.email.toLowerCase() : null }
+                : {}),
+              ...(input.phone !== undefined ? { phone: input.phone || null } : {}),
+            },
+          });
+          if (input.relation !== undefined) {
+            await tx.caregiverProfile.updateMany({
+              where: { userId: contact.userId },
+              data: { relation: input.relation || null },
+            });
+          }
+        }
+        const updated = await tx.trustedContact.update({
+          where: { id: personId },
           data: {
-            displayName: `${firstName} ${lastName}`.trim(),
+            ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+            ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
+            ...(input.phone !== undefined ? { phone: input.phone || null } : {}),
             ...(input.email !== undefined
               ? { email: input.email ? input.email.toLowerCase() : null }
               : {}),
-            ...(input.phone !== undefined ? { phone: input.phone || null } : {}),
+            ...(input.relation !== undefined ? { relation: input.relation || null } : {}),
+            ...(input.isEmergency !== undefined ? { isEmergency: input.isEmergency } : {}),
+            ...(input.priority !== undefined ? { priority: input.priority } : {}),
+          },
+          include: {
+            user: {
+              include: { memberships: { where: { organizationId: context.organizationId } } },
+            },
           },
         });
-        if (input.relation !== undefined) {
-          await tx.caregiverProfile.updateMany({
-            where: { userId: contact.userId },
-            data: { relation: input.relation || null },
-          });
-        }
-      }
-      const updated = await tx.trustedContact.update({
-        where: { id: personId },
-        data: {
-          ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
-          ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
-          ...(input.phone !== undefined ? { phone: input.phone || null } : {}),
-          ...(input.email !== undefined
-            ? { email: input.email ? input.email.toLowerCase() : null }
-            : {}),
-          ...(input.relation !== undefined ? { relation: input.relation || null } : {}),
-          ...(input.isEmergency !== undefined ? { isEmergency: input.isEmergency } : {}),
-          ...(input.priority !== undefined ? { priority: input.priority } : {}),
-        },
-        include: {
-          user: {
-            include: { memberships: { where: { organizationId: context.organizationId } } },
+        await tx.auditLog.create({
+          data: {
+            homeId: context.homeId,
+            actorId: userId,
+            action: 'PERSON_UPDATED',
+            target: personId,
+            metadata: {},
           },
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          homeId: context.homeId,
-          actorId: userId,
-          action: 'PERSON_UPDATED',
-          target: personId,
-          metadata: {},
-        },
-      });
-      return this.view(updated, userId);
-    });
+        });
+        return this.view(updated, userId);
+      }),
+    );
   }
 
   public async updateAccess(userId: string, personId: string, input: UpdatePersonAccess) {
@@ -176,42 +185,44 @@ export class PeopleService {
         throw new ForbiddenException('Seul le propriétaire peut nommer un administrateur.');
       }
       const passwordHash = await hash(input.temporaryPassword);
-      await this.prisma.$transaction(async (tx) => {
-        const account = await tx.user.create({
-          data: {
-            username: input.username.toLowerCase(),
-            email: contact.email,
-            phone: contact.phone,
-            displayName: `${contact.firstName} ${contact.lastName}`.trim(),
-            passwordHash,
-            mustChangePassword: true,
-          },
-        });
-        await tx.membership.create({
-          data: {
-            organizationId: context.organizationId,
-            userId: account.id,
-            systemRole: input.role,
-          },
-        });
-        await tx.caregiverProfile.create({
-          data: {
-            userId: account.id,
-            residentId: context.residentId,
-            relation: contact.relation,
-          },
-        });
-        await tx.trustedContact.update({ where: { id: personId }, data: { userId: account.id } });
-        await tx.auditLog.create({
-          data: {
-            homeId: context.homeId,
-            actorId: userId,
-            action: 'PERSON_ACCESS_CREATED',
-            target: personId,
-            metadata: { role: input.role },
-          },
-        });
-      });
+      await withClearConflict(
+        this.prisma.$transaction(async (tx) => {
+          const account = await tx.user.create({
+            data: {
+              username: input.username.toLowerCase(),
+              email: contact.email,
+              phone: contact.phone,
+              displayName: `${contact.firstName} ${contact.lastName}`.trim(),
+              passwordHash,
+              mustChangePassword: true,
+            },
+          });
+          await tx.membership.create({
+            data: {
+              organizationId: context.organizationId,
+              userId: account.id,
+              systemRole: input.role,
+            },
+          });
+          await tx.caregiverProfile.create({
+            data: {
+              userId: account.id,
+              residentId: context.residentId,
+              relation: contact.relation,
+            },
+          });
+          await tx.trustedContact.update({ where: { id: personId }, data: { userId: account.id } });
+          await tx.auditLog.create({
+            data: {
+              homeId: context.homeId,
+              actorId: userId,
+              action: 'PERSON_ACCESS_CREATED',
+              target: personId,
+              metadata: { role: input.role },
+            },
+          });
+        }),
+      );
       return this.list(userId, true).then((people) =>
         people.find((person) => person.id === personId),
       );

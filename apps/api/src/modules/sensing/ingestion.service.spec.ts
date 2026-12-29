@@ -181,7 +181,9 @@ describe('critical alert ingestion', () => {
       ruleKey: string;
       status: string;
       conditionClearedAt: Date | null;
+      openedAt: Date;
     }> = [];
+    let now = '';
     const tx = {
       sensor: {
         upsert: vi.fn((args: { where: { homeId_entityId: { entityId: string } } }) => ({
@@ -209,6 +211,7 @@ describe('critical alert ingestion', () => {
             ruleKey: args.data.ruleKey,
             status: 'OPEN',
             conditionClearedAt: null,
+            openedAt: new Date(now),
           };
           alerts.push(alert);
           return alert;
@@ -232,8 +235,9 @@ describe('critical alert ingestion', () => {
       $transaction: vi.fn((callback: (client: typeof tx) => unknown) => callback(tx)),
     };
     const service = new IngestionService(prisma as never);
-    const press = (eventId: string, occurredAt: string) =>
-      service.ingest({
+    const press = (eventId: string, occurredAt: string) => {
+      now = occurredAt;
+      return service.ingest({
         schemaVersion: '1.0',
         eventId,
         occurredAt,
@@ -244,6 +248,7 @@ describe('critical alert ingestion', () => {
         quality: 'good',
         payload: { action: 'sos' },
       });
+    };
 
     await press('evt-1', '2026-11-12T08:00:00.000Z');
     await press('evt-2', '2026-11-12T08:00:20.000Z');
@@ -254,6 +259,22 @@ describe('critical alert ingestion', () => {
     await press('evt-3', '2026-11-12T08:30:00.000Z');
     expect(alerts).toHaveLength(2);
     expect(alerts[1]?.ruleKey).toBe('security:SOS:event.snzb_01p_bouton_action');
+
+    // Someone answered the call and forgot to close it: hours later, a press is a new call.
+    alerts[1]!.status = 'ACKNOWLEDGED';
+    await press('evt-4', '2026-11-12T08:31:59.000Z');
+    expect(alerts).toHaveLength(2);
+    await press('evt-5', '2026-11-12T18:00:00.000Z');
+    expect(alerts).toHaveLength(3);
+    expect(alerts[1]?.status).toBe('RESOLVED');
+    expect(alerts[2]?.status).toBe('OPEN');
+    expect(tx.outboxMessage.create).toHaveBeenLastCalledWith({
+      data: {
+        homeId: 'home-1',
+        topic: 'push',
+        payload: { event: 'alert.opened', alertId: 'alert-3' },
+      },
+    });
   });
 
   describe('SNZB-01P assistance button (Zigbee2MQTT 2.13 event entity)', () => {

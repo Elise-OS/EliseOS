@@ -40,21 +40,18 @@ function localParts(date: Date, timezone: string) {
 function dateKey(parts: ReturnType<typeof localParts>) {
   return `${parts.year.toString().padStart(4, '0')}-${parts.month.toString().padStart(2, '0')}-${parts.day.toString().padStart(2, '0')}`;
 }
-function nextKey(key: string, recurrence: string) {
-  const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
-  const result = new Date(Date.UTC(year, month - 1, day));
-  if (recurrence === 'DAILY') result.setUTCDate(result.getUTCDate() + 1);
-  if (recurrence === 'WEEKLY') result.setUTCDate(result.getUTCDate() + 7);
+// Counted from the first day, never from the previous date: an appointment on the 31st falls on
+// the last day of a shorter month, then on the 31st again.
+function occurrenceKey(firstKey: string, recurrence: string, index: number) {
+  const [year = 0, month = 1, day = 1] = firstKey.split('-').map(Number);
   if (recurrence === 'MONTHLY') {
-    const originalDay = result.getUTCDate();
-    result.setUTCDate(1);
-    result.setUTCMonth(result.getUTCMonth() + 1);
-    const last = new Date(
-      Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
-    ).getUTCDate();
-    result.setUTCDate(Math.min(originalDay, last));
+    const lastDay = new Date(Date.UTC(year, month + index, 0)).getUTCDate();
+    return new Date(Date.UTC(year, month - 1 + index, Math.min(day, lastDay)))
+      .toISOString()
+      .slice(0, 10);
   }
-  return result.toISOString().slice(0, 10);
+  const days = index * (recurrence === 'WEEKLY' ? 7 : 1);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -91,15 +88,18 @@ export class CalendarService {
     const minute = parts.hour * 60 + parts.minute;
     const duration = end ? end.getTime() - start.getTime() : null;
     const result: Array<{ startsAt: Date; endsAt: Date | null }> = [];
-    let key = dateKey(parts);
+    const firstKey = dateKey(parts);
     for (let index = 0; index < 400; index += 1) {
-      const occurrenceStart = scheduledDate(key, minute, timezone);
+      const occurrenceStart = scheduledDate(
+        occurrenceKey(firstKey, recurrence, index),
+        minute,
+        timezone,
+      );
       if (occurrenceStart > until) break;
       result.push({
         startsAt: occurrenceStart,
         endsAt: duration === null ? null : new Date(occurrenceStart.getTime() + duration),
       });
-      key = nextKey(key, recurrence);
     }
     return result;
   }
@@ -162,43 +162,33 @@ export class CalendarService {
     const seriesId = input.recurrence === 'NONE' ? null : randomUUID();
     const occurrences = this.occurrences(input, home.timezone);
     return this.prisma.$transaction(async (tx) => {
-      const rows = [] as Array<{ id: string }>;
-      for (const occurrence of occurrences) {
-        if (input.type === 'VISIT') {
-          rows.push(
-            await tx.visit.create({
-              data: {
-                homeId: home.id,
+      const shared = {
+        homeId: home.id,
+        notes: input.notes,
+        seriesId,
+        recurrence: input.recurrence,
+        recurrenceUntil: input.recurrenceUntil ? new Date(input.recurrenceUntil) : null,
+      };
+      // One query for the whole series: a year of daily appointments must fit in the transaction.
+      const rows =
+        input.type === 'VISIT'
+          ? await tx.visit.createManyAndReturn({
+              data: occurrences.map((occurrence) => ({
+                ...shared,
+                ...occurrence,
                 visitorName: input.visitorName,
-                startsAt: occurrence.startsAt,
-                endsAt: occurrence.endsAt,
-                notes: input.notes,
-                seriesId,
-                recurrence: input.recurrence,
-                recurrenceUntil: input.recurrenceUntil ? new Date(input.recurrenceUntil) : null,
-              },
+              })),
               select: { id: true },
-            }),
-          );
-        } else {
-          rows.push(
-            await tx.appointment.create({
-              data: {
-                homeId: home.id,
+            })
+          : await tx.appointment.createManyAndReturn({
+              data: occurrences.map((occurrence) => ({
+                ...shared,
+                ...occurrence,
                 title: input.title,
-                startsAt: occurrence.startsAt,
-                endsAt: occurrence.endsAt,
                 location: input.location,
-                notes: input.notes,
-                seriesId,
-                recurrence: input.recurrence,
-                recurrenceUntil: input.recurrenceUntil ? new Date(input.recurrenceUntil) : null,
-              },
+              })),
               select: { id: true },
-            }),
-          );
-        }
-      }
+            });
       await tx.auditLog.create({
         data: {
           homeId: home.id,

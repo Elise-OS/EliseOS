@@ -282,7 +282,13 @@ export class ScreenController {
     return this.screens.media(r.userId, b);
   }
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 100 * 1024 * 1024, files: 1 } }))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      // Browsers send file names in UTF-8: "été.jpg" must not become "Ã©tÃ©.jpg" on the TV.
+      defParamCharset: 'utf8',
+      limits: { fileSize: 100 * 1024 * 1024, files: 1 },
+    }),
+  )
   upload(
     @Req() r: AuthenticatedRequest,
     @UploadedFile() f: { buffer: Buffer; originalname: string; mimetype: string },

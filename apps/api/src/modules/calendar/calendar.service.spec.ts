@@ -6,13 +6,13 @@ import { CalendarService } from './calendar.service';
 function fixture() {
   const tx = {
     visit: {
-      create: vi.fn().mockResolvedValue({ id: 'visit-1' }),
+      createManyAndReturn: vi.fn().mockResolvedValue([{ id: 'visit-1' }]),
       findFirst: vi.fn(),
       updateMany: vi.fn(),
       deleteMany: vi.fn(),
     },
     appointment: {
-      create: vi.fn().mockResolvedValue({ id: 'appointment-1' }),
+      createManyAndReturn: vi.fn().mockResolvedValue([{ id: 'appointment-1' }]),
       findFirst: vi.fn(),
       updateMany: vi.fn(),
       deleteMany: vi.fn(),
@@ -28,6 +28,13 @@ function fixture() {
     $transaction: vi.fn((callback: (client: typeof tx) => unknown) => callback(tx)),
   };
   return { prisma, tx, service: new CalendarService(prisma as never) };
+}
+
+function created(table: { createManyAndReturn: ReturnType<typeof vi.fn> }) {
+  const [call] = table.createManyAndReturn.mock.calls as Array<
+    [{ data: Array<{ startsAt: Date; seriesId: string | null }> }]
+  >;
+  return call?.[0].data ?? [];
 }
 
 describe('shared calendar', () => {
@@ -46,11 +53,8 @@ describe('shared calendar', () => {
         recurrenceUntil: '2026-09-27T23:59:00.000Z',
       }),
     );
-    expect(tx.appointment.create).toHaveBeenCalledTimes(7);
-    const calls = tx.appointment.create.mock.calls as unknown as Array<
-      [{ data: { startsAt: Date; seriesId?: string } }]
-    >;
-    expect(calls.map((call) => call[0].data.startsAt.toISOString().slice(0, 10))).toEqual([
+    const rows = created(tx.appointment);
+    expect(rows.map((row) => row.startsAt.toISOString().slice(0, 10))).toEqual([
       '2026-09-21',
       '2026-09-22',
       '2026-09-23',
@@ -59,7 +63,50 @@ describe('shared calendar', () => {
       '2026-09-26',
       '2026-09-27',
     ]);
-    expect(new Set(calls.map((call) => call[0].data.seriesId)).size).toBe(1);
+    expect(new Set(rows.map((row) => row.seriesId)).size).toBe(1);
+  });
+
+  it('keeps a monthly appointment on the 31st after a shorter month', async () => {
+    const { service, tx } = fixture();
+    await service.create(
+      'writer',
+      calendarCreateSchema.parse({
+        type: 'APPOINTMENT',
+        title: 'Cardiologue',
+        startsAt: '2027-01-31T09:00:00.000Z',
+        endsAt: null,
+        location: null,
+        notes: null,
+        recurrence: 'MONTHLY',
+        recurrenceUntil: '2027-05-31T21:59:00.000Z',
+      }),
+    );
+    // 10:00 in Paris all along, summer time included.
+    expect(created(tx.appointment).map((row) => row.startsAt.toISOString())).toEqual([
+      '2027-01-31T09:00:00.000Z',
+      '2027-02-28T09:00:00.000Z',
+      '2027-03-31T08:00:00.000Z',
+      '2027-04-30T08:00:00.000Z',
+      '2027-05-31T08:00:00.000Z',
+    ]);
+  });
+
+  it('saves a whole year of daily visits in a single query', async () => {
+    const { service, tx } = fixture();
+    await service.create(
+      'writer',
+      calendarCreateSchema.parse({
+        type: 'VISIT',
+        visitorName: 'Infirmière',
+        startsAt: '2027-01-01T08:00:00.000Z',
+        endsAt: null,
+        notes: null,
+        recurrence: 'DAILY',
+        recurrenceUntil: '2027-12-31T22:59:00.000Z',
+      }),
+    );
+    expect(tx.visit.createManyAndReturn).toHaveBeenCalledOnce();
+    expect(created(tx.visit)).toHaveLength(365);
   });
 
   it('generates weekly occurrences and keeps them in one series', async () => {
@@ -76,10 +123,10 @@ describe('shared calendar', () => {
         recurrenceUntil: '2026-10-12T23:59:00.000Z',
       }),
     );
-    expect(tx.visit.create).toHaveBeenCalledTimes(4);
-    const calls = tx.visit.create.mock.calls as unknown as Array<[{ data: { seriesId?: string } }]>;
-    expect(calls.every((call) => call[0].data.seriesId)).toBe(true);
-    expect(new Set(calls.map((call) => call[0].data.seriesId)).size).toBe(1);
+    const rows = created(tx.visit);
+    expect(rows).toHaveLength(4);
+    expect(rows.every((row) => row.seriesId)).toBe(true);
+    expect(new Set(rows.map((row) => row.seriesId)).size).toBe(1);
   });
 
   it('refuses every write without the caregiver role', async () => {
@@ -100,7 +147,7 @@ describe('shared calendar', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(tx.visit.create).not.toHaveBeenCalled();
+    expect(tx.visit.createManyAndReturn).not.toHaveBeenCalled();
   });
 
   it('isolates reads to the authenticated home and returns write capability', async () => {

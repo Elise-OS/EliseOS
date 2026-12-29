@@ -2,6 +2,7 @@ import { createWeeklyDigestDemo, emptyWeeklyDigestMetrics } from '@elise/contrac
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../platform/prisma.service';
+import * as weekMetrics from './week-metrics';
 import { WeeklyDigestService } from './weekly-digest.service';
 
 const NOW = new Date('2026-11-25T10:00:00Z'); // Wednesday: the latest ready week is 16–22 Nov.
@@ -143,6 +144,30 @@ describe('WeeklyDigestService', () => {
     // No sensor at all: nothing is invented.
     expect(digest.nights.state).toBe('NOT_EQUIPPED');
     expect(digest.summary.key).toBe('summaryNoData');
+  });
+
+  it('uses the meal times given at setup, stored with their French names', async () => {
+    const prisma = prismaFor({ snapshots: false });
+    prisma.habitProfile.findMany.mockResolvedValue([
+      { kind: 'Déjeuner', startMinute: 780, endMinute: 840 },
+      { kind: 'Dîner', startMinute: 1_170, endMinute: 1_230 },
+    ]);
+    const compute = vi.spyOn(weekMetrics, 'computeWeekMetrics');
+
+    await service(prisma).digest('user', '2026-11-16', NOW);
+
+    expect(prisma.habitProfile.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          kind: { in: expect.arrayContaining(['Déjeuner', 'Dîner']) as string[] },
+        }) as object,
+      }),
+    );
+    expect(compute.mock.calls[0]?.[0].mealHabits).toEqual({
+      LUNCH: { startMinute: 780, endMinute: 840 },
+      DINNER: { startMinute: 1_170, endMinute: 1_230 },
+    });
+    compute.mockRestore();
   });
 
   it('does not keep the measures of a week still in progress', async () => {

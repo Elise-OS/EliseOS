@@ -72,7 +72,7 @@ export class HomePlanService {
 
     const currentRooms = await this.prisma.room.findMany({
       where: { homeId: home.id },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     const currentIds = new Set(currentRooms.map((room) => room.id));
     const colliding = await this.prisma.room.findMany({
@@ -178,6 +178,15 @@ export class HomePlanService {
         await tx.device.updateMany({ where: { homeId: home.id }, data: { roomId: null } });
         await tx.camera.updateMany({ where: { homeId: home.id }, data: { roomId: null } });
 
+        // A room name is unique in the home: free the names that change hands before writing.
+        const removed = currentRooms.filter(({ id }) => !roomIds.has(id)).map(({ id }) => id);
+        if (removed.length)
+          await tx.room.deleteMany({ where: { id: { in: removed }, homeId: home.id } });
+        const nextNames = new Map(roomEntries.map(({ room }) => [room.id, room.name]));
+        for (const { id, name } of currentRooms)
+          if (roomIds.has(id) && nextNames.get(id) !== name)
+            await tx.room.update({ where: { id }, data: { name: `renaming:${id}` } });
+
         for (const { room, floor, sortOrder } of roomEntries) {
           const data = {
             name: room.name,
@@ -189,10 +198,6 @@ export class HomePlanService {
           if (currentIds.has(room.id)) await tx.room.update({ where: { id: room.id }, data });
           else await tx.room.create({ data: { id: room.id, homeId: home.id, ...data } });
         }
-
-        const removed = currentRooms.filter(({ id }) => !roomIds.has(id)).map(({ id }) => id);
-        if (removed.length)
-          await tx.room.deleteMany({ where: { id: { in: removed }, homeId: home.id } });
 
         for (const placement of next.placements) {
           if (placement.kind === 'SENSOR') {

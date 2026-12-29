@@ -135,7 +135,12 @@ describe('equipment availability for alert rules', () => {
   it('preserves a disabled sensor and its original outage start across inventory refreshes', async () => {
     const unavailableSince = new Date('2026-09-23T10:00:00.000Z');
     const tx = {
-      deviceEntity: { upsert: vi.fn(), updateMany: vi.fn() },
+      device: { findMany: vi.fn().mockResolvedValue([]) },
+      deviceEntity: {
+        findMany: vi.fn().mockResolvedValue([]),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
       sensor: {
         findMany: vi
           .fn()

@@ -7,6 +7,7 @@ describe('push subscriptions', () => {
     const prisma = {
       membership: { findFirst: vi.fn().mockResolvedValue({ id: 'membership-1' }) },
       pushSubscription: { upsert: vi.fn().mockResolvedValue({ id: 'subscription-1' }) },
+      session: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     };
     await new NotificationsService(prisma as never).subscribe('member-1', 'session-1', {
       expoPushToken: 'ExponentPushToken[example]',
@@ -20,6 +21,24 @@ describe('push subscriptions', () => {
     expect(call.update.sessionId).toBe('session-1');
     expect(call.create.userId).toBe('member-1');
     expect(call.create.sessionId).toBe('session-1');
+  });
+
+  it('keeps the phone signed in for a year, so that the alerts still reach it after a month', async () => {
+    const prisma = {
+      membership: { findFirst: vi.fn().mockResolvedValue({ id: 'membership-1' }) },
+      pushSubscription: { upsert: vi.fn().mockResolvedValue({ id: 'subscription-1' }) },
+      session: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    };
+    await new NotificationsService(prisma as never).subscribe('member-1', 'session-1', {
+      expoPushToken: 'ExponentPushToken[example]',
+      platform: 'ANDROID',
+    });
+    const call = prisma.session.updateMany.mock.calls[0]?.[0] as unknown as {
+      where: unknown;
+      data: { expiresAt: Date };
+    };
+    expect(call.where).toEqual({ id: 'session-1', userId: 'member-1' });
+    expect(call.data.expiresAt.getTime()).toBeGreaterThan(Date.now() + 360 * 86_400_000);
   });
 
   it('rejects a user whose membership has been disabled', async () => {

@@ -76,10 +76,28 @@ describe('AlertsService rules', () => {
     const prisma = {
       home: { findFirst: vi.fn().mockResolvedValue({ id: 'home-1' }) },
       configurationRevision: { findFirst: vi.fn().mockResolvedValue(null) },
+      habitProfile: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const service = new AlertsService(prisma as never);
 
     await expect(service.rules('owner-1')).resolves.toEqual(DEFAULT_ALERT_RULE_SETTINGS);
+  });
+
+  it('proposes a night that follows the usual hours given at setup', async () => {
+    const prisma = {
+      home: { findFirst: vi.fn().mockResolvedValue({ id: 'home-1' }) },
+      configurationRevision: { findFirst: vi.fn().mockResolvedValue({ settings: {} }) },
+      habitProfile: {
+        findMany: vi.fn().mockResolvedValue([
+          { kind: 'Coucher', startMinute: 21 * 60, endMinute: 23 * 60 },
+          { kind: 'Lever', startMinute: 5 * 60, endMinute: 7 * 60 },
+        ]),
+      },
+    };
+
+    const rules = await new AlertsService(prisma as never).rules('owner-1');
+
+    expect(rules.nightActivity).toMatchObject({ startMinute: 23 * 60, endMinute: 5 * 60 });
   });
 
   it('requires an active membership to read rule settings', async () => {

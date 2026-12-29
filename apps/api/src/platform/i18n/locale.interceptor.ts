@@ -10,6 +10,7 @@ import {
 import { BaseExceptionFilter } from '@nestjs/core';
 import type { Request } from 'express';
 import { map, type Observable } from 'rxjs';
+import { databaseRefusal } from '../database-errors';
 import { translateDeep } from './english';
 
 /** The caregiver apps send the language chosen on the device with each request. */
@@ -38,7 +39,8 @@ export class LocaleInterceptor implements NestInterceptor {
 
 @Catch()
 export class LocaleExceptionFilter extends BaseExceptionFilter {
-  override catch(exception: unknown, host: ArgumentsHost) {
+  override catch(thrown: unknown, host: ArgumentsHost) {
+    const exception = databaseRefusal(thrown) ?? thrown;
     const request = host.switchToHttp().getRequest<Request | undefined>();
     if (!(exception instanceof HttpException) || !wantsEnglish(request))
       return super.catch(exception, host);

@@ -442,11 +442,20 @@ export class IngestionService {
             });
           return { accepted: true, id: saved.id };
         }
+        // A button press has no "released" report: once its alert is closed, the next press
+        // must open a new one instead of waiting for a cleared condition that never comes.
+        const momentary = activeSecurityAlert.type === 'SOS';
         const clearedForTwoMinutes =
           current?.conditionClearedAt &&
           new Date(event.occurredAt).getTime() - current.conditionClearedAt.getTime() >= 2 * 60_000;
+        // Pressing several times in distress is one call for help. Pressing again later is a new
+        // one, even if the family has not closed the previous alert yet.
+        const newCall =
+          current &&
+          momentary &&
+          new Date(event.occurredAt).getTime() - current.openedAt.getTime() >= 2 * 60_000;
         if (current && ['OPEN', 'ACKNOWLEDGED'].includes(current.status)) {
-          if (!clearedForTwoMinutes) {
+          if (!clearedForTwoMinutes && !newCall) {
             if (current.conditionClearedAt)
               await tx.alert.update({
                 where: { id: current.id },
@@ -464,7 +473,9 @@ export class IngestionService {
               userId: null,
               from: current.status,
               to: 'RESOLVED',
-              note: 'Signal revenu à la normale avant une nouvelle activation',
+              note: newCall
+                ? 'Remplacée par un nouvel appui sur le bouton d’assistance'
+                : 'Signal revenu à la normale avant une nouvelle activation',
             },
           });
           await tx.outboxMessage.create({
@@ -475,9 +486,6 @@ export class IngestionService {
             },
           });
         }
-        // A button press has no "released" report: once its alert is closed, the next press
-        // must open a new one instead of waiting for a cleared condition that never comes.
-        const momentary = activeSecurityAlert.type === 'SOS';
         if (current && !momentary && !current.conditionClearedAt)
           return { accepted: true, id: saved.id };
         if (current && !momentary && !clearedForTwoMinutes) return { accepted: true, id: saved.id };

@@ -14,6 +14,7 @@ function medication(overrides: Record<string, unknown> = {}) {
     active: true,
     startsOn: null,
     endsOn: null,
+    updatedAt: new Date('2026-08-01T10:00:00.000Z'),
     schedules: [
       {
         id: 'schedule-1',
@@ -21,6 +22,7 @@ function medication(overrides: Record<string, unknown> = {}) {
         graceMinutes: 60,
         daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
         active: true,
+        updatedAt: new Date('2026-08-01T10:00:00.000Z'),
       },
     ],
     ...overrides,
@@ -69,6 +71,70 @@ describe('MedicationsService', () => {
     await service.doses('caregiver-1', '2026-08-09', '2026-08-09');
 
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('generates no dose earlier than the entry of the treatment', async () => {
+    const upsert = vi.fn();
+    const prisma = {
+      home: { findFirst: vi.fn().mockResolvedValue(home) },
+      medication: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([medication({ updatedAt: new Date('2026-08-09T13:00:00.000Z') })]),
+      },
+      medicationDose: { upsert, findMany: vi.fn().mockResolvedValue([]) },
+    };
+    const service = new MedicationsService(prisma as never);
+
+    await service.doses('caregiver-1', '2026-08-08', '2026-08-10');
+
+    expect(upsert).toHaveBeenCalledOnce();
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { scheduleId: 'schedule-1', scheduledFor: new Date('2026-08-10T06:30:00.000Z') },
+      }),
+    );
+  });
+
+  it.each([
+    [
+      'a stopped treatment',
+      { medicationId: 'medication-1' },
+      (service: MedicationsService) =>
+        service.update('caregiver-1', 'medication-1', { active: false }),
+    ],
+    [
+      'a changed time',
+      { id: 'schedule-1' },
+      (service: MedicationsService) =>
+        service.updateSchedule('caregiver-1', 'schedule-1', {
+          time: '21:00',
+          daysOfWeek: [1],
+          graceMinutes: 60,
+        }),
+    ],
+  ])('forgets the doses to come of %s', async (_, schedule, change) => {
+    const deleteMany = vi.fn();
+    const changed = { id: 'changed' };
+    const prisma = {
+      home: { findFirst: vi.fn().mockResolvedValue(home) },
+      medication: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'medication-1' }),
+        update: vi.fn().mockReturnValue(changed),
+      },
+      medicationSchedule: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'schedule-1' }),
+        update: vi.fn().mockReturnValue(changed),
+      },
+      medicationDose: { deleteMany },
+      $transaction: vi.fn((operations: unknown[]) => Promise.resolve(operations)),
+    };
+
+    await expect(change(new MedicationsService(prisma as never))).resolves.toBe(changed);
+
+    expect(deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { schedule, status: 'PENDING', scheduledFor: { gt: expect.any(Date) as Date } },
+    });
   });
 
   it('confirms a late dose and resolves its prudent alert', async () => {

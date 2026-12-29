@@ -49,7 +49,7 @@ export const SIMULATION_SCENARIO_INFO: SimulationScenarioInfo[] = [
   {
     id: 'night_activity',
     title: 'Activité nocturne répétée',
-    description: 'Ajoute plusieurs mouvements rapprochés pendant la nuit.',
+    description: 'Ajoute trois levers au cours de la nuit.',
   },
   {
     id: 'low_battery',
@@ -149,7 +149,7 @@ function seeds(scenario: SimulationScenario): EventSeed[] {
         },
       ];
     case 'night_activity':
-      return [0, 8, 17].map((offset) => ({
+      return [0, 45, 95].map((offset) => ({
         entityId: 'simulator.hallway_motion',
         capability: 'motion' as const,
         minutesAgo: -offset,

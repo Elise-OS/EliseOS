@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -59,6 +60,12 @@ async function bootstrap(): Promise<void> {
   }
 
   await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
+  // By default Node.js stops at the first background task nobody caught, and the SOS presses with
+  // it. Once the API listens, such a failure is logged and the box keeps watching.
+  const logger = new Logger('Bootstrap');
+  process.on('unhandledRejection', (reason) =>
+    logger.error('A background task failed', reason instanceof Error ? reason.stack : reason),
+  );
 }
 
 void bootstrap();

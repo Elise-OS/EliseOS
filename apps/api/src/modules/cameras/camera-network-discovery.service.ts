@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { createConnection, isIP } from 'node:net';
 import type { CameraNetworkDevice } from '@elise/contracts';
+import { HealthAgentClient } from '../box-health/health-agent.client';
 
+const FALLBACK_RANGE = '192.168.1.0/24';
 const RTSP_PORTS = [554, 8554, 10554] as const;
 const PROBE_PORTS = [...RTSP_PORTS];
 const PORT_TIMEOUT_MS = 450;
@@ -65,6 +67,8 @@ function parseRange(cidr: string): NetworkRange {
 export class CameraNetworkDiscoveryService {
   private activeScan: Promise<CameraNetworkDevice[]> | null = null;
 
+  public constructor(@Optional() private readonly hostAgent?: HealthAgentClient) {}
+
   public async discover(): Promise<CameraNetworkDevice[]> {
     if (this.activeScan) return this.activeScan;
     const activeScan = this.scanConfiguredRanges().finally(() => {
@@ -75,7 +79,7 @@ export class CameraNetworkDiscoveryService {
   }
 
   private async scanConfiguredRanges(): Promise<CameraNetworkDevice[]> {
-    const ranges = this.ranges();
+    const ranges = await this.ranges();
     const addresses = [...new Set(ranges.flatMap(({ first, last }) => this.hosts(first, last)))];
     const found: CameraProbe[] = [];
     for (let offset = 0; offset < addresses.length; offset += HOST_CONCURRENCY) {
@@ -96,7 +100,8 @@ export class CameraNetworkDiscoveryService {
   }
 
   public async verifyTarget(address: string, port: number): Promise<void> {
-    if (!isPrivateIpv4(address) || !this.ranges().some((range) => this.contains(range, address))) {
+    const ranges = isPrivateIpv4(address) ? await this.ranges() : [];
+    if (!ranges.some((range) => this.contains(range, address))) {
       throw new BadRequestException(
         'Cette caméra doit se trouver dans une plage privée configurée pour la découverte.',
       );
@@ -109,9 +114,19 @@ export class CameraNetworkDiscoveryService {
     }
   }
 
-  private ranges(): NetworkRange[] {
-    const configured = process.env.ELISE_CAMERA_DISCOVERY_CIDRS ?? '192.168.1.0/24';
-    return configured.split(',').map((cidr) => parseRange(cidr));
+  /** The configured ranges, else the network the box is on, whatever the router of the home uses. */
+  private async ranges(): Promise<NetworkRange[]> {
+    const configured = process.env.ELISE_CAMERA_DISCOVERY_CIDRS?.trim();
+    if (configured) return configured.split(',').map((cidr) => parseRange(cidr));
+    const networks = (await this.hostAgent?.networks().catch(() => [])) ?? [];
+    const usable = networks.flatMap((cidr) => {
+      try {
+        return [parseRange(cidr)];
+      } catch {
+        return [];
+      }
+    });
+    return usable.length ? usable : [parseRange(FALLBACK_RANGE)];
   }
 
   private hosts(first: number, last: number): string[] {

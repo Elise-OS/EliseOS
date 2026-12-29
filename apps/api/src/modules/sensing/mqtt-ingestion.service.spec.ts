@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { connectEliseMqtt } from '@elise/mqtt';
 import { MQTT_TOPICS } from '@elise/contracts';
+import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { MqttIngestionService } from './mqtt-ingestion.service';
 
@@ -210,5 +211,52 @@ describe('MqttIngestionService Zigbee pairing', () => {
     expect(ingest).toHaveBeenCalledTimes(2);
     expect(ingest).toHaveBeenNthCalledWith(2, { eventId: 'two' });
     service.onModuleDestroy();
+  });
+
+  it('stores an SOS received while the database restarts', async () => {
+    const ingest = vi
+      .fn()
+      .mockRejectedValueOnce(new Prisma.PrismaClientInitializationError('unreachable', 'test'))
+      .mockResolvedValue({ accepted: true });
+    const { client } = connectedService(ingest);
+
+    client.emit('message', MQTT_TOPICS.events, Buffer.from('{"eventId":"sos"}'));
+
+    await vi.waitFor(() => expect(ingest).toHaveBeenCalledTimes(2), 5_000);
+    expect(ingest).toHaveBeenLastCalledWith({ eventId: 'sos' });
+  });
+
+  it('does not insist on an event that the database will never accept', async () => {
+    const ingest = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('invalid event'))
+      .mockResolvedValue({ accepted: true });
+    const { client } = connectedService(ingest);
+
+    client.emit('message', MQTT_TOPICS.events, Buffer.from('{"eventId":"bad"}'));
+    client.emit('message', MQTT_TOPICS.events, Buffer.from('{"eventId":"next"}'));
+
+    await vi.waitFor(() => expect(ingest).toHaveBeenLastCalledWith({ eventId: 'next' }));
+    expect(ingest).toHaveBeenCalledTimes(2);
+  });
+
+  it('stores one inventory at a time and skips the ones already outdated', async () => {
+    const client = new EventEmitter();
+    Object.assign(client, { subscribe: vi.fn(), publish: vi.fn(), end: vi.fn() });
+    vi.mocked(connectEliseMqtt).mockReturnValue(client as never);
+    let release = () => undefined as void;
+    const ingestInventory = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)))
+      .mockResolvedValue(undefined);
+    new MqttIngestionService({} as never, { ingestInventory } as never).onModuleInit();
+
+    for (const revision of [1, 2, 3, 4])
+      client.emit('message', MQTT_TOPICS.inventory, Buffer.from(JSON.stringify({ revision })));
+    expect(ingestInventory).toHaveBeenCalledTimes(1);
+    release();
+
+    await vi.waitFor(() => expect(ingestInventory).toHaveBeenCalledTimes(2));
+    expect(ingestInventory).toHaveBeenLastCalledWith({ revision: 4 }, undefined);
   });
 });

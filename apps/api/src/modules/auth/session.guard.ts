@@ -6,9 +6,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { PrismaService } from '../../platform/prisma.service';
 import type { AuthenticatedRequest } from './authenticated-request';
+import {
+  ALERTED_PHONE_LIFETIME_MS,
+  extendedExpiry,
+  SESSION_LIFETIME_MS,
+  setSessionCookie,
+} from './session-lifetime';
 
 @Injectable()
 export class SessionGuard implements CanActivate {
@@ -23,7 +29,10 @@ export class SessionGuard implements CanActivate {
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const session = await this.prisma.session.findUnique({
       where: { tokenHash },
-      include: { user: true },
+      include: {
+        user: true,
+        pushSubscriptions: { where: { enabled: true }, select: { id: true }, take: 1 },
+      },
     });
     if (!session || session.expiresAt <= new Date())
       throw new UnauthorizedException('Session expired');
@@ -40,6 +49,26 @@ export class SessionGuard implements CanActivate {
     }
     (request as AuthenticatedRequest).userId = session.userId;
     (request as AuthenticatedRequest).sessionId = session.id;
+    if (!logoutRoute) await this.extend(session, context, bearer ? null : token);
     return true;
+  }
+
+  /** People who use Élise stay signed in: at most once a day, the end of the session moves away. */
+  private async extend(
+    session: { id: string; expiresAt: Date; pushSubscriptions: unknown[] },
+    context: ExecutionContext,
+    cookieToken: string | null,
+  ): Promise<void> {
+    const expiresAt = extendedExpiry(
+      session.expiresAt,
+      session.pushSubscriptions.length ? ALERTED_PHONE_LIFETIME_MS : SESSION_LIFETIME_MS,
+    );
+    if (!expiresAt) return;
+    // updateMany: the session may have been closed from another device in the meantime.
+    await this.prisma.session.updateMany({ where: { id: session.id }, data: { expiresAt } });
+    const http = context.switchToHttp();
+    const response = http.getResponse<Response>();
+    if (cookieToken && !response.headersSent)
+      setSessionCookie(http.getRequest<Request>(), response, cookieToken);
   }
 }

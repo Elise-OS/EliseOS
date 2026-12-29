@@ -3,8 +3,13 @@ import { MQTT_TOPICS } from '@elise/contracts';
 import { connectEliseMqtt } from '@elise/mqtt';
 import type { MqttClient } from 'mqtt';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
+import { isTemporaryFailure } from '../../platform/database-errors';
 import { IngestionService } from './ingestion.service';
 import { EquipmentService } from '../equipment/equipment.service';
+
+/** About a minute in all: the time PostgreSQL needs to restart, even after a power cut. */
+const DATABASE_RETRY_DELAYS_MS = [500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000];
 
 @Injectable()
 export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
@@ -23,6 +28,9 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
   private zigbeePairingUntil = 0;
   private readonly zigbeeInterviewFailures = new Map<string, Date>();
   private eventIngestion = Promise.resolve();
+  private waitingInventory: { payload: unknown } | null = null;
+  private storingInventory = false;
+  private stopping = false;
   private rejoinedDeviceInventoryTimer: NodeJS.Timeout | undefined;
   private readonly pendingDiscoveryCommands = new Map<
     string,
@@ -249,34 +257,74 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
         // A burst of sensor reports must not start more Prisma transactions than
         // the pool can serve. Keep event order and let a failed event release the queue.
         this.eventIngestion = this.eventIngestion
-          .then(() => this.ingestion.ingest(parsed))
+          .then(() => this.whenDatabaseAnswers(() => this.ingestion.ingest(parsed)))
           .then(() => undefined)
           .catch((error: unknown) => this.logger.error(`Rejected MQTT message on ${topic}`, error));
         return;
       }
+      if (topic === MQTT_TOPICS.inventory) {
+        void this.storeInventory(parsed);
+        return;
+      }
       const action =
         topic === MQTT_TOPICS.entityStates
-          ? this.equipment.ingestMappedState(parsed)
-          : topic === MQTT_TOPICS.inventory
-            ? this.equipment.ingestInventory(
-                parsed,
-                this.zigbeeInventoryReceived ? new Set(this.joinedZigbeeDevices) : undefined,
-              )
-            : this.equipment.bridgeStatus(parsed);
+          ? this.whenDatabaseAnswers(() => this.equipment.ingestMappedState(parsed))
+          : this.equipment.bridgeStatus(parsed);
       void action
-        .then(async () => {
+        .then(() => {
           if (
             topic === MQTT_TOPICS.bridgeStatus &&
             (parsed as { status?: string }).status === 'online'
           ) {
             this.requestInventory((parsed as { homeId?: string }).homeId ?? '');
           }
-          if (topic === MQTT_TOPICS.inventory && this.zigbeeInventoryReceived) {
-            await this.equipment.reconcileZigbeeDevices([...this.joinedZigbeeDevices]);
-          }
         })
         .catch((error: unknown) => this.logger.error(`Rejected MQTT message on ${topic}`, error));
     });
+  }
+
+  /**
+   * Home Assistant publishes its whole inventory again for each entity of a sensor being paired.
+   * They are stored one at a time, and only the latest of those that arrived meanwhile.
+   */
+  private async storeInventory(payload: unknown): Promise<void> {
+    this.waitingInventory = { payload };
+    if (this.storingInventory) return;
+    this.storingInventory = true;
+    try {
+      while (this.waitingInventory) {
+        const inventory = this.waitingInventory;
+        this.waitingInventory = null;
+        try {
+          await this.whenDatabaseAnswers(() =>
+            this.equipment.ingestInventory(
+              inventory.payload,
+              this.zigbeeInventoryReceived ? new Set(this.joinedZigbeeDevices) : undefined,
+            ),
+          );
+          if (this.zigbeeInventoryReceived)
+            await this.equipment.reconcileZigbeeDevices([...this.joinedZigbeeDevices]);
+        } catch (error) {
+          this.logger.error(`Rejected MQTT message on ${MQTT_TOPICS.inventory}`, error);
+        }
+      }
+    } finally {
+      this.storingInventory = false;
+    }
+  }
+
+  /** An SOS pressed while PostgreSQL restarts is stored as soon as it answers, not lost. */
+  private async whenDatabaseAnswers<T>(work: () => Promise<T>): Promise<T> {
+    for (const delay of DATABASE_RETRY_DELAYS_MS) {
+      try {
+        return await work();
+      } catch (error) {
+        if (this.stopping || !isTemporaryFailure(error)) throw error;
+        this.logger.warn(`The database did not answer, trying again in ${delay} ms`);
+        await wait(delay, undefined, { ref: false });
+      }
+    }
+    return work();
   }
 
   public requestInventory(homeId: string): void {
@@ -409,6 +457,7 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
   }
 
   public onModuleDestroy(): void {
+    this.stopping = true;
     if (this.rejoinedDeviceInventoryTimer) clearTimeout(this.rejoinedDeviceInventoryTimer);
     for (const pending of this.pendingDiscoveryCommands.values()) {
       clearTimeout(pending.timer);

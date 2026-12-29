@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { MembershipRole } from '@prisma/client';
+import type { MembershipRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../platform/prisma.service';
 import { rolesFor } from '../auth/access-policy';
 import { localDateKey, minuteFromTime, scheduledDate, weekdayForDateKey } from './medication-time';
@@ -86,7 +86,7 @@ export class MedicationsService {
       where: { id: medicationId, homeId: home.id },
     });
     if (!existing) throw new NotFoundException('Medication not found');
-    return this.prisma.medication.update({
+    const update = this.prisma.medication.update({
       where: { id: medicationId },
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
@@ -102,6 +102,11 @@ export class MedicationsService {
       },
       include: { schedules: true },
     });
+    const [medication] = await this.prisma.$transaction([
+      update,
+      this.forgetPlannedDoses({ medicationId }),
+    ]);
+    return medication;
   }
 
   public async addSchedule(userId: string, medicationId: string, input: ScheduleInput) {
@@ -129,7 +134,7 @@ export class MedicationsService {
       select: { id: true },
     });
     if (!schedule) throw new NotFoundException('Medication schedule not found');
-    return this.prisma.medicationSchedule.update({
+    const update = this.prisma.medicationSchedule.update({
       where: { id: scheduleId },
       data: {
         minuteOfDay: minuteFromTime(input.time),
@@ -137,6 +142,21 @@ export class MedicationsService {
         graceMinutes: input.graceMinutes,
         active: input.active ?? true,
       },
+    });
+    const [updated] = await this.prisma.$transaction([
+      update,
+      this.forgetPlannedDoses({ id: scheduleId }),
+    ]);
+    return updated;
+  }
+
+  /**
+   * The doses to come were planned with the previous times: they are planned again from the new
+   * ones. Otherwise a dose moved from 8 pm to 9 pm would be reported as missed at 8 pm.
+   */
+  private forgetPlannedDoses(schedule: Prisma.MedicationScheduleWhereInput) {
+    return this.prisma.medicationDose.deleteMany({
+      where: { schedule, status: 'PENDING', scheduledFor: { gt: new Date() } },
     });
   }
 
@@ -227,6 +247,8 @@ export class MedicationsService {
       if (medication.endsOn && localDateKey(medication.endsOn, home.timezone) < dateKey) continue;
       for (const schedule of medication.schedules) {
         const scheduledFor = scheduledDate(dateKey, schedule.minuteOfDay, home.timezone);
+        // A treatment entered at 3 pm has no missed dose this morning.
+        if (scheduledFor <= schedule.updatedAt || scheduledFor <= medication.updatedAt) continue;
         await this.prisma.medicationDose.upsert({
           where: { scheduleId_scheduledFor: { scheduleId: schedule.id, scheduledFor } },
           create: { scheduleId: schedule.id, scheduledFor },

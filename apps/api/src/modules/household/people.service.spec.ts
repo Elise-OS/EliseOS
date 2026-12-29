@@ -152,4 +152,34 @@ describe('PeopleService access hierarchy', () => {
       { data: { action: string } } | undefined;
     expect(auditEntry?.data.action).toBe('PERSON_RESTORED');
   });
+
+  it('explains that an e-mail, a phone or a username is already used', async () => {
+    const duplicate = Object.assign(new Error('duplicate'), { code: 'P2002' });
+    const prisma = {
+      membership: { findFirst: vi.fn().mockResolvedValue(actorMembership('OWNER')) },
+      trustedContact: {
+        findFirstOrThrow: vi.fn().mockResolvedValue({
+          id: 'contact-1',
+          firstName: 'Sophie',
+          lastName: 'Martin',
+          userId: null,
+          user: null,
+        }),
+      },
+      $transaction: vi.fn().mockRejectedValue(duplicate),
+    };
+    const service = new PeopleService(prisma as never);
+
+    await expect(
+      service.update('owner-1', 'contact-1', { email: 'paul@example.com' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.updateAccess('owner-1', 'contact-1', {
+        action: 'create',
+        role: 'CAREGIVER',
+        username: 'paul',
+        temporaryPassword: 'Temporaire-2026!',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
 });

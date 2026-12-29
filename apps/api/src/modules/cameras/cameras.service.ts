@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
@@ -17,6 +18,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto
 import { Prisma, type MembershipRole } from '@prisma/client';
 import { createReadStream, promises as fs } from 'node:fs';
 import path from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { parseRequest } from '../../platform/zod-validation';
 import { PrismaService } from '../../platform/prisma.service';
 import { rolesFor } from '../auth/access-policy';
@@ -34,6 +36,7 @@ type Ticket = { cameraId: string; streamKey: string; talk: boolean; exp: number 
 
 @Injectable()
 export class CamerasService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(CamerasService.name);
   private cleanupTimer?: NodeJS.Timeout;
   private healthTimer?: NodeJS.Timeout;
   private readonly go2rtcUrl = process.env.GO2RTC_URL ?? 'http://go2rtc:1984';
@@ -49,11 +52,23 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
 
   public async onModuleInit(): Promise<void> {
     await fs.mkdir(this.mediaRoot, { recursive: true });
-    await this.reconcileStreams();
-    this.cleanupTimer = setInterval(() => void this.cleanupExpiredSnapshots(), 15 * 60_000);
+    // A camera that does not answer takes seconds to time out: the API does not wait for it.
+    const checkCameras = () => this.background(this.refreshCameraHealth(), 'camera check');
+    checkCameras();
+    this.cleanupTimer = setInterval(
+      () => this.background(this.cleanupExpiredSnapshots(), 'snapshot cleanup'),
+      15 * 60_000,
+    );
     this.cleanupTimer.unref();
-    this.healthTimer = setInterval(() => void this.refreshCameraHealth(), 60_000);
+    this.healthTimer = setInterval(checkCameras, 60_000);
     this.healthTimer.unref();
+  }
+
+  /** A failed timer task is logged: an unhandled rejection would stop the whole API. */
+  private background(task: Promise<void>, name: string): void {
+    void task.catch((error: unknown) =>
+      this.logger.warn(`${name} failed: ${error instanceof Error ? error.message : String(error)}`),
+    );
   }
 
   public onModuleDestroy(): void {
@@ -181,12 +196,7 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
   private async verifyNetworkStream(streamUrl: string): Promise<void> {
     const temporaryKey = `camera_setup_${randomUUID().replaceAll('-', '')}`;
     try {
-      const addQuery = new URLSearchParams({ name: temporaryKey, src: streamUrl });
-      const added = await fetch(`${this.go2rtcUrl}/api/streams?${addQuery}`, {
-        method: 'PUT',
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!added.ok) throw new Error('stream setup failed');
+      await this.registerStream(temporaryKey, streamUrl);
       const frameQuery = new URLSearchParams({ src: temporaryKey });
       const frame = await fetch(`${this.go2rtcUrl}/api/frame.jpeg?${frameQuery}`, {
         signal: AbortSignal.timeout(10_000),
@@ -196,11 +206,7 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
     } catch {
       throw new BadRequestException('Le flux vidéo n’a pas pu être vérifié avec la caméra.');
     } finally {
-      const removeQuery = new URLSearchParams({ src: temporaryKey });
-      await fetch(`${this.go2rtcUrl}/api/streams?${removeQuery}`, {
-        method: 'DELETE',
-        signal: AbortSignal.timeout(3_000),
-      }).catch(() => undefined);
+      await this.unregisterStream(temporaryKey).catch(() => undefined);
     }
   }
 
@@ -250,15 +256,6 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
       data: { privacyMode: enabled },
       include: { room: true },
     });
-    if (enabled) await this.removeStream(camera.streamKey);
-    else await this.syncStream(camera.id);
-    if (camera.privacyEntityId) {
-      this.mqtt.executeHomeAssistantCommand({
-        domain: 'switch',
-        service: enabled ? 'turn_on' : 'turn_off',
-        target: { entity_id: camera.privacyEntityId },
-      });
-    }
     await this.audit(
       home.id,
       userId,
@@ -266,6 +263,21 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
       camera.id,
       {},
     );
+    // New sessions are refused from here on. A video service that does not answer must not keep
+    // the camera from closing its own shutter; the next check removes what it still holds.
+    if (enabled) {
+      await this.closeStream(camera.streamKey).catch((error: unknown) =>
+        this.logger.warn(`Closing a private stream failed: ${String(error)}`),
+      );
+      this.background(this.refreshCameraHealth(), 'camera check');
+    } else await this.syncStream(camera.id);
+    if (camera.privacyEntityId) {
+      this.mqtt.executeHomeAssistantCommand({
+        domain: 'switch',
+        service: enabled ? 'turn_on' : 'turn_off',
+        target: { entity_id: camera.privacyEntityId },
+      });
+    }
     return this.present(updated);
   }
 
@@ -336,13 +348,30 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /**
+   * go2rtc keeps the streams in memory only: after it restarts, the cameras it lost are registered
+   * again here, and streams of cameras turned private while it was unreachable are closed.
+   */
   public async refreshCameraHealth(): Promise<void> {
     const cameras = await this.prisma.camera.findMany({
-      where: { liveEnabled: true, privacyMode: false },
-      select: { id: true, streamKey: true },
+      where: { liveEnabled: true },
+      select: { id: true, streamKey: true, privacyMode: true },
     });
+    if (cameras.length === 0) return;
+    let registered = await this.registeredStreams().catch(() => null);
+    for (const { streamKey } of cameras.filter(({ privacyMode }) => privacyMode)) {
+      if (!registered?.has(streamKey)) continue;
+      await this.closeStream(streamKey);
+      registered = await this.registeredStreams().catch(() => null);
+    }
     await Promise.allSettled(
-      cameras.map((camera) => this.probeCamera(camera.id, camera.streamKey)),
+      cameras
+        .filter(({ privacyMode }) => !privacyMode)
+        .map((camera) =>
+          registered && !registered.has(camera.streamKey)
+            ? this.syncStream(camera.id)
+            : this.probeCamera(camera.id, camera.streamKey),
+        ),
     );
   }
 
@@ -441,24 +470,11 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async reconcileStreams(): Promise<void> {
-    const cameras = await this.prisma.camera.findMany({
-      where: { liveEnabled: true, privacyMode: false },
-      select: { id: true },
-    });
-    await Promise.allSettled(cameras.map((camera) => this.syncStream(camera.id)));
-  }
-
   private async syncStream(cameraId: string): Promise<void> {
     const camera = await this.prisma.camera.findUniqueOrThrow({ where: { id: cameraId } });
     if (camera.privacyMode || !camera.liveEnabled) return;
     try {
-      const query = new URLSearchParams({
-        name: camera.streamKey,
-        src: decryptCameraSecret(camera.streamUrlEncrypted),
-      });
-      const response = await fetch(`${this.go2rtcUrl}/api/streams?${query}`, { method: 'PUT' });
-      if (!response.ok) throw new Error(`go2rtc returned ${response.status}`);
+      await this.registerStream(camera.streamKey, decryptCameraSecret(camera.streamUrlEncrypted));
       await this.probeCamera(camera.id, camera.streamKey);
     } catch {
       await this.prisma.camera.update({ where: { id: camera.id }, data: { status: 'DEGRADED' } });
@@ -485,10 +501,58 @@ export class CamerasService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async removeStream(streamKey: string): Promise<void> {
-    const query = new URLSearchParams({ src: streamKey });
-    const response = await fetch(`${this.go2rtcUrl}/api/streams?${query}`, { method: 'DELETE' });
+  /**
+   * go2rtc answers 400 to every change because it cannot save it: its configuration is read-only,
+   * so that camera passwords never reach the disk. The change is made anyway, and only the list of
+   * streams tells whether it was.
+   */
+  private async registerStream(name: string, source: string): Promise<void> {
+    const response = await this.go2rtc(
+      'PUT',
+      `/api/streams?${new URLSearchParams({ name, src: source })}`,
+    );
+    await response.body?.cancel();
+    if (!(await this.registeredStreams()).has(name)) throw new Error('go2rtc refused the stream');
+  }
+
+  private async unregisterStream(name: string): Promise<void> {
+    const response = await this.go2rtc(
+      'DELETE',
+      `/api/streams?${new URLSearchParams({ src: name })}`,
+    );
+    await response.body?.cancel();
+    if ((await this.registeredStreams()).has(name)) throw new Error('go2rtc kept the stream');
+  }
+
+  /** Names of the streams go2rtc knows, with the number of people watching each one. */
+  private async registeredStreams(): Promise<Map<string, number>> {
+    const response = await this.go2rtc('GET', '/api/streams');
     if (!response.ok) throw new Error(`go2rtc returned ${response.status}`);
+    const streams = (await response.json()) as Record<string, { consumers?: unknown[] | null }>;
+    return new Map(
+      Object.entries(streams).map(([name, stream]) => [name, stream?.consumers?.length ?? 0]),
+    );
+  }
+
+  /**
+   * Removing a stream leaves the videos already open running: when someone is watching, go2rtc is
+   * restarted (well under a second). The caller then checks the cameras, which registers the
+   * others again.
+   */
+  private async closeStream(streamKey: string): Promise<void> {
+    const watched = ((await this.registeredStreams()).get(streamKey) ?? 0) > 0;
+    await this.unregisterStream(streamKey);
+    if (!watched) return;
+    const response = await this.go2rtc('POST', '/api/restart');
+    if (!response.ok) throw new Error(`go2rtc returned ${response.status}`);
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await wait(100);
+      if (await this.registeredStreams().catch(() => null)) return;
+    }
+  }
+
+  private go2rtc(method: 'GET' | 'PUT' | 'DELETE' | 'POST', path: string): Promise<Response> {
+    return fetch(`${this.go2rtcUrl}${path}`, { method, signal: AbortSignal.timeout(5_000) });
   }
 
   private async validateLinks(homeId: string, input: CameraConfiguration) {
