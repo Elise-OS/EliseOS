@@ -66,6 +66,7 @@ import { freeRoomShift, roomLabelBox } from './floor-assembly';
 import { roomAreaLabel, roomLabel } from './plan-labels';
 import { connectionBoundary, connectionCurve } from './plan-connections';
 import './plan-editor.css';
+import { useAsk } from './AskDialog';
 import { type Locale, t } from './i18n';
 import { createId } from './lib/createId';
 import { subscribeRealtime } from './realtime';
@@ -704,6 +705,7 @@ export function HomePlanEditor({
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
   });
   const canvasRef = useRef<SVGSVGElement>(null);
+  const { ask, dialog } = useAsk();
   // On a phone the sheet slides under the finger, but what the finger holds must follow it instead.
   // Browsers ignore `touch-action` on the shapes of a drawing, so this is said here.
   const attachCanvas = useCallback((svg: SVGSVGElement) => {
@@ -1404,11 +1406,16 @@ export function HomePlanEditor({
     setEditingFloorId(id);
     setFloorNameDraft(levelName(floor));
   };
-  const deleteCurrentFloor = () => {
+  const deleteCurrentFloor = async () => {
     if (!plan || !currentFloor || plan.levels.length <= 1) return;
     const deletingFloor = currentFloor;
-    if (!window.confirm(t('homePlanEditor.deleteTheLevelAndAll', { name: deletingFloor.name })))
-      return;
+    const agreed = await ask({
+      text: t('homePlanEditor.deleteTheLevelAndAll', { name: deletingFloor.name }),
+      icon: <Trash2 />,
+      action: t('homePlanEditor.deleteThisLevel'),
+      danger: true,
+    });
+    if (!agreed) return;
     const sorted = [...plan.levels].sort((a, b) => a.order - b.order);
     const fallback = sorted.find(({ id }) => id !== deletingFloor.id)!;
     const removedRoomIds = new Set(deletingFloor.rooms.map(({ id }) => id));
@@ -2019,7 +2026,7 @@ export function HomePlanEditor({
           <Plus /> {t('homePlanEditor.level')}
         </button>
         {plan.levels.length > 1 && (
-          <button className="remove-floor" onClick={deleteCurrentFloor}>
+          <button className="remove-floor" onClick={() => void deleteCurrentFloor()}>
             <Trash2 /> {t('homePlanEditor.deleteThisLevel')}
           </button>
         )}
@@ -2671,6 +2678,7 @@ export function HomePlanEditor({
           </div>
         </div>
       )}
+      {dialog}
     </section>
   );
 }
@@ -2696,21 +2704,21 @@ function RoomDeleteDialog({
 
   return (
     <div
-      className="plan-confirm-backdrop"
+      className="ask-backdrop"
       role="presentation"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
     >
       <div
-        className="plan-confirm-modal room-delete-modal"
+        className="ask-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="room-delete-title"
         aria-describedby="room-delete-description"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <span className={`understanding-icon ${blocked ? 'attention' : ''}`}>
+        <span className={`ask-icon${blocked ? ' attention' : ''}`} aria-hidden="true">
           {blocked ? <AlertTriangle /> : <Trash2 />}
         </span>
         <div>
@@ -3245,15 +3253,15 @@ export function StairModal({
   const targetRoom = targetFloor?.rooms.find(({ id }) => id === targetRoomId);
 
   return (
-    <div className="plan-confirm-backdrop" role="presentation" onPointerDown={onClose}>
+    <div className="ask-backdrop" role="presentation" onPointerDown={onClose}>
       <div
-        className="plan-confirm-modal stair-modal"
+        className="ask-sheet stair-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stair-modal-title"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <span className="understanding-icon stair">
+        <span className="ask-icon" aria-hidden="true">
           <MoveUpRight />
         </span>
         <div>

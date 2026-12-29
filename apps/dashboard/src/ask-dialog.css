@@ -1,0 +1,88 @@
+/* A question before something is done, or a short form over the page */
+.ask-backdrop {
+  position: fixed;
+  z-index: 250;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: rgb(7 24 43 / 52%);
+}
+.ask-sheet {
+  width: min(480px, 100%);
+  padding: 32px;
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  font-size: 1rem;
+}
+.ask-sheet :is(h3, strong) {
+  color: inherit;
+}
+.ask-icon {
+  display: block;
+  margin-bottom: 18px;
+}
+.ask-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.5;
+}
+.ask-icon.attention {
+  color: var(--amber);
+}
+.ask-sheet .eyebrow {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.ask-sheet h3 {
+  text-wrap: balance;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.ask-sheet p {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.ask-field {
+  display: grid;
+  gap: 7px;
+  margin-top: 22px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.ask-sheet footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+@media (max-width: 700px) {
+  .ask-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+  .ask-sheet {
+    width: 100%;
+    padding: 28px 22px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+  .ask-sheet footer {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+}

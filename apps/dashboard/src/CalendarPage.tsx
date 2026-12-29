@@ -16,6 +16,7 @@ import {
   type CalendarPage as CalendarData,
 } from '@elise/contracts';
 import { dateLocale, type Locale, t } from './i18n';
+import { useAsk } from './AskDialog';
 import { DataLoadingScreen } from './DataLoadingScreen';
 import { fromHomeClock, toHomeClock } from './home-time';
 import './calendar-page.css';
@@ -42,6 +43,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
   const [data, setData] = useState<CalendarData | null>(null);
   const [view, setView] = useState<'month' | 'list'>('month');
   const [open, setOpen] = useState(false);
+  const { ask, dialog } = useAsk();
   const [editing, setEditing] = useState<CalendarEvent | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -162,11 +164,17 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
     }
   };
   const remove = async (event: CalendarEvent) => {
-    if (busy || !data?.canWrite || !window.confirm(t('calendarPage.deleteThisAppointment'))) return;
-    const selectedScope =
-      event.seriesId && window.confirm(t('calendarPage.deleteTheWholeSeriesCancel'))
-        ? 'SERIES'
-        : 'ONE';
+    if (busy || !data?.canWrite) return;
+    const answer = await ask({
+      text: t('calendarPage.deleteThisAppointment'),
+      icon: <Trash2 />,
+      danger: true,
+      ...(event.seriesId
+        ? { action: t('calendarPage.deleteOnlyThis'), other: t('calendarPage.deleteWholeSeries') }
+        : { action: t('calendarPage.delete') }),
+    });
+    if (!answer) return;
+    const selectedScope = answer.other ? 'SERIES' : 'ONE';
     setBusy(true);
     setError('');
     try {
@@ -423,6 +431,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
           </form>
         </div>
       )}
+      {dialog}
     </main>
   );
 }

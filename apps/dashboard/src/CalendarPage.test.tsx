@@ -34,10 +34,6 @@ describe('Shared calendar web page', () => {
         });
       }),
     );
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
@@ -163,8 +159,10 @@ describe('Shared calendar web page', () => {
       ),
     ).toBe(true);
     act(() => (host.querySelector('.calendar-event') as HTMLButtonElement).click());
+    act(() => (host.querySelector('.calendar-delete') as HTMLButtonElement).click());
+    expect(requests.some((request) => request.method === 'DELETE')).toBe(false);
     await act(async () => {
-      (host.querySelector('.calendar-delete') as HTMLButtonElement).click();
+      document.querySelector<HTMLButtonElement>('.ask-sheet [type="submit"]')!.click();
       await Promise.resolve();
     });
     expect(
@@ -173,5 +171,42 @@ describe('Shared calendar web page', () => {
           request.method === 'DELETE' && request.url === '/api/v1/calendar/appointment-1?scope=ONE',
       ),
     ).toBe(true);
+  });
+  it('asks once whether to delete one visit or the whole series', async () => {
+    const startsAt = new Date();
+    startsAt.setDate(15);
+    startsAt.setHours(10, 30, 0, 0);
+    calendarItems = [
+      {
+        id: 'visit-1',
+        type: 'APPOINTMENT',
+        title: 'Kiné',
+        startsAt: startsAt.toISOString(),
+        endsAt: null,
+        detail: null,
+        notes: null,
+        seriesId: 'series-1',
+        recurrence: 'WEEKLY',
+        recurrenceUntil: null,
+      },
+    ];
+    await act(async () => {
+      root.render(<CalendarPage onBack={() => undefined} />);
+      await Promise.resolve();
+    });
+    act(() => (host.querySelector('.calendar-event') as HTMLButtonElement).click());
+    act(() => (host.querySelector('.calendar-delete') as HTMLButtonElement).click());
+    const choice = (label: string) =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.ask-sheet button')).find(
+        (button) => button.textContent === label,
+      )!;
+    expect(choice('Ce rendez-vous seulement')).toBeTruthy();
+    await act(async () => {
+      choice('Toute la série').click();
+      await Promise.resolve();
+    });
+    expect(
+      requests.filter((request) => request.method === 'DELETE').map((request) => request.url),
+    ).toEqual(['/api/v1/calendar/visit-1?scope=SERIES']);
   });
 });

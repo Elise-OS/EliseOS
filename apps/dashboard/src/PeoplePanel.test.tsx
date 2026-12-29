@@ -93,7 +93,6 @@ describe('PeoplePanel design', () => {
           : Promise.resolve({ ok: true, json: () => Promise.resolve([person]) }),
       ),
     );
-    vi.stubGlobal('confirm', () => true);
     const root = createRoot(container);
     await act(async () => {
       root.render(<PeoplePanel locale="fr" currentRole="OWNER" />);
@@ -102,17 +101,20 @@ describe('PeoplePanel design', () => {
     const suspend = Array.from(
       container.querySelectorAll<HTMLButtonElement>('.people-action-menu button'),
     ).find((button) => button.textContent?.includes('Suspendre'))!;
+    const suspendAndConfirm = async () => {
+      act(() => suspend.click());
+      expect(document.querySelector('.ask-sheet')?.textContent).toContain('Camille Martin');
+      await act(async () => {
+        document.querySelector<HTMLButtonElement>('.ask-sheet [type="submit"]')!.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(document.querySelector('.ask-sheet')).toBeNull();
+    };
 
-    await act(async () => {
-      suspend.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await suspendAndConfirm();
     expect(container.querySelector('[role="alert"]')?.textContent).toBe('Refusé.');
 
-    await act(async () => {
-      suspend.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await suspendAndConfirm();
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       'n’a pas été enregistrée',
     );

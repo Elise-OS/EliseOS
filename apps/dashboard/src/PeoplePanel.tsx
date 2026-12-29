@@ -1,4 +1,4 @@
-import { Button, Card } from '@elise/ui';
+import './people-page.css';
 import {
   Archive,
   Bell,
@@ -7,6 +7,7 @@ import {
   HeartHandshake,
   KeyRound,
   Mail,
+  MoreHorizontal,
   Phone,
   Plus,
   Power,
@@ -16,7 +17,8 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useAsk } from './AskDialog';
 import { type Locale, t as i18nT } from './i18n';
 import { DataLoadingScreen } from './DataLoadingScreen';
 import type { Person, AccessRole, CurrentAccess } from './app-types';
@@ -72,6 +74,22 @@ export function PeoplePanel({
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { ask, dialog } = useAsk();
+  const page = useRef<HTMLElement>(null);
+  const closeMenu = () => {
+    const menu = page.current?.querySelector<HTMLDetailsElement>('.people-action-menu[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  };
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const menu = page.current?.querySelector<HTMLDetailsElement>('.people-action-menu[open]');
+      if (menu && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
   const canManage = currentRole === 'OWNER' || currentRole === 'ADMINISTRATOR';
   const load = useCallback(async () => {
     try {
@@ -203,23 +221,33 @@ export function PeoplePanel({
     person: Person,
     action: 'disable' | 'enable' | 'reset-password' | 'restore',
   ) => {
-    let body: Record<string, string> = { action };
-    if (action === 'reset-password') {
-      const password = window.prompt(i18nT('app.temporaryPassword12CharactersMinimum'));
-      if (password === null) return;
-      if (password.length < 12) {
-        setNotice(i18nT('app.temporaryPassword12CharactersMinimum'));
-        return;
-      }
-      body = { action, temporaryPassword: password };
-    } else if (
-      !window.confirm(
-        action === 'restore'
-          ? i18nT('app.restoreThisProfileAccessWill')
-          : i18nT('app.confirmThisAccessChange'),
-      )
-    )
-      return;
+    const about = `${person.firstName} ${person.lastName}`;
+    const answer = await ask(
+      action === 'reset-password'
+        ? {
+            text: i18nT('app.resetPassword'),
+            about,
+            icon: <KeyRound />,
+            action: i18nT('app.resetPassword'),
+            field: { label: i18nT('app.temporaryPassword12CharactersMinimum'), minLength: 12 },
+          }
+        : action === 'restore'
+          ? {
+              text: i18nT('app.restoreThisProfileAccessWill'),
+              icon: <Archive />,
+              action: i18nT('app.restoreProfile'),
+            }
+          : {
+              text: i18nT('app.confirmThisAccessChange'),
+              about,
+              icon: <Power />,
+              action: action === 'enable' ? i18nT('app.enableAccess') : i18nT('app.suspendAccess'),
+              danger: action === 'disable',
+            },
+    );
+    if (!answer) return;
+    const body =
+      action === 'reset-password' ? { action, temporaryPassword: answer.value } : { action };
     await change(`/api/v1/household/people/${person.id}/access`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
@@ -227,7 +255,13 @@ export function PeoplePanel({
     });
   };
   const archive = async (person: Person) => {
-    if (!window.confirm(i18nT('app.archiveThisProfileItsHistory'))) return;
+    const agreed = await ask({
+      text: i18nT('app.archiveThisProfileItsHistory'),
+      icon: <Archive />,
+      action: i18nT('app.archiveProfile'),
+      danger: true,
+    });
+    if (!agreed) return;
     await change(`/api/v1/household/people/${person.id}`, { method: 'DELETE' });
   };
   const visible = people.filter((person) => {
@@ -260,57 +294,44 @@ export function PeoplePanel({
     return <DataLoadingScreen locale={locale} message={i18nT('app.preparingYourCareCircle')} />;
 
   return (
-    <section className="section-view people-page">
+    <section className="section-view people-page" ref={page}>
       <header className="page-hero people-hero">
-        <div className="page-hero__copy people-title-row">
-          <div>
-            <span className="page-hero__eyebrow">{i18nT('app.careCircle')}</span>
-            <h2 className="page-hero__title">{i18nT('app.people')}</h2>
-            <p className="page-hero__text">{i18nT('app.theRightPeopleWithThe')}</p>
-          </div>
+        <div className="page-hero__copy">
+          <span className="page-hero__eyebrow">{i18nT('app.careCircle')}</span>
+          <h2 className="page-hero__title">{i18nT('app.people')}</h2>
+          <p className="page-hero__text">{i18nT('app.theRightPeopleWithThe')}</p>
         </div>
         {canManage && (
-          <Button className="people-add-button" onClick={() => edit()}>
-            <Plus />
-            {i18nT('app.addPerson')}
-          </Button>
+          <div className="page-hero__actions">
+            <button className="btn btn--primary people-add-button" onClick={() => edit()}>
+              <Plus />
+              {i18nT('app.addPerson')}
+            </button>
+          </div>
         )}
       </header>
       <div className="people-overview" aria-label={i18nT('app.summary')}>
-        <div>
-          <span className="people-overview-icon people-overview-icon--family">
-            <UserRound />
-          </span>
-          <p>
-            <strong>{activePeople}</strong>
-            <span>{i18nT('app.savedPeople')}</span>
-          </p>
-        </div>
-        <i />
-        <div>
-          <span className="people-overview-icon people-overview-icon--access">
-            <ShieldCheck />
-          </span>
-          <p>
-            <strong>{activeAccess}</strong>
-            <span>{i18nT('app.eliseAccess')}</span>
-          </p>
-        </div>
-        <i />
-        <div>
-          <span className="people-overview-icon people-overview-icon--urgent">
-            <Bell />
-          </span>
-          <p>
-            <strong>{emergencyContacts}</strong>
-            <span>{i18nT('app.priorityContacts')}</span>
-          </p>
-        </div>
+        <p>
+          <UserRound aria-hidden="true" />
+          <strong>{activePeople}</strong>
+          <span>{i18nT('app.savedPeople')}</span>
+        </p>
+        <p>
+          <ShieldCheck aria-hidden="true" />
+          <strong>{activeAccess}</strong>
+          <span>{i18nT('app.eliseAccess')}</span>
+        </p>
+        <p>
+          <Bell aria-hidden="true" />
+          <strong>{emergencyContacts}</strong>
+          <span>{i18nT('app.priorityContacts')}</span>
+        </p>
       </div>
       <div className="people-toolbar">
         <label className="people-search">
           <Search />
           <input
+            className="field-input"
             aria-label={i18nT('app.search')}
             type="search"
             placeholder={i18nT('app.searchByNameRelationshipOr')}
@@ -318,11 +339,11 @@ export function PeoplePanel({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <div role="group" aria-label={i18nT('app.filterList')}>
+        <div className="segmented" role="group" aria-label={i18nT('app.filterList')}>
           {(Object.keys(filters) as Array<keyof typeof filters>).map((value) => (
             <button
               type="button"
-              className={filter === value ? 'is-active' : ''}
+              aria-pressed={filter === value}
               key={value}
               onClick={() => setFilter(value)}
             >
@@ -339,7 +360,7 @@ export function PeoplePanel({
       <div className="people-card-grid">
         {!loading &&
           visible.map((person) => (
-            <Card
+            <article
               className={`people-card role-card-${person.role ?? 'NONE'}${person.accessDisabled || person.archived ? ' is-disabled' : ''}`}
               key={person.id}
             >
@@ -360,7 +381,6 @@ export function PeoplePanel({
               </div>
               <div className="people-badges">
                 <span className={`people-role role-${person.role ?? 'NONE'}`}>
-                  {personRoleIcon(person.role)}
                   {personRoleLabel(person.role)}
                 </span>
                 {person.isEmergency && (
@@ -390,7 +410,9 @@ export function PeoplePanel({
                 )}
               </div>
               <div className="people-card-footer">
-                <span className={`people-access-state${person.accessDisabled ? ' is-off' : ''}`}>
+                <span
+                  className={`people-access-state${person.accessDisabled ? ' is-off' : person.hasAccount ? ' is-on' : ''}`}
+                >
                   <i />
                   {person.hasAccount
                     ? person.accessDisabled
@@ -400,13 +422,19 @@ export function PeoplePanel({
                 </span>
                 {canManage && !person.isCurrentUser && (
                   <div className="people-actions">
-                    <button className="people-edit" onClick={() => edit(person)}>
+                    <button className="btn btn--quiet people-edit" onClick={() => edit(person)}>
                       {i18nT('app.viewProfile')}
                       <ChevronRight aria-hidden="true" />
                     </button>
-                    <details className="people-action-menu">
-                      <summary aria-label={i18nT('app.moreActions')}>•••</summary>
-                      <div>
+                    <details
+                      className="people-action-menu"
+                      name="people-actions"
+                      onKeyDown={(event) => event.key === 'Escape' && closeMenu()}
+                    >
+                      <summary className="icon-btn" aria-label={i18nT('app.moreActions')}>
+                        <MoreHorizontal />
+                      </summary>
+                      <div role="presentation" onClick={closeMenu}>
                         {person.archived ? (
                           <button onClick={() => void access(person, 'restore')}>
                             <Archive />
@@ -442,16 +470,14 @@ export function PeoplePanel({
                 )}
                 {person.isCurrentUser && <small>{i18nT('app.yourAccount')}</small>}
               </div>
-            </Card>
+            </article>
           ))}
         {!loading && visible.length === 0 && (
-          <Card className="people-empty">
-            <span>
-              <UsersRound />
-            </span>
+          <div className="people-empty">
+            <UsersRound aria-hidden="true" />
             <h3>{i18nT('app.noOneMatchesThisView')}</h3>
             <p>{i18nT('app.changeYourSearchOrChoose')}</p>
-          </Card>
+          </div>
         )}
       </div>
       {editor && (
@@ -471,7 +497,11 @@ export function PeoplePanel({
                     : `${editor.firstName} ${editor.lastName}`}
                 </h2>
               </div>
-              <button aria-label={i18nT('app.close')} onClick={() => setEditor(null)}>
+              <button
+                className="icon-btn"
+                aria-label={i18nT('app.close')}
+                onClick={() => setEditor(null)}
+              >
                 <X />
               </button>
             </header>
@@ -480,6 +510,7 @@ export function PeoplePanel({
                 <label>
                   {i18nT('app.firstName')}
                   <input
+                    className="field-input"
                     autoFocus
                     value={draft.firstName}
                     onChange={(e) => setDraft({ ...draft, firstName: e.target.value })}
@@ -488,6 +519,7 @@ export function PeoplePanel({
                 <label>
                   {i18nT('app.lastName')}
                   <input
+                    className="field-input"
                     value={draft.lastName}
                     onChange={(e) => setDraft({ ...draft, lastName: e.target.value })}
                   />
@@ -495,6 +527,7 @@ export function PeoplePanel({
                 <label>
                   {i18nT('app.phone')}
                   <input
+                    className="field-input"
                     type="tel"
                     value={draft.phone}
                     onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
@@ -503,6 +536,7 @@ export function PeoplePanel({
                 <label>
                   Email
                   <input
+                    className="field-input"
                     type="email"
                     value={draft.email}
                     onChange={(e) => setDraft({ ...draft, email: e.target.value })}
@@ -511,6 +545,7 @@ export function PeoplePanel({
                 <label className="wide">
                   {i18nT('app.relationship')}
                   <input
+                    className="field-input"
                     value={draft.relation}
                     onChange={(e) => setDraft({ ...draft, relation: e.target.value })}
                   />
@@ -518,6 +553,7 @@ export function PeoplePanel({
               </div>
               <label className="people-check">
                 <input
+                  className="switch"
                   type="checkbox"
                   checked={draft.isEmergency}
                   onChange={(e) => setDraft({ ...draft, isEmergency: e.target.checked })}
@@ -530,6 +566,7 @@ export function PeoplePanel({
               {(editor === 'new' || !editor.hasAccount) && (
                 <label className="people-check">
                   <input
+                    className="switch"
                     type="checkbox"
                     checked={draft.hasAccess}
                     onChange={(e) => setDraft({ ...draft, hasAccess: e.target.checked })}
@@ -546,6 +583,7 @@ export function PeoplePanel({
                     <label>
                       {i18nT('app.role')}
                       <select
+                        className="field-input"
                         value={draft.role}
                         onChange={(e) => setDraft({ ...draft, role: e.target.value as AccessRole })}
                       >
@@ -561,6 +599,7 @@ export function PeoplePanel({
                         <label>
                           {i18nT('app.username')}
                           <input
+                            className="field-input"
                             value={draft.username}
                             onChange={(e) => setDraft({ ...draft, username: e.target.value })}
                           />
@@ -568,6 +607,7 @@ export function PeoplePanel({
                         <label className="wide">
                           {i18nT('app.temporaryPassword')}
                           <input
+                            className="field-input"
                             type="password"
                             minLength={12}
                             value={draft.temporaryPassword}
@@ -580,19 +620,24 @@ export function PeoplePanel({
                     )}
                   </div>
                 )}
-              {error && <p className="form-error">{error}</p>}
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
               <footer>
-                <Button type="button" className="button-secondary" onClick={() => setEditor(null)}>
+                <button type="button" className="btn" onClick={() => setEditor(null)}>
                   {i18nT('app.cancel')}
-                </Button>
-                <Button disabled={saving}>
+                </button>
+                <button type="submit" className="btn btn--primary" disabled={saving}>
                   {saving ? i18nT('app.saving') : i18nT('app.save')}
-                </Button>
+                </button>
               </footer>
             </form>
           </div>
         </div>
       )}
+      {dialog}
     </section>
   );
 }

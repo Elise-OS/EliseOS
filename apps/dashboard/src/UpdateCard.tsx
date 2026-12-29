@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useAsk } from './AskDialog';
 import { type Locale, t } from './i18n';
 
 interface UpdateCardProps {
@@ -78,6 +79,7 @@ export function UpdateCard({
   onDeleteCredentials,
   onInstall,
 }: UpdateCardProps) {
+  const { ask, dialog } = useAsk();
   const [username, setUsername] = useState('');
   const [token, setToken] = useState('');
   const [credentialsOpen, setCredentialsOpen] = useState(false);
@@ -145,15 +147,15 @@ export function UpdateCard({
   const ringLength = 2 * Math.PI * ringRadius;
   const ringValue = tone === 'ok' ? 100 : installing && progress != null ? progress : null;
 
-  const confirmInstall = () => {
-    if (!status?.latestVersion) return;
-    if (
-      window.confirm(
-        t('updateCard.installNowEliseWillBriefly', { latestVersion: status.latestVersion }),
-      )
-    ) {
-      onInstall(status.latestVersion);
-    }
+  const confirmInstall = async () => {
+    const version = status?.latestVersion;
+    if (!version) return;
+    const agreed = await ask({
+      text: t('updateCard.installNowEliseWillBriefly', { latestVersion: version }),
+      icon: <Download />,
+      action: t('updateCard.install', { latestVersion: version }),
+    });
+    if (agreed) onInstall(version);
   };
 
   return (
@@ -238,7 +240,11 @@ export function UpdateCard({
 
           <div className="update-hero-actions">
             {available && !installing && (
-              <Button className="update-install-button" onClick={confirmInstall} disabled={running}>
+              <Button
+                className="update-install-button"
+                onClick={() => void confirmInstall()}
+                disabled={running}
+              >
                 <Download /> {t('updateCard.install', { latestVersion: status?.latestVersion })}
               </Button>
             )}
@@ -400,6 +406,7 @@ export function UpdateCard({
           </details>
         )}
       </div>
+      {dialog}
     </details>
   );
 }
