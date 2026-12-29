@@ -2,8 +2,9 @@
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MedicationItem } from './app-types';
+import type { MedicationDoseItem, MedicationItem } from './app-types';
 import { MedicationPanel } from './MedicationPanel';
 
 const treatment = (overrides: Partial<MedicationItem> = {}): MedicationItem => ({
@@ -88,5 +89,34 @@ describe('treatments being followed', () => {
     expect(container.textContent).toContain('Traitement du matin');
     expect(container.textContent).not.toContain('Ancien traitement');
     expect(button('Arrêter')).toBeUndefined();
+  });
+});
+
+describe('history of the doses', () => {
+  it('leaves out the doses that have not come yet', () => {
+    const dose = (name: string, offset: number) =>
+      ({
+        id: name,
+        scheduledFor: new Date(Date.now() + offset).toISOString(),
+        status: offset > 0 ? 'PENDING' : 'TAKEN',
+        confirmedBy: null,
+        schedule: { medication: { name, dosage: '1 comprimé', instructions: null } },
+      }) as unknown as MedicationDoseItem;
+    const page = document.createElement('div');
+    page.innerHTML = renderToStaticMarkup(
+      <MedicationPanel
+        locale="fr"
+        medications={[treatment()]}
+        doses={[dose('Hier', -86_400_000), dose('Demain', 86_400_000)]}
+        submitting={false}
+        notice=""
+        onCreate={() => Promise.resolve(true)}
+        onConfirm={() => undefined}
+        onSkip={() => undefined}
+      />,
+    );
+    const history = page.querySelector('.dose-history')?.textContent;
+    expect(history).toContain('Hier');
+    expect(history).not.toContain('Demain');
   });
 });

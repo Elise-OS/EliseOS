@@ -18,7 +18,7 @@
   box-shadow: var(--shadow-3);
   font-size: 1rem;
 }
-.ask-sheet :is(h3, strong) {
+.ask-sheet :is(h2, h3, strong) {
   color: inherit;
 }
 .ask-icon {
@@ -41,7 +41,7 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
-.ask-sheet h3 {
+.ask-sheet :is(h2, h3) {
   text-wrap: balance;
   margin: 0;
   font-family: var(--font-display);

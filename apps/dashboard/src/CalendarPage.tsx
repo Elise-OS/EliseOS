@@ -19,6 +19,7 @@ import { dateLocale, type Locale, t } from './i18n';
 import { useAsk } from './AskDialog';
 import { DataLoadingScreen } from './DataLoadingScreen';
 import { fromHomeClock, toHomeClock } from './home-time';
+import './ask-dialog.css';
 import './calendar-page.css';
 import { subscribeRealtime } from './realtime';
 
@@ -376,8 +377,8 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
         </section>
       )}
       {open && (
-        <div className="calendar-modal-backdrop" role="presentation">
-          <form className="calendar-modal" onSubmit={(event) => void submit(event)}>
+        <div className="ask-backdrop" role="presentation">
+          <form className="ask-sheet calendar-modal" onSubmit={(event) => void submit(event)}>
             <header>
               <h2>
                 {editing ? t('calendarPage.editAppointment') : t('calendarPage.addAnAppointment')}
@@ -388,7 +389,7 @@ export function CalendarPage({ locale = 'fr', onBack }: { locale?: Locale; onBac
                 aria-label={t('calendarPage.cancel')}
                 onClick={() => setOpen(false)}
               >
-                <X />
+                <X aria-hidden="true" />
               </button>
             </header>
             <label>

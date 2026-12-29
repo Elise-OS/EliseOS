@@ -162,7 +162,9 @@ describe('Shared calendar web page', () => {
     act(() => (host.querySelector('.calendar-delete') as HTMLButtonElement).click());
     expect(requests.some((request) => request.method === 'DELETE')).toBe(false);
     await act(async () => {
-      document.querySelector<HTMLButtonElement>('.ask-sheet [type="submit"]')!.click();
+      document
+        .querySelector<HTMLButtonElement>('.ask-sheet:not(.calendar-modal) [type="submit"]')!
+        .click();
       await Promise.resolve();
     });
     expect(

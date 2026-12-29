@@ -1,5 +1,5 @@
-import { Card } from '@elise/ui';
-import { ChevronRight, DoorOpen, Maximize2, Play, Tv, Video, X } from 'lucide-react';
+import './cameras-page.css';
+import { ChevronRight, DoorOpen, Maximize2, Play, Video, VideoOff, X } from 'lucide-react';
 import { dateLocale, type Locale, t as i18nT } from './i18n';
 import type { CameraItem, CameraSession, CameraRecording } from './app-types';
 
@@ -34,26 +34,23 @@ export function CamerasPanel({
   };
 
   return (
-    <section className="section-view camera-page camera-page--designed">
+    <section className="section-view camera-page">
       <header className="page-hero camera-hero">
-        <div className="page-hero__copy camera-hero-main">
-          <span className="camera-hero-icon">
+        <div className="page-hero__copy">
+          <span className="page-hero__eyebrow">{i18nT('app.homeCameras')}</span>
+          <h1 className="page-hero__title">
             <Video aria-hidden="true" />
-          </span>
-          <div>
-            <span className="page-hero__eyebrow">{i18nT('app.homeCameras')}</span>
-            <h1 className="page-hero__title">{i18nT('app.cameras')}</h1>
-            <p className="page-hero__text">{i18nT('app.liveStreamsAndClipsTriggered')}</p>
-          </div>
+            {i18nT('app.cameras')}
+          </h1>
+          <p className="page-hero__text">{i18nT('app.liveStreamsAndClipsTriggered')}</p>
         </div>
-        <div className="page-hero__actions camera-hero-actions">
-          <span className="camera-online-count">
-            <span className="camera-online-dot" />
+        <div className="page-hero__actions">
+          <span className={`camera-online-count ${onlineCameras ? 'is-online' : ''}`}>
             {onlineCameras} {i18nT('app.online')}
           </span>
           <button
             type="button"
-            className="camera-primary-action"
+            className="btn"
             onClick={() => {
               const page = document.querySelector<HTMLElement>('.camera-page');
               if (page?.requestFullscreen) void page.requestFullscreen().catch(() => undefined);
@@ -66,44 +63,26 @@ export function CamerasPanel({
       </header>
 
       {notice && (
-        <p className="form-notice camera-notice" role="status">
+        <p className="camera-notice" role="status">
           {notice}
         </p>
       )}
 
-      <section className="camera-panel-card camera-live-section">
-        <div className="camera-section-heading">
-          <div className="camera-section-title">
-            <span className="camera-section-icon">
-              <Tv aria-hidden="true" />
-            </span>
-            <div>
-              <h2>{i18nT('app.liveStreams')}</h2>
-              <p>{i18nT('app.selectACameraToOpen')}</p>
-            </div>
-          </div>
-        </div>
+      <section className="camera-section">
+        <h2>{i18nT('app.liveStreams')}</h2>
+        <p>{i18nT('app.selectACameraToOpen')}</p>
         {cameras.length ? (
           <div className="camera-live-grid">
             {cameras.map((camera) => {
               const unavailable =
                 camera.privacyMode || camera.status === 'OFFLINE' || !camera.capabilities.live;
               return (
-                <article
-                  className={`camera-live-card ${camera.privacyMode ? 'is-private' : ''}`}
-                  key={camera.id}
-                >
+                <article className="camera-live-card" key={camera.id}>
                   <div className="camera-live-card-heading">
-                    <div className="camera-room-name">
-                      <span className="camera-room-icon">
-                        <Video aria-hidden="true" />
-                      </span>
-                      <h3>{camera.room?.name ?? i18nT('app.noRoom')}</h3>
-                    </div>
+                    <h3>{camera.room?.name ?? i18nT('app.noRoom')}</h3>
                     <span
-                      className={`camera-live-status ${camera.status === 'ONLINE' && !camera.privacyMode ? 'is-online' : ''}`}
+                      className={`camera-live-status ${camera.privacyMode ? '' : camera.status === 'ONLINE' ? 'is-online' : 'is-attention'}`}
                     >
-                      <span />
                       {camera.privacyMode
                         ? i18nT('app.privacy')
                         : camera.status === 'ONLINE'
@@ -113,29 +92,32 @@ export function CamerasPanel({
                             : i18nT('app.cameraNeedsChecking')}
                     </span>
                   </div>
-                  <div className="camera-preview">
-                    <button
-                      type="button"
-                      className="camera-preview-main"
-                      disabled={unavailable}
-                      onClick={() => onOpen(camera.id)}
-                      aria-label={`${i18nT('app.openLiveStreamFor')} ${camera.name}`}
-                    >
-                      <span className="camera-preview-scene">
-                        <Video aria-hidden="true" />
-                      </span>
-                      <span className="camera-preview-label">
-                        {camera.privacyMode
-                          ? i18nT('app.privacyModeEnabled')
-                          : unavailable
-                            ? i18nT('app.streamUnavailable')
-                            : i18nT('app.openLiveStream')}
-                      </span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="camera-preview-main"
+                    disabled={unavailable}
+                    onClick={() => onOpen(camera.id)}
+                    aria-label={`${i18nT('app.openLiveStreamFor')} ${camera.name}`}
+                  >
+                    <span>
+                      {unavailable ? <VideoOff aria-hidden="true" /> : <Play aria-hidden="true" />}
+                    </span>
+                    <span>
+                      {camera.privacyMode
+                        ? i18nT('app.privacyModeEnabled')
+                        : unavailable
+                          ? i18nT('app.streamUnavailable')
+                          : i18nT('app.openLiveStream')}
+                    </span>
+                  </button>
                   <div className="camera-live-card-footer">
                     <strong>{camera.name}</strong>
-                    <button type="button" disabled={unavailable} onClick={() => onOpen(camera.id)}>
+                    <button
+                      className="btn btn--quiet"
+                      type="button"
+                      disabled={unavailable}
+                      onClick={() => onOpen(camera.id)}
+                    >
                       {i18nT('app.openLive')} <ChevronRight aria-hidden="true" />
                     </button>
                   </div>
@@ -144,7 +126,7 @@ export function CamerasPanel({
             })}
           </div>
         ) : (
-          <div className="camera-empty camera-empty--inline">
+          <div className="camera-empty">
             <Video aria-hidden="true" />
             <div>
               <h3>{i18nT('app.noCamerasConnected')}</h3>
@@ -154,18 +136,9 @@ export function CamerasPanel({
         )}
       </section>
 
-      <section className="camera-panel-card camera-recordings-section">
-        <div className="camera-section-heading camera-recordings-heading">
-          <div className="camera-section-title">
-            <span className="camera-section-icon camera-section-icon--blue">
-              <Play aria-hidden="true" />
-            </span>
-            <div>
-              <h2>{i18nT('app.recordings')}</h2>
-              <p>{i18nT('app.n30SecondSilentVideoClips')}</p>
-            </div>
-          </div>
-        </div>
+      <section className="camera-section">
+        <h2>{i18nT('app.recordings')}</h2>
+        <p>{i18nT('app.n30SecondSilentVideoClips')}</p>
         <div className="camera-recordings-grid">
           {recordings.map((recording) => (
             <article className="camera-recording-item" key={recording.id}>
@@ -180,7 +153,7 @@ export function CamerasPanel({
                 <strong>
                   {recording.cameraName} · {recording.roomName ?? i18nT('app.noRoom')}
                 </strong>
-                <span className="camera-recording-tag camera-recording-tag--attention">
+                <span className="camera-recording-tag">
                   <DoorOpen aria-hidden="true" />
                   {i18nT('app.mainEntranceOpened')}
                 </span>
@@ -190,31 +163,30 @@ export function CamerasPanel({
               </div>
             </article>
           ))}
-          {!recordings.length && (
-            <div className="camera-recordings-empty">
-              <Play aria-hidden="true" />
-              <span>{i18nT('app.clipsWillAppearHereAfter')}</span>
-            </div>
-          )}
         </div>
+        {!recordings.length && (
+          <div className="camera-empty">
+            <Play aria-hidden="true" />
+            <p>{i18nT('app.clipsWillAppearHereAfter')}</p>
+          </div>
+        )}
       </section>
 
       {session && selectedCamera && (
-        <Card className="camera-viewer-card">
+        <section className="camera-section camera-viewer-card">
           <div className="camera-viewer-heading">
             <div>
-              <span className="camera-live-dot" />
-              <span className="eyebrow">{i18nT('app.live')}</span>
+              <span className="camera-viewer-live">{i18nT('app.live')}</span>
               <h2>{selectedCamera.name}</h2>
               <p>{selectedCamera.room?.name}</p>
             </div>
             <button
               type="button"
-              className="camera-close"
+              className="icon-btn"
               onClick={onClose}
               aria-label={i18nT('app.closeLiveStream')}
             >
-              <X />
+              <X aria-hidden="true" />
             </button>
           </div>
           <div className="camera-frame">
@@ -226,10 +198,8 @@ export function CamerasPanel({
               referrerPolicy="no-referrer"
             />
           </div>
-          <div className="camera-viewer-actions">
-            <small>{i18nT('app.recordingsContainVideoOnly')}</small>
-          </div>
-        </Card>
+          <small>{i18nT('app.recordingsContainVideoOnly')}</small>
+        </section>
       )}
     </section>
   );

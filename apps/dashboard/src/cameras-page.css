@@ -1,0 +1,308 @@
+/* « Caméras »: the pictures come first, everything around them stays quiet. */
+.camera-page {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.camera-page :is(h2, h3, p, strong) {
+  color: inherit;
+}
+.camera-hero .page-hero__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.camera-hero .page-hero__title svg {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+.camera-online-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 10px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.camera-online-count::before,
+.camera-live-status::before {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink-4);
+  content: '';
+}
+.camera-online-count.is-online::before,
+.camera-live-status.is-online::before {
+  background: var(--ok-mid);
+}
+.camera-notice {
+  margin: 0 0 24px;
+  color: var(--ink-2);
+}
+.camera-section {
+  padding-bottom: 48px;
+}
+.camera-section + .camera-section {
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.camera-section > h2,
+.camera-viewer-heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.camera-section > p {
+  max-width: 68ch;
+  margin: 4px 0 24px;
+  color: var(--ink-2);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* One camera each */
+.camera-live-grid,
+.camera-recordings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 32px 24px;
+}
+.camera-live-card,
+.camera-recording-item {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.camera-live-card-heading,
+.camera-live-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.camera-live-card-heading {
+  margin-bottom: 12px;
+}
+.camera-live-card-heading h3 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.camera-live-status {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.camera-live-status.is-online {
+  color: var(--ok);
+}
+.camera-live-status.is-attention {
+  color: var(--warn);
+  font-weight: 600;
+}
+.camera-live-status.is-attention::before {
+  background: var(--amber);
+}
+.camera-preview-main {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-xl);
+  color: #fff;
+  background: var(--night);
+  font: 600 1rem / 1.3 var(--font-text);
+  cursor: pointer;
+}
+.camera-preview-main > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 1.5px solid rgb(255 255 255 / 38%);
+  border-radius: 50%;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+.camera-preview-main svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.6;
+}
+.camera-preview-main:hover:not(:disabled) > span:first-child {
+  border-color: #fff;
+  background: rgb(255 255 255 / 14%);
+}
+.camera-preview-main:disabled {
+  color: var(--ink-2);
+  background: var(--fill);
+  font-weight: 500;
+  cursor: default;
+}
+.camera-preview-main:disabled > span:first-child {
+  border-color: var(--line-strong);
+  color: var(--ink-3);
+}
+.camera-live-card-footer {
+  margin-top: 4px;
+}
+.camera-live-card-footer strong {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.camera-live-card-footer .btn {
+  margin-right: -12px;
+}
+
+/* Clips */
+.camera-recording-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-l);
+  background: var(--night);
+  object-fit: cover;
+}
+.camera-recording-copy {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+}
+.camera-recording-copy > strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.camera-recording-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+}
+.camera-recording-tag svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ink-3);
+  stroke-width: 1.75;
+}
+.camera-recording-copy > small {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+
+/* Nothing yet */
+.camera-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  max-width: 62ch;
+}
+.camera-empty > svg {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--ink-3);
+  stroke-width: 1.4;
+}
+.camera-empty h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.camera-empty p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+/* The camera being watched */
+.camera-viewer-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+.camera-viewer-heading p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+.camera-viewer-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.camera-viewer-live::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--alert);
+  content: '';
+}
+.camera-frame {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-xl);
+  background: var(--night);
+}
+.camera-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.camera-viewer-card > small {
+  display: block;
+  margin-top: 14px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+
+/* Filling the screen: the page keeps its white sheet and can still scroll. */
+.camera-page:fullscreen {
+  overflow: auto;
+  padding: 0 40px;
+  background: var(--surface);
+}
+
+@media (max-width: 700px) {
+  .camera-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .camera-hero .page-hero__actions {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .camera-page:fullscreen {
+    padding: 0 16px;
+  }
+}

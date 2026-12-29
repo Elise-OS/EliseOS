@@ -1,6 +1,6 @@
-import { Button, Card, StatusPill } from '@elise/ui';
-import { CircleCheck, Pill } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import './medication-page.css';
+import { CircleAlert, CircleCheck, CircleMinus, Clock3, Pill } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { dateLocale, type Locale, t as i18nT } from './i18n';
 import type { MedicationItem, MedicationDoseItem, MedicationDraft } from './app-types';
 import { time } from './app-labels';
@@ -20,6 +20,33 @@ export function medicationStatusLabel(status: MedicationDoseItem['status']): str
     SKIPPED: () => i18nT('app.medicationStatusLabel.labels.SKIPPED'),
   } as const;
   return labels[status]();
+}
+
+const doseIcons = {
+  PENDING: Clock3,
+  TAKEN: CircleCheck,
+  MISSED: CircleAlert,
+  SKIPPED: CircleMinus,
+} as const;
+
+/** What became of a dose: one icon, one word. */
+function DoseState({
+  status,
+  children,
+}: {
+  status: MedicationDoseItem['status'];
+  children?: ReactNode;
+}) {
+  const Icon = doseIcons[status];
+  return (
+    <span className={`dose-state is-${status.toLowerCase()}`}>
+      <Icon aria-hidden="true" />
+      <span>
+        {medicationStatusLabel(status)}
+        {children}
+      </span>
+    </span>
+  );
 }
 
 /** Minutes of the day, as entered: 510 is 08:30 in the home, whatever the clock of the phone. */
@@ -50,8 +77,8 @@ function CurrentTreatments({
     }
   };
   return (
-    <Card className="medication-history-card">
-      <span className="eyebrow">{i18nT('app.treatmentsFollowed')}</span>
+    <section className="medication-history-card">
+      <span className="medication-kicker">{i18nT('app.treatmentsFollowed')}</span>
       <h2>{i18nT('app.currentTreatments')}</h2>
       <div className="treatment-list">
         {medications.map((medication) => (
@@ -71,35 +98,40 @@ function CurrentTreatments({
                 ))}
             </span>
             {onStop && asked !== medication.id && (
-              <Button
+              <button
                 type="button"
-                className="button-secondary"
+                className="btn"
                 aria-label={i18nT('app.stopTreatmentNamed', { name: medication.name })}
                 onClick={() => setAsked(medication.id)}
               >
                 {i18nT('app.stopTreatment')}
-              </Button>
+              </button>
             )}
             {onStop && asked === medication.id && (
               <div className="treatment-stop" role="group">
                 <p>{i18nT('app.stopTreatmentQuestion')}</p>
-                <Button type="button" disabled={stopping} onClick={() => void stop(medication.id)}>
-                  {i18nT('app.confirmStopTreatment')}
-                </Button>
-                <Button
+                <button
+                  className="btn btn--danger"
                   type="button"
-                  className="button-secondary"
+                  disabled={stopping}
+                  onClick={() => void stop(medication.id)}
+                >
+                  {i18nT('app.confirmStopTreatment')}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
                   disabled={stopping}
                   onClick={() => setAsked(null)}
                 >
                   {i18nT('app.cancel')}
-                </Button>
+                </button>
               </div>
             )}
           </article>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -137,6 +169,8 @@ export function MedicationPanel({
     (left, right) => new Date(left.scheduledFor).getTime() - new Date(right.scheduledFor).getTime(),
   );
   const followed = medications.filter((medication) => medication.active);
+  // The list also holds tomorrow's doses: what has not come yet is not history.
+  const past = ordered.filter((dose) => new Date(dose.scheduledFor).getTime() <= Date.now());
   const todayKey = dateKey(new Date());
   const todayDoses = ordered.filter((dose) => dateKey(new Date(dose.scheduledFor)) === todayKey);
   const focusDose =
@@ -187,18 +221,14 @@ export function MedicationPanel({
       </header>
 
       <div className="medication-layout">
-        <Card className={`next-dose-card ${focusDose?.status === 'MISSED' ? 'is-late' : ''}`}>
+        <section className={`next-dose-card ${focusDose?.status === 'MISSED' ? 'is-late' : ''}`}>
           <div className="next-dose-topline">
-            <span className="eyebrow">
+            <span className="medication-kicker">
               {focusDose?.status === 'MISSED'
                 ? i18nT('app.aGentleCheckMayHelp')
                 : i18nT('app.nextDose')}
             </span>
-            {focusDose && (
-              <StatusPill tone={focusDose.status === 'MISSED' ? 'attention' : 'neutral'}>
-                {medicationStatusLabel(focusDose.status)}
-              </StatusPill>
-            )}
+            {focusDose && <DoseState status={focusDose.status} />}
           </div>
           {focusDose ? (
             <>
@@ -212,22 +242,22 @@ export function MedicationPanel({
                 <p className="dose-caution">{i18nT('app.thisDoseHasNotBeen')}</p>
               )}
               <div className="dose-actions">
-                <Button type="button" onClick={() => onConfirm(focusDose.id)}>
-                  <CircleCheck />
-                  {i18nT('app.confirmDose')}
-                </Button>
-                <Button
+                <button
+                  className="btn btn--primary"
                   type="button"
-                  className="button-secondary"
-                  onClick={() => onSkip(focusDose.id)}
+                  onClick={() => onConfirm(focusDose.id)}
                 >
+                  <CircleCheck aria-hidden="true" />
+                  {i18nT('app.confirmDose')}
+                </button>
+                <button type="button" className="btn" onClick={() => onSkip(focusDose.id)}>
                   {i18nT('app.markAsSkipped')}
-                </Button>
+                </button>
               </div>
             </>
           ) : (
             <div className="medication-empty">
-              <Pill />
+              <Pill aria-hidden="true" />
               <h2>{i18nT('app.noUpcomingDoseToday')}</h2>
               <p>
                 {followed.length === 0
@@ -241,10 +271,10 @@ export function MedicationPanel({
               {notice}
             </p>
           )}
-        </Card>
+        </section>
 
-        <Card className="medication-today-card">
-          <span className="eyebrow">{i18nT('app.today')}</span>
+        <section className="medication-today-card">
+          <span className="medication-kicker">{i18nT('app.today')}</span>
           <h2>{i18nT('app.doseTimeline')}</h2>
           <div className="dose-summary" aria-label={i18nT('app.doseSummary')}>
             <span>
@@ -262,7 +292,7 @@ export function MedicationPanel({
           </div>
           <div className="dose-list">
             {todayDoses.length === 0 ? (
-              <p className="empty-state">{i18nT('app.noDosePlannedToday')}</p>
+              <p className="medication-nothing">{i18nT('app.noDosePlannedToday')}</p>
             ) : (
               todayDoses.map((dose) => (
                 <article className={`dose-row status-${dose.status.toLowerCase()}`} key={dose.id}>
@@ -271,14 +301,12 @@ export function MedicationPanel({
                     <strong>{dose.schedule.medication.name}</strong>
                     <small>{dose.schedule.medication.dosage}</small>
                   </span>
-                  <StatusPill tone={dose.status === 'MISSED' ? 'attention' : 'neutral'}>
-                    {medicationStatusLabel(dose.status)}
-                  </StatusPill>
+                  <DoseState status={dose.status} />
                 </article>
               ))
             )}
           </div>
-        </Card>
+        </section>
       </div>
 
       <div className="medication-secondary-grid">
@@ -286,11 +314,11 @@ export function MedicationPanel({
           {followed.length > 0 && (
             <CurrentTreatments medications={followed} dayNames={fullDayLabels} onStop={onStop} />
           )}
-          <Card className="medication-history-card">
-            <span className="eyebrow">{i18nT('app.lastSevenDays')}</span>
+          <section className="medication-history-card">
+            <span className="medication-kicker">{i18nT('app.lastSevenDays')}</span>
             <h2>{i18nT('app.history')}</h2>
             <div className="dose-history">
-              {[...ordered]
+              {[...past]
                 .reverse()
                 .slice(0, 12)
                 .map((dose) => (
@@ -305,28 +333,28 @@ export function MedicationPanel({
                     </time>
                     <span>
                       <strong>{dose.schedule.medication.name}</strong>
-                      <small>
-                        {medicationStatusLabel(dose.status)}
+                      <DoseState status={dose.status}>
                         {dose.confirmedBy ? ` · ${dose.confirmedBy.displayName}` : ''}
-                      </small>
+                      </DoseState>
                     </span>
                   </article>
                 ))}
-              {ordered.length === 0 && (
-                <p className="empty-state">{i18nT('app.historyWillAppearAsDoses')}</p>
+              {past.length === 0 && (
+                <p className="medication-nothing">{i18nT('app.historyWillAppearAsDoses')}</p>
               )}
             </div>
-          </Card>
+          </section>
         </div>
 
-        <Card className="medication-form-card">
-          <span className="eyebrow">{i18nT('app.newReminder')}</span>
+        <section className="medication-form-card">
+          <span className="medication-kicker">{i18nT('app.newReminder')}</span>
           <h2>{i18nT('app.addATreatment')}</h2>
           <p>{i18nT('app.onlyCopyInformationAlreadyProvided')}</p>
           <form onSubmit={(event) => void submit(event)}>
             <label>
               {i18nT('app.treatmentName')}
               <input
+                className="field-input"
                 required
                 maxLength={150}
                 value={draft.name}
@@ -336,6 +364,7 @@ export function MedicationPanel({
             <label>
               {i18nT('app.prescribedDosage')}
               <input
+                className="field-input"
                 required
                 maxLength={150}
                 placeholder={i18nT('app.eG1Tablet')}
@@ -346,6 +375,7 @@ export function MedicationPanel({
             <label>
               {i18nT('app.instructionsOptional')}
               <textarea
+                className="field-input"
                 maxLength={1000}
                 value={draft.instructions}
                 onChange={(event) => setDraft({ ...draft, instructions: event.target.value })}
@@ -355,6 +385,7 @@ export function MedicationPanel({
               <label>
                 {i18nT('app.scheduledTime')}
                 <input
+                  className="field-input"
                   type="time"
                   required
                   value={draft.time}
@@ -364,6 +395,7 @@ export function MedicationPanel({
               <label>
                 {i18nT('app.confirmationWindow')}
                 <select
+                  className="field-input"
                   value={draft.graceMinutes}
                   onChange={(event) =>
                     setDraft({ ...draft, graceMinutes: Number(event.target.value) })
@@ -391,11 +423,11 @@ export function MedicationPanel({
                 ))}
               </div>
             </fieldset>
-            <Button type="submit" disabled={submitting}>
+            <button className="btn btn--primary" type="submit" disabled={submitting}>
               {submitting ? i18nT('app.adding') : i18nT('app.addTreatment')}
-            </Button>
+            </button>
           </form>
-        </Card>
+        </section>
       </div>
     </section>
   );

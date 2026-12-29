@@ -1,0 +1,391 @@
+/* « Médicaments »: the next dose first, then the day, the treatments and the past week. */
+.medication-page {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.medication-page :is(h2, h3, p, strong) {
+  color: inherit;
+}
+.medication-layout,
+.medication-secondary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+}
+.medication-secondary-grid {
+  align-items: start;
+  border-top: 1px solid var(--line);
+  padding-bottom: 56px;
+}
+.next-dose-card {
+  padding: 8px 56px 48px 0;
+}
+.medication-today-card {
+  padding: 8px 0 48px 56px;
+  border-left: 1px solid var(--line);
+}
+.medication-column {
+  display: grid;
+  gap: 48px;
+  min-width: 0;
+  padding: 40px 56px 0 0;
+}
+.medication-form-card {
+  align-self: stretch;
+  padding: 40px 0 0 56px;
+  border-left: 1px solid var(--line);
+}
+.medication-kicker {
+  display: block;
+  margin: 0 0 2px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.medication-page :is(.medication-today-card, .medication-history-card, .medication-form-card) > h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* The next dose */
+.next-dose-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.next-dose-topline .medication-kicker {
+  margin: 0;
+}
+.dose-time {
+  display: block;
+  margin: 14px 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(3.75rem, 2.6rem + 3.4vw, 5.25rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.next-dose-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.dose-dosage {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.next-dose-card p {
+  max-width: 56ch;
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.next-dose-card .dose-caution {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.dose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.next-dose-card .medication-notice {
+  margin-top: 18px;
+  color: var(--ok);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.medication-empty {
+  padding-top: 22px;
+}
+.medication-empty > svg {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  color: var(--navy);
+  stroke-width: 1.2;
+}
+
+/* What became of a dose: one icon, one word */
+.dose-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dose-state > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ink-3);
+  stroke-width: 1.9;
+}
+.dose-state.is-taken {
+  color: var(--ok);
+}
+.dose-state.is-taken > svg {
+  color: var(--ok-mid);
+}
+.dose-state.is-missed {
+  color: var(--warn);
+  font-weight: 600;
+}
+.dose-state.is-missed > svg {
+  color: var(--amber);
+}
+
+/* Today */
+.dose-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0 22px;
+}
+.dose-summary span {
+  padding: 0 14px;
+  border-left: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.dose-summary span:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.dose-summary strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.dose-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.dose-row > time {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.medication-page :is(.dose-row, .dose-history article, .treatment-list article) strong {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.medication-page :is(.dose-row, .treatment-list article) small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.dose-row.status-taken > time {
+  color: var(--ink-3);
+}
+.medication-nothing {
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+/* Treatments being followed */
+.treatment-list,
+.dose-history {
+  margin-top: 16px;
+}
+.treatment-list article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.treatment-list article > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.treatment-stop {
+  display: flex;
+  align-items: center;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.treatment-stop p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* The past week */
+.dose-history article {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 20px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.dose-history article > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  min-width: 0;
+}
+.dose-history time {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.dose-history time::first-letter {
+  text-transform: uppercase;
+}
+.dose-history .dose-state {
+  white-space: normal;
+}
+
+/* A new treatment */
+.medication-form-card > p {
+  max-width: 46ch;
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.medication-form-card form {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+}
+.medication-form-card label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.medication-form-card textarea.field-input {
+  min-height: 92px;
+  resize: vertical;
+}
+.medication-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+.medication-form-card fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.medication-form-card legend {
+  margin-bottom: 9px;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.medication-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 44px));
+  justify-content: space-between;
+  gap: 4px;
+}
+.medication-days button {
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: var(--surface);
+  font: 600 0.9375rem / 1 var(--font-text);
+  cursor: pointer;
+  transition:
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+.medication-days button:hover {
+  border-color: var(--navy);
+}
+.medication-days button[aria-pressed='true'] {
+  border-color: var(--navy);
+  color: #fff;
+  background: var(--navy);
+}
+.medication-form-card .btn {
+  margin-top: 4px;
+}
+
+@media (max-width: 1100px) {
+  .next-dose-card,
+  .medication-column {
+    padding-right: 36px;
+  }
+  .medication-today-card,
+  .medication-form-card {
+    padding-left: 36px;
+  }
+}
+@media (max-width: 900px) {
+  .medication-layout,
+  .medication-secondary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .medication-secondary-grid {
+    padding-bottom: 32px;
+  }
+  .next-dose-card {
+    padding: 0 0 32px;
+  }
+  .medication-today-card,
+  .medication-form-card {
+    padding: 28px 0 32px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .medication-column {
+    gap: 32px;
+    padding: 28px 0 32px;
+  }
+}
+@media (max-width: 600px) {
+  .dose-actions .btn {
+    flex: 1 1 100%;
+  }
+  .dose-summary span {
+    padding: 0 10px;
+  }
+  .dose-history article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

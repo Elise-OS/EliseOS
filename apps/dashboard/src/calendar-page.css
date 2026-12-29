@@ -208,25 +208,9 @@
 }
 
 /* Appointment form */
-.calendar-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgb(7 24 43 / 48%);
-}
 .calendar-modal {
   display: grid;
-  gap: 18px;
-  width: min(520px, 100%);
-  max-height: calc(100vh - 40px);
-  overflow: auto;
-  padding: 26px 28px 28px;
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: var(--shadow-3);
+  gap: 20px;
 }
 .calendar-modal header {
   display: flex;
@@ -234,13 +218,8 @@
   justify-content: space-between;
   gap: 14px;
 }
-.calendar-modal header h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
+.calendar-modal header .icon-btn {
+  margin-right: -10px;
 }
 .calendar-modal label {
   display: grid;
@@ -250,18 +229,16 @@
   font-weight: 600;
 }
 .calendar-modal footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .calendar-delete {
   margin-right: auto;
 }
 
 @media (max-width: 700px) {
+  .calendar-delete {
+    margin-right: 0;
+  }
   .calendar-hero-actions > button {
     flex: 1 1 auto;
   }

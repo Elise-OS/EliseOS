@@ -10,6 +10,7 @@ import {
   type ShowerDetection,
 } from '@elise/contracts';
 import {
+  LoaderCircle,
   Activity,
   AlertTriangle,
   ChevronRight,
@@ -59,6 +60,7 @@ type WeatherCity = {
 import { currentLanguage, dateLocale, type Locale, t } from './i18n';
 import { subscribeScreenEvents } from './screen-events';
 import { dayPhase, WindowLight } from './WindowLight';
+import './ask-dialog.css';
 import './welcome-page.css';
 import { subscribeRealtime } from './realtime';
 
@@ -1375,30 +1377,28 @@ export function WelcomePage({
       </div>
       {weatherModalOpen && (
         <div
-          className="welcome-weather-modal-backdrop"
+          className="ask-backdrop"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !weatherSaving) setWeatherModalOpen(false);
           }}
         >
           <form
-            className="welcome-weather-modal"
+            className="ask-sheet welcome-weather-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="welcome-weather-modal-title"
             onSubmit={(event) => void saveWeatherCity(event)}
           >
             <header>
-              <span className="welcome-weather-modal-icon">
-                <CloudSun aria-hidden="true" />
-              </span>
+              <CloudSun aria-hidden="true" />
               <div>
                 <h2 id="welcome-weather-modal-title">{t('welcomePage.homeAndTvWeather')}</h2>
                 <p>{t('welcomePage.chooseACityToShow')}</p>
               </div>
               <button
                 type="button"
-                className="welcome-weather-modal-close"
+                className="icon-btn"
                 aria-label={t('welcomePage.close')}
                 disabled={weatherSaving}
                 onClick={() => setWeatherModalOpen(false)}
@@ -1413,6 +1413,7 @@ export function WelcomePage({
               <Search aria-hidden="true" />
               <input
                 id="welcome-weather-city"
+                className="field-input"
                 autoFocus
                 autoComplete="off"
                 role="combobox"
@@ -1428,7 +1429,7 @@ export function WelcomePage({
                   setWeatherModalError('');
                 }}
               />
-              {weatherSearchBusy && <span className="welcome-weather-search-spinner" />}
+              {weatherSearchBusy && <LoaderCircle className="is-spinning" aria-hidden="true" />}
             </div>
             {weatherCities.length > 0 && (
               <div
@@ -1481,7 +1482,7 @@ export function WelcomePage({
             <footer>
               <button
                 type="button"
-                className="welcome-weather-cancel"
+                className="btn"
                 disabled={weatherSaving}
                 onClick={() => setWeatherModalOpen(false)}
               >
@@ -1489,7 +1490,7 @@ export function WelcomePage({
               </button>
               <button
                 type="submit"
-                className="welcome-weather-save"
+                className="btn btn--primary"
                 disabled={!selectedWeatherCity || weatherSaving || !screen?.grant.administer}
               >
                 {weatherSaving
