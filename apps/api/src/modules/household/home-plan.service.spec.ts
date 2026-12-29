@@ -69,7 +69,7 @@ const plan = (): HomePlan => ({
 describe('HomePlanService geometry', () => {
   const service = new HomePlanService({} as never);
   const internals = service as unknown as {
-    validateGeometry(value: HomePlan): void;
+    validateGeometry(value: HomePlan, saved?: HomePlan | null): void;
     connectionsFor(value: HomePlan): HomePlan['connections'];
     adjacenciesFor(value: HomePlan): HomePlan['adjacencies'];
     enrichPlan(value: HomePlan): HomePlan;
@@ -158,6 +158,40 @@ describe('HomePlanService geometry', () => {
       ]),
     );
     expect(() => internals.validateGeometry(value)).toThrow('chevauchent');
+  });
+
+  it('rejects rooms that overlap with aligned walls, and names them', () => {
+    const box = (x: number, y: number, width: number, height: number) => [
+      { x, y },
+      { x: x + width, y },
+      { x: x + width, y: y + height },
+      { x, y: y + height },
+    ];
+    const withRooms = (...rooms: ReturnType<typeof room>[]) => {
+      const value = plan();
+      value.levels[0]!.openings = [];
+      value.levels[0]!.rooms = rooms;
+      return () => internals.validateGeometry(value);
+    };
+    const bedroom = room('chambre', box(100, 100, 300, 200));
+
+    expect(withRooms(bedroom, room('bureau', box(300, 100, 300, 200)))).toThrow(
+      '« chambre » et « bureau » se chevauchent.',
+    );
+    expect(withRooms(bedroom, room('bureau', box(100, 100, 300, 200)))).toThrow('chevauchent');
+    expect(withRooms(bedroom, room('bureau', box(100, 100, 150, 200)))).toThrow('chevauchent');
+    expect(withRooms(bedroom, room('bureau', box(400, 100, 300, 200)))).not.toThrow();
+  });
+
+  it('does not block an unrelated change on a plan saved with overlapping rooms', () => {
+    const saved = plan();
+    saved.levels[0]!.openings = [];
+    saved.levels[0]!.rooms.push(structuredClone({ ...saved.levels[0]!.rooms[0]!, id: 'copie' }));
+    expect(() => internals.validateGeometry(structuredClone(saved), saved)).not.toThrow();
+
+    const moved = structuredClone(saved);
+    for (const point of moved.levels[0]!.rooms.at(-1)!.geometry.points) point.x += 10;
+    expect(() => internals.validateGeometry(moved, saved)).toThrow('chevauchent');
   });
 
   it('detects exact and near shared walls without making them navigable', () => {

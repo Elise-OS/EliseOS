@@ -1,12 +1,13 @@
 import type { EquipmentCoverage, HomePlan, SensorDevice } from '@elise/contracts';
 import { describe, expect, it } from 'vitest';
+import { assembleFloorForOverview } from './floor-assembly';
 import {
-  assembleFloorForOverview,
   getCoverageStatus,
   homeRealtimeEventAction,
   locatePlanRoom,
   roomAreaM2,
   roomIconKey,
+  roomLabel,
   summarizeHome,
 } from './HomeOverview';
 
@@ -249,6 +250,12 @@ describe('home overview', () => {
       Math.min(...storageBox.map(({ x }) => x)),
     );
     expect(assembled.openings[0]!.x).not.toBe(assembled.openings[1]!.x);
+  });
+
+  it('keeps a long room name inside a small room', () => {
+    expect(roomLabel('Salon', 300)).toEqual({ lines: ['Salon'], size: 23 });
+    expect(roomLabel('Salle de bains', 150)).toEqual({ lines: ['Salle', 'de bains'], size: 23 });
+    expect(roomLabel('Débarras', 80).lines[0]!.length).toBeLessThan(8);
   });
 
   it('summarizes floors, approximate area and physical devices without counting capabilities twice', () => {

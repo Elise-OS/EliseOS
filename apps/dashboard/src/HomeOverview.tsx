@@ -31,6 +31,7 @@ import { SensorCoverageRecommendations } from './SensorCoverageRecommendations';
 import { sensorDeviceHealthStatus } from './sensor-ui';
 import { DataLoadingScreen } from './DataLoadingScreen';
 import { roomIcon, roomKindLabel } from './home-visuals';
+import { assembleFloorForOverview, roomLabelBox } from './floor-assembly';
 import './home-overview.css';
 import { dateLocale, type Locale, t, textBlock } from './i18n';
 import { coverageFamilyLabel } from './i18n/data';
@@ -185,166 +186,31 @@ export function summarizeHome(plan: HomePlan, devices: SensorDevice[], cameras: 
 
 const points = (room: PlanRoom) => room.geometry.points.map(({ x, y }) => `${x},${y}`).join(' ');
 
-type Offset = { x: number; y: number };
+/** Rough width of a label at the size used on the plan, to keep it inside its room. */
+const labelWidth = (text: string, size: number) => text.length * size * 0.56;
 
-const roomBounds = (room: PlanRoom) => {
-  const xs = room.geometry.points.map(({ x }) => x);
-  const ys = room.geometry.points.map(({ y }) => y);
-  return {
-    minX: Math.min(...xs),
-    maxX: Math.max(...xs),
-    minY: Math.min(...ys),
-    maxY: Math.max(...ys),
-  };
-};
-
-const roomCenter = (room: PlanRoom) => {
-  const box = roomBounds(room);
-  return {
-    x: (box.minX + box.maxX) / 2,
-    y: (box.minY + box.maxY) / 2,
-  };
-};
-
-const targetOffsetAtOpening = (
-  host: PlanRoom,
-  target: PlanRoom,
-  opening: FloorLayout['openings'][number],
-  hostOffset: Offset,
-): Offset => {
-  const hostBox = roomBounds(host);
-  const targetBox = roomBounds(target);
-  const side = [
-    { id: 'LEFT', distance: Math.abs(opening.x - hostBox.minX) },
-    { id: 'RIGHT', distance: Math.abs(opening.x - hostBox.maxX) },
-    { id: 'TOP', distance: Math.abs(opening.y - hostBox.minY) },
-    { id: 'BOTTOM', distance: Math.abs(opening.y - hostBox.maxY) },
-  ].sort((left, right) => left.distance - right.distance)[0]!.id;
-
-  if (side === 'LEFT')
-    return {
-      x: hostBox.minX + hostOffset.x - targetBox.maxX,
-      y: hostOffset.y,
-    };
-  if (side === 'RIGHT')
-    return {
-      x: hostBox.maxX + hostOffset.x - targetBox.minX,
-      y: hostOffset.y,
-    };
-  if (side === 'TOP')
-    return {
-      x: hostOffset.x,
-      y: hostBox.minY + hostOffset.y - targetBox.maxY,
-    };
-  return {
-    x: hostOffset.x,
-    y: hostBox.maxY + hostOffset.y - targetBox.minY,
-  };
-};
-
-/** A compact projection for the dashboard; saved editor coordinates remain untouched. */
-export function assembleFloorForOverview(source: FloorLayout): FloorLayout {
-  const floor = structuredClone(source);
-  const rooms = new Map(floor.rooms.map((room) => [room.id, room]));
-  const links = floor.openings.filter(
-    ({ kind, roomIds }) => (kind === 'DOOR' || kind === 'PASSAGE') && roomIds.length === 2,
-  );
-  const offsets = new Map<string, Offset>();
-  const remaining = new Set(floor.rooms.map(({ id }) => id));
-  let componentCursor = 0;
-
-  while (remaining.size) {
-    const root = [...remaining]
-      .map((id) => ({
-        room: rooms.get(id)!,
-        degree: links.filter(({ roomIds }) => roomIds.includes(id)).length,
-      }))
+/** One or two lines, in a size that fits the room. */
+export function roomLabel(name: string, width: number): { lines: string[]; size: number } {
+  const room = width - 20;
+  for (const size of [23, 20, 17]) {
+    if (labelWidth(name, size) <= room) return { lines: [name], size };
+    const words = name.split(' ');
+    const halves = words
+      .slice(1)
+      .map((_, index) => [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')])
       .sort(
         (left, right) =>
-          Number(right.room.kind === 'HALLWAY') - Number(left.room.kind === 'HALLWAY') ||
-          right.degree - left.degree,
-      )[0]!.room;
-    const componentIds = new Set<string>([root.id]);
-    offsets.set(root.id, { x: 0, y: 0 });
-    remaining.delete(root.id);
-
-    let progressed = true;
-    while (progressed) {
-      progressed = false;
-      for (const opening of links) {
-        const [firstId, secondId] = opening.roomIds;
-        const first = rooms.get(firstId!);
-        const second = rooms.get(secondId!);
-        if (!first || !second) continue;
-        const firstOffset = offsets.get(first.id);
-        const secondOffset = offsets.get(second.id);
-        if ((firstOffset && secondOffset) || (!firstOffset && !secondOffset)) continue;
-
-        const host = (opening.hostRoomId ?? first.id) === first.id ? first : second;
-        const target = host.id === first.id ? second : first;
-        const hostOffset = offsets.get(host.id);
-        const targetOffset = offsets.get(target.id);
-        if (hostOffset && !targetOffset) {
-          offsets.set(target.id, targetOffsetAtOpening(host, target, opening, hostOffset));
-          componentIds.add(target.id);
-          remaining.delete(target.id);
-          progressed = true;
-        } else if (targetOffset && !hostOffset) {
-          const targetAtZero = targetOffsetAtOpening(host, target, opening, { x: 0, y: 0 });
-          offsets.set(host.id, {
-            x: targetOffset.x - targetAtZero.x,
-            y: targetOffset.y - targetAtZero.y,
-          });
-          componentIds.add(host.id);
-          remaining.delete(host.id);
-          progressed = true;
-        }
-      }
-    }
-
-    const boxes = [...componentIds].map((id) => {
-      const box = roomBounds(rooms.get(id)!);
-      const offset = offsets.get(id)!;
-      return {
-        minX: box.minX + offset.x,
-        maxX: box.maxX + offset.x,
-        minY: box.minY + offset.y,
-        maxY: box.maxY + offset.y,
-      };
-    });
-    const minX = Math.min(...boxes.map((box) => box.minX));
-    const maxX = Math.max(...boxes.map((box) => box.maxX));
-    const minY = Math.min(...boxes.map((box) => box.minY));
-    for (const id of componentIds) {
-      const offset = offsets.get(id)!;
-      offsets.set(id, { x: offset.x + componentCursor - minX, y: offset.y - minY });
-    }
-    componentCursor += maxX - minX + 70;
+          Math.max(...left.map(({ length }) => length)) -
+          Math.max(...right.map(({ length }) => length)),
+      )[0];
+    if (halves && halves.every((half) => labelWidth(half, size) <= room))
+      return { lines: halves, size };
   }
-
-  const padding = 70;
-  for (const room of floor.rooms) {
-    const offset = offsets.get(room.id) ?? { x: 0, y: 0 };
-    room.geometry.points = room.geometry.points.map(({ x, y }) => ({
-      x: x + offset.x + padding,
-      y: y + offset.y + padding,
-    }));
-  }
-  for (const opening of floor.openings) {
-    const offset = offsets.get(opening.hostRoomId ?? opening.roomIds[0]!) ?? { x: 0, y: 0 };
-    opening.x += offset.x + padding;
-    opening.y += offset.y + padding;
-  }
-  for (const stair of floor.stairs) {
-    const roomId = stair.fromFloorId === floor.id ? stair.fromRoomId : stair.toRoomId;
-    const offset = offsets.get(roomId) ?? { x: 0, y: 0 };
-    stair.x += offset.x + padding;
-    stair.y += offset.y + padding;
-  }
-  const allPoints = floor.rooms.flatMap(({ geometry }) => geometry.points);
-  floor.width = Math.max(400, ...allPoints.map(({ x }) => x + padding));
-  floor.height = Math.max(300, ...allPoints.map(({ y }) => y + padding));
-  return floor;
+  const letters = Math.max(3, Math.floor(room / (17 * 0.56)) - 1);
+  return {
+    lines: [name.length > letters ? `${name.slice(0, letters).trimEnd()}…` : name],
+    size: 17,
+  };
 }
 
 function MiniPlan({
@@ -367,8 +233,14 @@ function MiniPlan({
       aria-label={t('homeOverview.floorPlan', { name: floor.name })}
     >
       {floor.rooms.map((room) => {
-        const center = roomCenter(room);
+        const box = roomLabelBox(room.geometry.points);
+        const { lines, size } = roomLabel(room.name, box.width);
         const occupied = room.id === presence?.roomId;
+        // The name, the area and the presence dot are centred together in the room.
+        const height = lines.length * (size + 3) + 24 + (occupied ? 40 : 0);
+        const x = box.x + box.width / 2;
+        const top = box.y + Math.max(0, box.height - height) / 2;
+        const areaY = top + lines.length * (size + 3) + 18;
         return (
           <g
             key={room.id}
@@ -376,21 +248,26 @@ function MiniPlan({
             onClick={() => onSelect(room.id)}
             role="button"
             tabIndex={0}
+            aria-label={`${room.name}, ${roomAreaLabel(roomAreaM2(room))}`}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') onSelect(room.id);
             }}
           >
             <polygon points={points(room)} />
-            <text x={center.x} y={center.y - 6} textAnchor="middle">
-              {room.name}
+            <text style={{ fontSize: size }} textAnchor="middle">
+              {lines.map((line, index) => (
+                <tspan key={line} x={x} y={top + size * 0.86 + index * (size + 3)}>
+                  {line}
+                </tspan>
+              ))}
             </text>
-            <text className="room-area" x={center.x} y={center.y + 20} textAnchor="middle">
+            <text className="room-area" x={x} y={areaY} textAnchor="middle">
               {roomAreaLabel(roomAreaM2(room))}
             </text>
             {occupied && (
               <g
                 className="presence-marker"
-                transform={`translate(${center.x} ${center.y + 52})`}
+                transform={`translate(${x} ${areaY + 32})`}
                 aria-label={t('homeOverview.likelyPresenceIn', { name: room.name })}
               >
                 <circle className="presence-marker-pulse" cx="0" cy="0" r="24" />

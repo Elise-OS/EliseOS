@@ -503,6 +503,10 @@ const PATTERNS: Pattern[] = [
     (room) => `Last reliable presence in ${room}, not recently confirmed.`,
   ],
   [/^La forme de « (.+) » est invalide\.$/, (room) => `The shape of “${room}” is invalid.`],
+  [
+    /^« (.+) » et « (.+) » se chevauchent\.$/,
+    (first, second) => `“${first}” and “${second}” overlap.`,
+  ],
   [/^(.+) lancée$/, (title) => `${title} started`],
   [/^Volume réglé à (\d+) %$/, (volume) => `Volume set to ${volume}%`],
   [/^Appel de (.+)$/, (name) => `Call from ${name}`],

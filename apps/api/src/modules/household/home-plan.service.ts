@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   homePlanSchema,
+  planRoomsOverlap,
   retireFurniture,
   type HomePlan,
   type PlanRoom,
@@ -50,7 +51,7 @@ export class HomePlanService {
       });
     }
 
-    this.validateGeometry(input);
+    this.validateGeometry(input, savedPlan);
     if (input.configured && !input.levels.some(({ rooms }) => rooms.length > 0)) {
       throw new UnprocessableEntityException(
         'Le plan doit contenir au moins une pièce avant sa confirmation.',
@@ -729,11 +730,15 @@ export class HomePlanService {
     };
   }
 
-  private validateGeometry(plan: HomePlan) {
+  private validateGeometry(plan: HomePlan, savedPlan: HomePlan | null = null) {
     const levelIds = new Set(plan.levels.map((level) => level.id));
     if (levelIds.size !== plan.levels.length)
       throw new UnprocessableEntityException('Deux niveaux ont le même identifiant.');
     const allRooms = new Map<string, PlanRoom>();
+    const shapeOf = (room: PlanRoom) => JSON.stringify(room.geometry.points);
+    const savedShapes = new Map(
+      savedPlan?.levels.flatMap(({ rooms }) => rooms).map((room) => [room.id, shapeOf(room)]),
+    );
     const mainEntrances = plan.levels
       .flatMap(({ openings }) => openings)
       .filter(({ isMainEntrance }) => isMainEntrance);
@@ -756,13 +761,14 @@ export class HomePlanService {
       }
       for (let left = 0; left < level.rooms.length; left += 1) {
         for (let right = left + 1; right < level.rooms.length; right += 1) {
-          if (
-            this.polygonsOverlap(
-              level.rooms[left]!.geometry.points,
-              level.rooms[right]!.geometry.points,
-            )
-          )
-            throw new UnprocessableEntityException('Deux pièces se chevauchent.');
+          const [a, b] = [level.rooms[left]!, level.rooms[right]!];
+          // A plan saved before this check must not block an unrelated change, such as a new sensor.
+          if (savedShapes.get(a.id) === shapeOf(a) && savedShapes.get(b.id) === shapeOf(b))
+            continue;
+          if (planRoomsOverlap(a.geometry.points, b.geometry.points))
+            throw new UnprocessableEntityException(
+              `« ${a.name} » et « ${b.name} » se chevauchent.`,
+            );
         }
       }
       for (const opening of level.openings) {
@@ -844,43 +850,6 @@ export class HomePlanService {
       }
     }
     return false;
-  }
-
-  private polygonsOverlap(left: Point[], right: Point[]) {
-    if (this.inside(left[0]!, right) || this.inside(right[0]!, left)) return true;
-    for (let a = 0; a < left.length; a += 1) {
-      for (let b = 0; b < right.length; b += 1) {
-        if (
-          this.segmentsCross(
-            left[a]!,
-            left[(a + 1) % left.length]!,
-            right[b]!,
-            right[(b + 1) % right.length]!,
-          )
-        )
-          return true;
-      }
-    }
-    return false;
-  }
-
-  private inside(point: Point, polygon: Point[]) {
-    let result = false;
-    for (
-      let current = 0, previous = polygon.length - 1;
-      current < polygon.length;
-      previous = current++
-    ) {
-      const a = polygon[current]!;
-      const b = polygon[previous]!;
-      if (this.onSegment(point, a, b, 0.001)) return false;
-      if (
-        a.y > point.y !== b.y > point.y &&
-        point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
-      )
-        result = !result;
-    }
-    return result;
   }
 
   private segmentsCross(a: Point, b: Point, c: Point, d: Point) {

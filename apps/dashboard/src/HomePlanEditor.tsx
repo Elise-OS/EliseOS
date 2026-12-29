@@ -7,6 +7,7 @@ import type {
   RequestedRoom,
   SensorDevice,
 } from '@elise/contracts';
+import { planRoomsOverlap } from '@elise/contracts';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -59,6 +60,7 @@ import { retireFurniture } from '@elise/contracts';
 import { sensorRequest } from './sensor-ui';
 import { SensorCoverageRecommendations } from './SensorCoverageRecommendations';
 import { DataLoadingScreen } from './DataLoadingScreen';
+import { freeRoomShift } from './floor-assembly';
 import { connectionBoundary, connectionCurve } from './plan-connections';
 import './plan-connections.css';
 import { type Locale, t } from './i18n';
@@ -549,6 +551,56 @@ const transformRoomContents = (
   expandFloorToRooms(targetFloor);
 };
 
+/** A room dropped on another one goes to the nearest free place, against its neighbours. */
+const settleRoom = (draft: HomePlan, floorId: string, roomId: string) => {
+  const floor = draft.levels.find(({ id }) => id === floorId)!;
+  const room = floor.rooms.find(({ id }) => id === roomId)!;
+  const { x, y } = freeRoomShift(
+    room.geometry.points,
+    floor.rooms.filter(({ id }) => id !== roomId).map(({ geometry }) => geometry.points),
+  );
+  if (!x && !y) return;
+  transformRoomContents(
+    draft,
+    floorId,
+    roomId,
+    room.geometry.points.map((point) => ({ x: point.x + x, y: point.y + y })),
+  );
+};
+
+/** The room follows the handle and stops at the wall of its neighbours. */
+const resizedBetweenNeighbours = (
+  original: PlanRoom,
+  others: PlanRoom[],
+  handle: ResizeHandle,
+  start: Point,
+  at: Point,
+) => {
+  const neighbours = others
+    .map(({ geometry }) => geometry.points)
+    .filter((points) => !planRoomsOverlap(original.geometry.points, points));
+  const isFree = (to: Point) => {
+    const points = resizedPoints(original, handle, start, to);
+    return neighbours.every((other) => !planRoomsOverlap(points, other));
+  };
+  // Each direction stops on its own, so a corner can still slide along a wall.
+  const reached = { ...start };
+  for (const axis of ['x', 'y'] as const) {
+    const distance = at[axis] - start[axis];
+    let steps = Math.ceil(Math.abs(distance) / 10);
+    while (
+      steps > 0 &&
+      !isFree({
+        ...reached,
+        [axis]: start[axis] + Math.sign(distance) * Math.min(steps * 10, Math.abs(distance)),
+      })
+    )
+      steps -= 1;
+    reached[axis] = start[axis] + Math.sign(distance) * Math.min(steps * 10, Math.abs(distance));
+  }
+  return resizedPoints(original, handle, start, reached);
+};
+
 export function HomePlanEditor({
   locale,
   home,
@@ -771,7 +823,8 @@ export function HomePlanEditor({
   }, []);
 
   const save = useCallback(async () => {
-    if (setupPreview || !plan || !dirty || saving.current) return;
+    // A room held over another one has no place yet: the drop saves it.
+    if (setupPreview || !plan || !dirty || saving.current || roomDrag.current) return;
     saving.current = true;
     const savingVersion = editVersion.current;
     setSaveState('SAVING');
@@ -890,6 +943,7 @@ export function HomePlanEditor({
         areaM2: geometryAreaM2(points),
         geometry: { points, color: colors[floor.rooms.length % colors.length]! },
       });
+      settleRoom(draft, floorId, id);
     });
     setSelectedRoomId(id);
     setSelectedRequestedRoomId(null);
@@ -1252,6 +1306,7 @@ export function HomePlanEditor({
           stair.toAnchor = transform(stair.toAnchor);
       }
       expandFloorToRooms(level);
+      settleRoom(draft, level.id, room.id);
     });
   };
   const updateSelectedRoomArea = (area: number) => {
@@ -1452,6 +1507,12 @@ export function HomePlanEditor({
     if (!drag || drag.roomId !== roomId) return;
     roomDrag.current = null;
     if (drag.moved) {
+      setPlan((current) => {
+        if (!current) return current;
+        const next = clone(current);
+        settleRoom(next, drag.floorId, roomId);
+        return next;
+      });
       setHistory((items) => [...items.slice(-29), drag.original]);
       setFuture([]);
       editVersion.current += 1;
@@ -1462,7 +1523,15 @@ export function HomePlanEditor({
   const resizeRoomOnPlan = (event: ReactPointerEvent<SVGCircleElement>) => {
     if (!planResize || event.buttons !== 1) return;
     const at = canvasPoint(event);
-    const points = resizedPoints(planResize.original, planResize.handle, planResize.start, at);
+    const points = resizedBetweenNeighbours(
+      planResize.original,
+      plan?.levels
+        .find(({ id }) => id === planResize.floorId)
+        ?.rooms.filter(({ id }) => id !== planResize.roomId) ?? [],
+      planResize.handle,
+      planResize.start,
+      at,
+    );
     commit((draft) => transformRoomContents(draft, planResize.floorId, planResize.roomId, points));
   };
 
