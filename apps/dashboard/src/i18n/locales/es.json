@@ -1701,6 +1701,7 @@
     "staircaseAddedThenMoveEach": "Escalera añadida. Después, mueva cada flecha alrededor de su estancia.",
     "stairsGoDown": "Una escalera baja de {{from}} a {{to}} ({{floor}}).",
     "stairsGoUp": "Una escalera sube de {{from}} a {{to}} ({{floor}}).",
+    "stairsTowards": "Escalera hacia {{floor}}",
     "start": "Salida",
     "startingRoom": "Estancia de salida",
     "structuralReading": "Lectura estructural",

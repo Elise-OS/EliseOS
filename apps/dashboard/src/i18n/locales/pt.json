@@ -1701,6 +1701,7 @@
     "staircaseAddedThenMoveEach": "Escada adicionada. Depois, mova cada seta à volta da respetiva divisão.",
     "stairsGoDown": "Uma escada desce de {{from}} para {{to}} ({{floor}}).",
     "stairsGoUp": "Uma escada sobe de {{from}} para {{to}} ({{floor}}).",
+    "stairsTowards": "Escada para {{floor}}",
     "start": "Partida",
     "startingRoom": "Divisão de partida",
     "structuralReading": "Leitura estrutural",

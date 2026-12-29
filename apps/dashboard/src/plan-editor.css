@@ -1,0 +1,1411 @@
+/*
+ * « Gérer mon logement »: the drawing board, what is selected on it, and what Élise reads from it.
+ * The board is one frame: levels, tools, plan, selection. Below it, plain sections.
+ */
+.home-plan-page {
+  min-width: 0;
+  padding-bottom: 56px;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.home-plan-page :is(h2, h3, h4, p, strong),
+.plan-confirm-modal :is(h3, p, strong) {
+  color: inherit;
+}
+.home-plan-page .eyebrow,
+.plan-confirm-modal .eyebrow {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.home-plan-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 26px 0 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink-2);
+  background: transparent;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.home-plan-back svg {
+  width: 18px;
+  height: 18px;
+}
+.home-plan-back:hover {
+  color: var(--ink);
+  background: var(--fill);
+}
+.home-plan-back + .home-plan-header.page-hero {
+  padding-top: 18px;
+}
+.home-plan-header.page-hero {
+  margin-bottom: 28px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.home-plan-loading {
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+  color: var(--ink-2);
+}
+
+/* Levels */
+.home-plan-floorbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--surface);
+}
+.home-plan-floorbar > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  color: var(--ink-2);
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.home-plan-floorbar > button:hover {
+  color: var(--ink);
+  background: var(--fill);
+}
+.home-plan-floorbar > button.active {
+  color: var(--ink);
+  background: var(--fill-2);
+  font-weight: 600;
+  cursor: text;
+}
+.home-plan-floorbar svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.home-plan-floorbar .floor-rename-hint {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+}
+.home-plan-floorbar > button.active:hover .floor-rename-hint {
+  color: var(--ink);
+}
+.home-plan-floorbar > .floor-name-input {
+  flex: 0 0 auto;
+  width: auto;
+  height: 44px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid var(--navy);
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.home-plan-floorbar > .add-floor {
+  color: var(--blue);
+  font-weight: 600;
+}
+.home-plan-floorbar > .remove-floor:hover {
+  color: var(--alert);
+  background: var(--alert-soft);
+}
+.construction-mode-label {
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.save-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.save-indicator button {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--alert);
+  background: transparent;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Tools */
+.home-plan-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.home-plan-toolbar > button:not(.icon-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  color: var(--ink-2);
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background 140ms ease;
+}
+.home-plan-toolbar > button:not(.icon-btn) svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.home-plan-toolbar > button:not(.icon-btn, .active):hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--fill);
+}
+.home-plan-toolbar > button.active {
+  color: #fff;
+  background: var(--navy);
+  font-weight: 600;
+}
+.home-plan-toolbar > button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.home-plan-toolbar > i {
+  flex: 1;
+}
+
+/* The plan itself */
+.home-plan-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  min-height: 600px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+  background: var(--surface);
+}
+.home-plan-canvas-wrap {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  overflow: auto;
+  padding: 18px;
+  background: var(--fill);
+}
+.home-plan-canvas {
+  width: 100%;
+  max-height: 72vh;
+  touch-action: none;
+  user-select: none;
+}
+.home-plan-canvas .plan-sheet {
+  fill: var(--fill);
+}
+.home-plan-canvas .plan-grid-dot {
+  fill: #c3d0db;
+}
+.home-plan-canvas:is(.tool-room, .tool-room_l, .tool-corridor) {
+  cursor: crosshair;
+}
+.plan-room polygon {
+  fill: var(--surface);
+  stroke: var(--navy);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  cursor: grab;
+  transition: stroke 160ms ease;
+}
+.plan-room polygon:active {
+  cursor: grabbing;
+}
+.plan-room text {
+  fill: var(--ink);
+  font-size: 28px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.plan-room .room-size {
+  fill: var(--ink-3);
+  font-size: 21px;
+  font-weight: 500;
+}
+.plan-room.selected polygon {
+  stroke: var(--blue);
+  stroke-width: 8;
+}
+.room-resize-handle {
+  fill: #fff;
+  stroke: var(--blue);
+  stroke-width: 5;
+}
+.room-resize-handle:is(.handle-nw, .handle-se) {
+  cursor: nwse-resize;
+}
+.room-resize-handle:is(.handle-ne, .handle-sw) {
+  cursor: nesw-resize;
+}
+.room-drawing-preview {
+  fill: color-mix(in srgb, var(--blue) 10%, transparent);
+  stroke: var(--blue);
+  stroke-width: 5;
+  stroke-dasharray: 14 9;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.plan-canvas-resize {
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.plan-canvas-resize rect {
+  fill: transparent;
+}
+.plan-canvas-resize path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.plan-canvas-resize:hover path {
+  stroke: var(--ink);
+}
+
+/* Links between rooms */
+.room-connection-string {
+  cursor: pointer;
+  outline: none;
+}
+.room-connection-string path {
+  fill: none;
+  stroke: var(--ink-4);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.room-connection-string circle {
+  fill: #fff;
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.room-connection-string .room-connection-hit-area {
+  stroke: transparent;
+  stroke-width: 24;
+  vector-effect: none;
+  pointer-events: stroke;
+}
+.room-connection-string:is(.selected, :hover, :focus-visible) path:not(.room-connection-hit-area),
+.room-connection-string:is(.selected, :hover, :focus-visible) circle {
+  stroke: var(--blue);
+}
+.room-connection-string:is(.selected, :focus-visible) path:not(.room-connection-hit-area) {
+  stroke-width: 4;
+}
+.tool-connect .plan-room,
+.room-link-anchor .anchor-hit {
+  cursor: grab;
+}
+.tool-connect .plan-room.connection-source {
+  cursor: grabbing;
+}
+.plan-room.connection-source polygon {
+  stroke: var(--blue);
+}
+.plan-room.connection-target polygon {
+  fill: var(--ok-soft);
+  stroke: var(--ok);
+  stroke-width: 8;
+}
+.plan-room.connection-target-invalid polygon {
+  fill: var(--warn-soft);
+  stroke: var(--amber);
+  stroke-width: 8;
+}
+.room-link-anchor {
+  pointer-events: none;
+}
+.room-link-anchor .anchor-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+.room-link-anchor .anchor-dot {
+  fill: #fff;
+  stroke: var(--blue);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.room-link-anchor:is(:hover, .is-source) .anchor-dot {
+  fill: var(--blue);
+}
+.plan-room.connection-target .anchor-dot {
+  stroke: var(--ok);
+}
+.plan-room.connection-target-invalid .anchor-dot {
+  stroke: var(--amber);
+}
+.connection-preview {
+  color: var(--blue);
+  pointer-events: none;
+}
+.connection-preview.is-valid {
+  color: var(--ok);
+}
+.connection-preview.is-invalid {
+  color: var(--amber);
+}
+.connection-preview path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.connection-preview circle {
+  fill: #fff;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Stairs and equipment on the plan */
+.plan-stair-link {
+  pointer-events: none;
+}
+.stair-string {
+  fill: none;
+  stroke: var(--ink-4);
+  stroke-width: 3;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+.plan-stair-port {
+  pointer-events: all;
+  touch-action: none;
+  cursor: grab;
+}
+.plan-stair-port:active {
+  cursor: grabbing;
+}
+.plan-stair-port > circle {
+  fill: var(--navy);
+}
+.plan-stair-port > path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stair-hover-card {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.plan-stair-port:hover .stair-hover-card {
+  opacity: 1;
+}
+.stair-hover-card rect {
+  fill: var(--night);
+}
+.stair-hover-card text {
+  fill: var(--on-dark-soft);
+  font-size: 20px;
+  font-weight: 500;
+}
+.stair-hover-card .stair-hover-room {
+  fill: #fff;
+  font-size: 22px;
+  font-weight: 600;
+}
+.plan-equipment {
+  color: var(--ink-2);
+  touch-action: none;
+  cursor: pointer;
+}
+.plan-equipment circle {
+  fill: #fff;
+  stroke: var(--ink-4);
+  stroke-width: 3;
+}
+.plan-equipment.online {
+  color: var(--ink);
+}
+.plan-equipment.online circle {
+  stroke: var(--ok);
+}
+.plan-equipment.selected circle {
+  stroke: var(--blue);
+  stroke-width: 6;
+}
+
+.plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  width: 100%;
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.plan-legend > strong {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.plan-legend > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.plan-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-legend i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--navy);
+}
+.plan-legend i.legend-device {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--ok);
+}
+.plan-legend i svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+.canvas-hint {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--night);
+  box-shadow: var(--shadow-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* What is selected */
+.home-plan-inspector {
+  min-width: 0;
+  padding: 26px 24px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.home-plan-inspector h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.inspector-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100%;
+  padding: 24px 8px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.inspector-empty > svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 16px;
+  color: var(--ink-3);
+  stroke-width: 1.6;
+}
+.inspector-empty h3 {
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+.inspector-empty p {
+  margin: 8px 0 0;
+  max-width: 26ch;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.inspector-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.inspector-heading > div {
+  min-width: 0;
+}
+.inspector-heading .icon-btn {
+  margin: -6px -10px 0 0;
+}
+.room-field,
+.room-area-editor {
+  display: block;
+  margin-top: 20px;
+}
+.room-field > span,
+.room-area-editor > span,
+.stair-modal-fields label > span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.room-area-editor > div {
+  position: relative;
+}
+.room-area-editor .field-input {
+  padding-right: 48px;
+}
+.room-area-editor strong {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  color: var(--ink-3);
+  font-weight: 500;
+  transform: translateY(-50%);
+}
+.room-area-editor small {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.home-plan-inspector .btn {
+  width: 100%;
+  margin-top: 10px;
+}
+.home-plan-inspector .rotate-room {
+  margin-top: 24px;
+}
+.opening-inspector > p,
+.placement-inspector > p {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.opening-inspector-icon,
+.placement-inspector > svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 14px;
+  color: var(--ink);
+  stroke-width: 1.6;
+}
+.opening-inspector-icon svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.6;
+}
+.opening-host-room {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.opening-host-room :is(small, strong) {
+  display: block;
+}
+.opening-host-room small {
+  margin-bottom: 2px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.opening-host-room strong {
+  font-weight: 600;
+}
+.home-plan-inspector .move-opening {
+  margin-top: 24px;
+}
+.home-plan-inspector .move-opening.active {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+.opening-inspector-help {
+  display: block;
+  margin-top: 16px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.home-plan-inspector .placement-inspector .btn {
+  margin-top: 24px;
+}
+
+/* What Élise reads from the plan */
+.home-plan-understanding {
+  margin-top: 56px;
+}
+.home-plan-understanding > section + section {
+  margin-top: 48px;
+  padding-top: 44px;
+  border-top: 1px solid var(--line);
+}
+.home-plan-understanding > section > header,
+.home-plan-understanding > section > header > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.home-plan-understanding > section > header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.home-plan-understanding h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.understanding-icon {
+  display: grid;
+  flex: none;
+  color: var(--ink);
+}
+.understanding-icon svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.5;
+}
+.understanding-icon.ready {
+  color: var(--ok);
+}
+.understanding-icon.attention {
+  color: var(--amber);
+}
+.understanding-count {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.understanding-count strong {
+  margin-right: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.understanding-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.understanding-status > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.understanding-status.is-ready {
+  color: var(--ok);
+}
+.understanding-status.is-attention {
+  color: var(--warn);
+}
+.understanding-status.is-updating {
+  color: var(--ink-3);
+}
+.understanding-status.is-updating > i {
+  animation: understanding-pulse 1s ease-in-out infinite;
+}
+@keyframes understanding-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.understanding-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--ink-2);
+}
+.understanding-empty > span {
+  display: grid;
+  color: var(--ink-3);
+}
+.understanding-empty svg {
+  width: 20px;
+  height: 20px;
+}
+.understanding-empty p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* From one level to the other: the building on the left, both ends on the right */
+.floor-route-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 32px 64px;
+  margin-top: 26px;
+}
+.floor-route-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 26px;
+}
+.floor-route-building {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 20px 0 8px;
+  padding: 9px 8px 8px;
+  border-radius: 3px 3px 10px 10px;
+  background: var(--fill-2);
+}
+.floor-route-building::before {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 100%;
+  height: 16px;
+  background: var(--fill-2);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  content: '';
+}
+.floor-route-building > span {
+  flex: 1 1 0;
+  min-height: 12px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+.floor-route-building > span.is-path {
+  background: var(--blue-line);
+}
+.floor-route-building > span.is-from {
+  box-shadow: inset 0 0 0 3px var(--navy);
+}
+.floor-route-building > span.is-to {
+  background: var(--navy);
+}
+.floor-route-building > i {
+  position: absolute;
+  top: 50%;
+  right: -13px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-50%);
+}
+.floor-route-building > i svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.floor-route-stops {
+  position: relative;
+  display: grid;
+  align-content: center;
+}
+.floor-route-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 10px;
+  border: 0;
+  border-radius: var(--r-l);
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.floor-route-stop:hover {
+  background: var(--fill);
+}
+.floor-route-stop > i {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--navy);
+  border-radius: 50%;
+}
+.floor-route-stop.is-to > i {
+  background: var(--navy);
+}
+.floor-route-stop > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.floor-route-stop :is(small, span > span) {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.floor-route-stop strong {
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floor-route-stop > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-4);
+}
+.route-direction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 40px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.route-direction svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* The figures, then each level, then what is left to check */
+.understanding-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 28px;
+}
+.understanding-stat {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: 2px 16px 2px 24px;
+  border-left: 1px solid var(--line);
+}
+.understanding-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.understanding-stat > span {
+  margin-bottom: 12px;
+  color: var(--ink-3);
+}
+.understanding-stat svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+}
+.understanding-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.understanding-stat small {
+  margin-top: 5px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.understanding-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+  align-items: start;
+  gap: 40px 64px;
+  margin-top: 40px;
+}
+.understanding-main {
+  min-width: 0;
+}
+.understanding-floors {
+  isolation: isolate;
+  border-bottom: 1px solid var(--line);
+}
+.understanding-floors > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(110px, 1.1fr) minmax(60px, 1fr) auto 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.understanding-floors > button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -14px;
+  border-radius: var(--r-l);
+  background: var(--fill);
+  opacity: 0;
+  transition: opacity 140ms ease;
+  content: '';
+}
+.understanding-floors > button:hover::before {
+  opacity: 1;
+}
+.understanding-floor-head {
+  display: contents;
+}
+.understanding-floor-head svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
+}
+.understanding-floor-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.understanding-floor-bar {
+  order: 1;
+  overflow: hidden;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--fill-2);
+}
+.understanding-floor-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--navy);
+}
+.understanding-floor-figures {
+  display: flex;
+  order: 2;
+  gap: 4px 18px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.understanding-floor-figures strong {
+  margin-right: 5px;
+  font-weight: 600;
+}
+.understanding-floor-head .understanding-floor-chevron {
+  order: 3;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-4);
+  stroke-width: 2;
+  transition: transform 200ms var(--ease);
+}
+.understanding-floors > button.is-open .understanding-floor-chevron {
+  color: var(--ink);
+  transform: rotate(180deg);
+}
+.understanding-floor-detail {
+  padding-top: 22px;
+}
+.understanding-floor-sentence {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.understanding-floor-sentence svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+.understanding-group {
+  margin-top: 26px;
+}
+.home-plan-understanding h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.understanding-group h4 > span {
+  display: grid;
+  color: var(--ink-3);
+}
+.understanding-group h4 svg {
+  width: 18px;
+  height: 18px;
+}
+.home-plan-understanding h4 > small {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.understanding-group > div {
+  margin-top: 8px;
+}
+.understanding-group > div > button,
+.understanding-issues > button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.understanding-group > div > button:hover,
+.understanding-issues > button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+.understanding-issues h4 {
+  min-height: 40px;
+}
+.understanding-issues > button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+}
+.understanding-issues > button svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--amber);
+}
+.understanding-clear {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ok);
+}
+.understanding-clear svg {
+  width: 22px;
+  height: 22px;
+}
+.understanding-clear p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* Deleting a room, adding stairs */
+.plan-confirm-backdrop {
+  position: fixed;
+  z-index: 250;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: rgb(7 24 43 / 52%);
+}
+.plan-confirm-modal {
+  width: min(480px, 100%);
+  padding: 32px;
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  font-size: 1rem;
+}
+.plan-confirm-modal .understanding-icon {
+  justify-self: start;
+  margin-bottom: 18px;
+}
+.plan-confirm-modal .understanding-icon svg {
+  justify-self: start;
+}
+.plan-confirm-modal h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.plan-confirm-modal p {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.plan-confirm-modal footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.stair-modal {
+  width: min(700px, 100%);
+}
+.stair-modal-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  margin-top: 26px;
+}
+.stair-modal-fields fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stair-modal-fields legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.stair-modal-arrow {
+  color: var(--ink-3);
+}
+.stair-modal-arrow svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.stair-modal-route {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+}
+.stair-modal-route svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+.stair-modal-route strong {
+  font-weight: 600;
+}
+.stair-modal-help {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 1240px) {
+  .home-plan-workspace {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .home-plan-inspector {
+    padding: 22px 18px;
+  }
+  .construction-mode-label {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .understanding-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 820px) {
+  .home-plan-back {
+    margin-top: 6px;
+  }
+  .home-plan-workspace {
+    display: block;
+    min-height: 0;
+  }
+  .home-plan-canvas-wrap {
+    justify-items: start;
+    align-content: start;
+    padding: 10px;
+  }
+  /* Wider than the screen so that the names stay readable: the sheet slides under the finger,
+     a room moves when it is the one touched. */
+  .home-plan-canvas {
+    width: max(760px, 100%);
+    max-height: none;
+  }
+  .home-plan-canvas.tool-select {
+    touch-action: pan-x pan-y;
+  }
+  .canvas-hint {
+    position: sticky;
+    bottom: auto;
+    left: 0;
+    justify-self: start;
+    max-width: calc(100vw - 84px);
+    margin-top: 10px;
+    border-radius: var(--r-l);
+    transform: none;
+  }
+  .home-plan-inspector {
+    padding: 24px 20px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .inspector-empty {
+    padding: 10px 8px;
+  }
+}
+@media (max-width: 700px) {
+  .home-plan-floorbar {
+    padding: 8px;
+  }
+  .save-indicator {
+    padding: 0 8px;
+  }
+  .home-plan-toolbar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 8px;
+  }
+  .home-plan-toolbar > i {
+    display: none;
+  }
+  .home-plan-toolbar > button:not(.icon-btn) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    grid-column: span 2;
+    min-height: 64px;
+    padding: 8px 4px;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .home-plan-toolbar > .icon-btn {
+    grid-column: span 3;
+    width: 100%;
+    height: 44px;
+  }
+  .home-plan-understanding {
+    margin-top: 40px;
+  }
+  .home-plan-understanding > section + section {
+    margin-top: 36px;
+    padding-top: 32px;
+  }
+  .floor-route-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .understanding-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 0;
+  }
+  .understanding-stat:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .understanding-floors > button {
+    grid-template-columns: 24px minmax(0, 1fr) 20px;
+    gap: 6px 14px;
+  }
+  .understanding-floor-head .understanding-floor-chevron {
+    order: 0;
+  }
+  .understanding-floor-figures {
+    order: 1;
+    grid-column: 2 / -1;
+  }
+  .understanding-floor-bar {
+    order: 2;
+    grid-column: 2 / -1;
+  }
+  .plan-confirm-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+  .plan-confirm-modal {
+    width: 100%;
+    padding: 28px 22px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+  .plan-confirm-modal footer {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+  .stair-modal-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stair-modal-arrow svg {
+    transform: rotate(90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .understanding-status.is-updating > i {
+    animation: none;
+  }
+}

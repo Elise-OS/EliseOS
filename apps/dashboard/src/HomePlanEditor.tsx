@@ -16,7 +16,9 @@ import {
   ArrowUp,
   ArrowUpDown,
   BrickWall,
+  Camera as CameraIcon,
   ChevronDown,
+  ChevronUp,
   CircleCheck,
   DoorOpen,
   Grid2X2,
@@ -60,9 +62,10 @@ import { retireFurniture } from '@elise/contracts';
 import { sensorRequest } from './sensor-ui';
 import { SensorCoverageRecommendations } from './SensorCoverageRecommendations';
 import { DataLoadingScreen } from './DataLoadingScreen';
-import { freeRoomShift } from './floor-assembly';
+import { freeRoomShift, roomLabelBox } from './floor-assembly';
+import { roomAreaLabel, roomLabel } from './plan-labels';
 import { connectionBoundary, connectionCurve } from './plan-connections';
-import './plan-connections.css';
+import './plan-editor.css';
 import { type Locale, t } from './i18n';
 import { createId } from './lib/createId';
 import { subscribeRealtime } from './realtime';
@@ -627,6 +630,9 @@ const resizedBetweenNeighbours = (
   return resizedPoints(original, handle, start, reached);
 };
 
+const HELD_SHAPES =
+  '.plan-room, .room-link-anchor, .room-resize-handle, .plan-stair-port, .plan-equipment, .plan-canvas-resize';
+
 export function HomePlanEditor({
   locale,
   home,
@@ -698,6 +704,20 @@ export function HomePlanEditor({
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
   });
   const canvasRef = useRef<SVGSVGElement>(null);
+  // On a phone the sheet slides under the finger, but what the finger holds must follow it instead.
+  // Browsers ignore `touch-action` on the shapes of a drawing, so this is said here.
+  const attachCanvas = useCallback((svg: SVGSVGElement) => {
+    canvasRef.current = svg;
+    const hold = (event: TouchEvent) => {
+      if (event.target instanceof Element && event.target.closest(HELD_SHAPES))
+        event.preventDefault();
+    };
+    svg.addEventListener('touchmove', hold, { passive: false });
+    return () => {
+      svg.removeEventListener('touchmove', hold);
+      canvasRef.current = null;
+    };
+  }, []);
   const saveTimer = useRef<number | null>(null);
   const saving = useRef(false);
   const editVersion = useRef(0);
@@ -1915,11 +1935,11 @@ export function HomePlanEditor({
           <ArrowLeft /> {t('homePlanEditor.backToMyHome')}
         </button>
       )}
-      <header className="home-plan-header">
-        <div>
-          <span className="eyebrow">{t('homePlanEditor.digitalHomeTwin')}</span>
-          <h2>{t('homePlanEditor.manageMyHome')}</h2>
-          <p>{t('homePlanEditor.drawTheHomeAndPlace')}</p>
+      <header className="home-plan-header page-hero">
+        <div className="page-hero__copy">
+          <span className="page-hero__eyebrow">{t('homePlanEditor.digitalHomeTwin')}</span>
+          <h2 className="page-hero__title">{t('homePlanEditor.manageMyHome')}</h2>
+          <p className="page-hero__text">{t('homePlanEditor.drawTheHomeAndPlace')}</p>
         </div>
       </header>
 
@@ -1975,6 +1995,7 @@ export function HomePlanEditor({
               <button
                 key={level.id}
                 className={level.id === currentFloor.id ? 'active' : ''}
+                aria-current={level.id === currentFloor.id ? 'true' : undefined}
                 title={level.id === currentFloor.id ? t('homePlanEditor.renameLevel') : undefined}
                 onClick={() => {
                   if (level.id === currentFloor.id) {
@@ -2008,7 +2029,7 @@ export function HomePlanEditor({
         <span className={`save-indicator ${saveState.toLowerCase()}`}>
           {saveState === 'SAVING' ? (
             <>
-              <RotateCcw className="spin" /> {t('homePlanEditor.saving')}
+              <RotateCcw className="is-spinning" /> {t('homePlanEditor.saving')}
             </>
           ) : saveState === 'SAVED' ? (
             <>
@@ -2023,19 +2044,36 @@ export function HomePlanEditor({
       </div>
 
       <div className="home-plan-toolbar" aria-label={t('homePlanEditor.planTools')}>
-        <button className={tool === 'SELECT' ? 'active' : ''} onClick={() => setTool('SELECT')}>
+        <button
+          aria-pressed={tool === 'SELECT'}
+          className={tool === 'SELECT' ? 'active' : ''}
+          onClick={() => setTool('SELECT')}
+        >
           <MousePointer2 /> {t('homePlanEditor.select')}
         </button>
-        <button className={tool === 'ROOM' ? 'active' : ''} onClick={() => setTool('ROOM')}>
+        <button
+          aria-pressed={tool === 'ROOM'}
+          className={tool === 'ROOM' ? 'active' : ''}
+          onClick={() => setTool('ROOM')}
+        >
           <Square /> {t('homePlanEditor.room')}
         </button>
-        <button className={tool === 'ROOM_L' ? 'active' : ''} onClick={() => setTool('ROOM_L')}>
+        <button
+          aria-pressed={tool === 'ROOM_L'}
+          className={tool === 'ROOM_L' ? 'active' : ''}
+          onClick={() => setTool('ROOM_L')}
+        >
           <Grid2X2 /> {t('homePlanEditor.lShapedRoom')}
         </button>
-        <button className={tool === 'CORRIDOR' ? 'active' : ''} onClick={() => setTool('CORRIDOR')}>
+        <button
+          aria-pressed={tool === 'CORRIDOR'}
+          className={tool === 'CORRIDOR' ? 'active' : ''}
+          onClick={() => setTool('CORRIDOR')}
+        >
           <MoveHorizontal /> {t('homePlanEditor.hallway')}
         </button>
         <button
+          aria-pressed={tool === 'CONNECT'}
           className={tool === 'CONNECT' ? 'active' : ''}
           onClick={() => {
             setTool('CONNECT');
@@ -2055,10 +2093,22 @@ export function HomePlanEditor({
           <MoveUpRight /> {t('homePlanEditor.staircase')}
         </button>
         <i />
-        <button disabled={!history.length} onClick={undo} title={t('homePlanEditor.undo')}>
+        <button
+          className="icon-btn"
+          disabled={!history.length}
+          onClick={undo}
+          title={t('homePlanEditor.undo')}
+          aria-label={t('homePlanEditor.undo')}
+        >
           <Undo2 />
         </button>
-        <button disabled={!future.length} onClick={redo} title={t('homePlanEditor.redo')}>
+        <button
+          className="icon-btn"
+          disabled={!future.length}
+          onClick={redo}
+          title={t('homePlanEditor.redo')}
+          aria-label={t('homePlanEditor.redo')}
+        >
           <Redo2 />
         </button>
       </div>
@@ -2066,7 +2116,7 @@ export function HomePlanEditor({
       <div className="home-plan-workspace">
         <div className="home-plan-canvas-wrap">
           <svg
-            ref={canvasRef}
+            ref={attachCanvas}
             className={`home-plan-canvas tool-${tool.toLowerCase()}`}
             viewBox={`0 0 ${currentFloor.width} ${currentFloor.height}`}
             style={{ aspectRatio: `${currentFloor.width} / ${currentFloor.height}` }}
@@ -2086,10 +2136,11 @@ export function HomePlanEditor({
             }}
           >
             <defs>
-              <pattern id="plan-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8e0e3" strokeWidth="1" />
+              <pattern id="plan-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <circle className="plan-grid-dot" cx="1.5" cy="1.5" r="1.5" />
               </pattern>
             </defs>
+            <rect className="plan-sheet" width="100%" height="100%" />
             <rect width="100%" height="100%" fill="url(#plan-grid)" data-plan-background="true" />
             {drawStart && drawCurrent && (
               <polygon
@@ -2105,7 +2156,11 @@ export function HomePlanEditor({
               />
             )}
             {currentFloor.rooms.map((room) => {
-              const at = center(room);
+              const box = roomLabelBox(room.geometry.points);
+              const { lines, size } = roomLabel(room.name, box.width, [28, 24, 21]);
+              const x = box.x + box.width / 2;
+              // The name and the area are centred together in the room.
+              const top = box.y + Math.max(0, box.height - lines.length * (size + 3) - 26) / 2;
               return (
                 <g
                   key={room.id}
@@ -2148,13 +2203,22 @@ export function HomePlanEditor({
                   }}
                   onPointerCancel={() => finishRoomMove(room.id, true)}
                 >
-                  <polygon points={polygon(room)} fill={room.geometry.color} />
-                  <text x={at.x} y={at.y - 4} textAnchor="middle">
-                    {room.name}
+                  <polygon points={polygon(room)} />
+                  <text style={{ fontSize: size }} textAnchor="middle">
+                    {lines.map((line, index) => (
+                      <tspan key={line} x={x} y={top + size * 0.86 + index * (size + 3)}>
+                        {line}
+                      </tspan>
+                    ))}
                   </text>
-                  <text className="room-size" x={at.x} y={at.y + 24} textAnchor="middle">
-                    {roomAreaM2(room).toFixed(1)} m²
-                    {currentFloor.scaleCmPerUnit ? '' : ' env.'}
+                  <text
+                    className="room-size"
+                    x={x}
+                    y={top + lines.length * (size + 3) + 20}
+                    textAnchor="middle"
+                  >
+                    {currentFloor.scaleCmPerUnit ? '' : '≈ '}
+                    {roomAreaLabel(roomAreaM2(room))}
                   </text>
                   {tool === 'CONNECT' &&
                     roomConnectionAnchors(room).map((anchor) => (
@@ -2289,7 +2353,12 @@ export function HomePlanEditor({
                     (isDeparture ? stair.fromAnchor : stair.toAnchor) ??
                     stairDockPoint(localRoom, currentFloor);
                   const roomAt = roomEdgeToward(localRoom, at);
-                  const tooltipLeft = at.x > currentFloor.width - 270;
+                  const towards = t('homePlanEditor.stairsTowards', {
+                    floor: destinationFloor?.name ?? '',
+                  });
+                  const tooltipWidth =
+                    Math.max(towards.length, (destinationRoom?.name.length ?? 0) * 1.15) * 11 + 36;
+                  const tooltipLeft = at.x > currentFloor.width - tooltipWidth - 40;
                   return (
                     <g key={`${stair.id}-${currentFloor.id}`} className="plan-stair-link">
                       <path
@@ -2314,13 +2383,13 @@ export function HomePlanEditor({
                         <path d={goesUp ? 'M -7 3 L 0 -4 L 7 3' : 'M -7 -3 L 0 4 L 7 -3'} />
                         <g
                           className={`stair-hover-card ${tooltipLeft ? 'align-left' : ''}`}
-                          transform={`translate(${tooltipLeft ? -238 : 26} -32)`}
+                          transform={`translate(${tooltipLeft ? -26 - tooltipWidth : 26} -36)`}
                         >
-                          <rect width="212" height="45" rx="11" />
-                          <text x="13" y="19">
-                            Escalier vers {destinationFloor?.name}
+                          <rect width={tooltipWidth} height="72" rx="14" />
+                          <text x="18" y="29">
+                            {towards}
                           </text>
-                          <text className="stair-hover-room" x="13" y="34">
+                          <text className="stair-hover-room" x="18" y="55">
                             {destinationRoom?.name}
                           </text>
                         </g>
@@ -2357,10 +2426,12 @@ export function HomePlanEditor({
                       });
                     }}
                   >
-                    <circle r="22" />
-                    <text textAnchor="middle" y="6">
-                      {placement.kind === 'CAMERA' ? '◉' : '●'}
-                    </text>
+                    <circle r="24" />
+                    {placement.kind === 'CAMERA' ? (
+                      <CameraIcon x={-13} y={-13} size={26} />
+                    ) : (
+                      <Radio x={-13} y={-13} size={26} />
+                    )}
                     <title>
                       {sensor?.device?.name ?? sensor?.entityId ?? camera?.name}
                       {sensor?.lastValue ? ` · ${JSON.stringify(sensor.lastValue)}` : ''}
@@ -2390,7 +2461,7 @@ export function HomePlanEditor({
               }}
             >
               <rect width="27" height="27" rx="7" />
-              <path d="M 9 21 L 21 9 M 15 21 L 21 15" />
+              <path d="M 5 23 L 23 5 M 14 23 L 23 14" />
             </g>
           </svg>
           <PlanLegend plan={plan} floor={currentFloor} showSensors={false} />
@@ -2410,13 +2481,18 @@ export function HomePlanEditor({
                   <span className="eyebrow">{t('homePlanEditor.furnishedRoom')}</span>
                   <h3>{selectedRoom.name}</h3>
                 </div>
-                <button onClick={requestDeleteRoom} aria-label={t('homePlanEditor.delete')}>
+                <button
+                  className="icon-btn icon-btn--danger"
+                  onClick={requestDeleteRoom}
+                  aria-label={t('homePlanEditor.delete')}
+                >
                   <Trash2 />
                 </button>
               </div>
               <label className="room-field">
                 <span>{t('homePlanEditor.roomName')}</span>
                 <input
+                  className="field-input"
                   value={selectedRoom.name}
                   onChange={(event) => {
                     const name = event.target.value;
@@ -2431,6 +2507,7 @@ export function HomePlanEditor({
               <label className="room-field">
                 <span>{t('homePlanEditor.presetType')}</span>
                 <select
+                  className="field-input"
                   value={selectedRoom.kind}
                   onChange={(event) => {
                     const kind = event.target.value;
@@ -2456,6 +2533,7 @@ export function HomePlanEditor({
                 <span>{t('homePlanEditor.roomArea')}</span>
                 <div>
                   <input
+                    className="field-input"
                     key={`${selectedRoom.id}-${roomAreaM2(selectedRoom).toFixed(1)}`}
                     type="number"
                     min="1"
@@ -2467,11 +2545,11 @@ export function HomePlanEditor({
                 </div>
                 <small>{t('homePlanEditor.actualAreaIndependentOfThe')}</small>
               </label>
-              <button className="rotate-room" onClick={rotateSelectedRoom}>
+              <button className="rotate-room btn" onClick={rotateSelectedRoom}>
                 <RotateCcw /> {t('homePlanEditor.rotateTheRoom90')}
               </button>
               <button
-                className="open-room-studio"
+                className="open-room-studio btn btn--primary"
                 disabled={dirty || saveState !== 'SAVED'}
                 onClick={() => setEditingRoomId(selectedRoom.id)}
               >
@@ -2632,7 +2710,7 @@ function RoomDeleteDialog({
         aria-describedby="room-delete-description"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <span className="understanding-icon attention">
+        <span className={`understanding-icon ${blocked ? 'attention' : ''}`}>
           {blocked ? <AlertTriangle /> : <Trash2 />}
         </span>
         <div>
@@ -2641,11 +2719,11 @@ function RoomDeleteDialog({
           <p id="room-delete-description">{description}</p>
         </div>
         <footer>
-          <button type="button" className="secondary" onClick={onCancel} autoFocus>
+          <button type="button" className="btn" onClick={onCancel} autoFocus>
             {blocked ? t('homePlanEditor.close') : t('homePlanEditor.cancel')}
           </button>
           {!blocked && (
-            <button type="button" className="delete-room" onClick={onConfirm}>
+            <button type="button" className="btn btn--danger" onClick={onConfirm}>
               <Trash2 /> {t('homePlanEditor.deleteRoom')}
             </button>
           )}
@@ -2677,17 +2755,26 @@ export function PlanLegend({
       <div>
         {hasStair && (
           <span>
-            <i className="legend-stair">⌃</i> {t('homePlanEditor.staircase')}
+            <i className="legend-stair" aria-hidden="true">
+              <ChevronUp />
+            </i>{' '}
+            {t('homePlanEditor.staircase')}
           </span>
         )}
         {hasSensor && (
           <span>
-            <i className="legend-device sensor">●</i> {t('homePlanEditor.sensor')}
+            <i className="legend-device" aria-hidden="true">
+              <Radio />
+            </i>{' '}
+            {t('homePlanEditor.sensor')}
           </span>
         )}
         {hasCamera && (
           <span>
-            <i className="legend-device camera">◉</i> {t('homePlanEditor.camera')}
+            <i className="legend-device" aria-hidden="true">
+              <CameraIcon />
+            </i>{' '}
+            {t('homePlanEditor.camera')}
           </span>
         )}
       </div>
@@ -3181,6 +3268,7 @@ export function StairModal({
             <label>
               <span>{t('homePlanEditor.level')}</span>
               <select
+                className="field-input"
                 value={departureFloorId}
                 onChange={(event) => setDepartureFloorId(event.target.value)}
               >
@@ -3194,6 +3282,7 @@ export function StairModal({
             <label>
               <span>{t('homePlanEditor.startingRoom')}</span>
               <select
+                className="field-input"
                 value={departureRoomId}
                 onChange={(event) => setDepartureRoomId(event.target.value)}
               >
@@ -3209,13 +3298,16 @@ export function StairModal({
             </label>
           </fieldset>
 
-          <span className="stair-modal-arrow">→</span>
+          <span className="stair-modal-arrow" aria-hidden="true">
+            <ArrowRight />
+          </span>
 
           <fieldset>
             <legend>{t('homePlanEditor.end')}</legend>
             <label>
               <span>{t('homePlanEditor.level')}</span>
               <select
+                className="field-input"
                 value={targetFloorId}
                 onChange={(event) => setTargetFloorId(event.target.value)}
               >
@@ -3229,6 +3321,7 @@ export function StairModal({
             <label>
               <span>{t('homePlanEditor.destinationRoom')}</span>
               <select
+                className="field-input"
                 value={targetRoomId}
                 onChange={(event) => setTargetRoomId(event.target.value)}
               >
@@ -3245,22 +3338,26 @@ export function StairModal({
           </fieldset>
         </div>
 
-        <div className="stair-route stair-modal-route">
-          <strong>{departureFloor?.name}</strong> ·{' '}
-          {departureRoom?.name || t('homePlanEditor.roomToChoose')}
-          <span>→</span>
-          <strong>{targetFloor?.name}</strong> ·{' '}
-          {targetRoom?.name || t('homePlanEditor.roomToChoose')}
+        <div className="stair-modal-route">
+          <span>
+            <strong>{departureFloor?.name}</strong> ·{' '}
+            {departureRoom?.name || t('homePlanEditor.roomToChoose')}
+          </span>
+          <ArrowRight aria-hidden="true" />
+          <span>
+            <strong>{targetFloor?.name}</strong> ·{' '}
+            {targetRoom?.name || t('homePlanEditor.roomToChoose')}
+          </span>
         </div>
 
         <small className="stair-modal-help">{t('homePlanEditor.onceConfirmedBothArrowsCan')}</small>
 
         <footer>
-          <button className="secondary" onClick={onClose}>
+          <button className="btn" onClick={onClose}>
             {t('homePlanEditor.cancel')}
           </button>
           <button
-            className="primary"
+            className="btn btn--primary"
             disabled={!departureRoomId || !targetFloorId || !targetRoomId}
             onClick={() => onAdd(departureFloorId, departureRoomId, targetFloorId, targetRoomId)}
           >
@@ -3322,11 +3419,14 @@ function OpeningInspector({
           <strong>{hostRoom.name}</strong>
         </div>
       )}
-      <button className={`move-opening ${moving ? 'active' : ''}`} onClick={onMove}>
+      <button
+        className={`move-opening btn btn--primary ${moving ? 'active' : ''}`}
+        onClick={onMove}
+      >
         <MoveHorizontal />{' '}
         {moving ? t('homePlanEditor.nowChooseAWall') : t('homePlanEditor.move', { noun })}
       </button>
-      <button className="delete-opening" onClick={onRemove}>
+      <button className="btn btn--danger" onClick={onRemove}>
         <Trash2 /> {t('homePlanEditor.delete2', { noun })}
       </button>
       <small className="opening-inspector-help">
@@ -3356,7 +3456,7 @@ function PlacementInspector({
         {placement.kind === 'CAMERA' ? t('homePlanEditor.camera') : t('homePlanEditor.sensor')}
       </h3>
       <p>{room?.name}</p>
-      <button onClick={onRemove}>
+      <button className="btn btn--danger" onClick={onRemove}>
         <Trash2 /> {t('homePlanEditor.removeFromThePlan')}
       </button>
     </div>

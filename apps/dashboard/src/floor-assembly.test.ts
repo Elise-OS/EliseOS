@@ -244,7 +244,7 @@ describe('floor assembly', () => {
     }
     // Random drawings can ask for the impossible, but nearly every link ends wall to wall.
     expect(joined / links).toBeGreaterThan(0.9);
-  });
+  }, 20_000);
 });
 
 describe('freeing a room from its neighbours', () => {

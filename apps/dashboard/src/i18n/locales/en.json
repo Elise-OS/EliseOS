@@ -1657,6 +1657,7 @@
     "staircaseAddedThenMoveEach": "Staircase added. Then move each arrow around its room.",
     "stairsGoDown": "Stairs go down from {{from}} to {{to}} ({{floor}}).",
     "stairsGoUp": "Stairs go up from {{from}} to {{to}} ({{floor}}).",
+    "stairsTowards": "Stairs to {{floor}}",
     "start": "Start",
     "startingRoom": "Starting room",
     "structuralReading": "Structural reading",

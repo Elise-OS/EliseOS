@@ -32,8 +32,9 @@ import { sensorDeviceHealthStatus } from './sensor-ui';
 import { DataLoadingScreen } from './DataLoadingScreen';
 import { roomIcon, roomKindLabel } from './home-visuals';
 import { assembleFloorForOverview, roomLabelBox } from './floor-assembly';
+import { roomAreaLabel, roomLabel } from './plan-labels';
 import './home-overview.css';
-import { dateLocale, type Locale, t, textBlock } from './i18n';
+import { type Locale, t, textBlock } from './i18n';
 import { coverageFamilyLabel } from './i18n/data';
 import { subscribeRealtime } from './realtime';
 
@@ -87,9 +88,6 @@ export const roomAreaM2 = (room: PlanRoom) =>
       return sum + point.x * next.y - next.x * point.y;
     }, 0) / 2,
   ) / 10_000;
-
-export const roomAreaLabel = (areaM2: number) =>
-  `${new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 1 }).format(areaM2)} m²`;
 
 export function locatePlanRoom(plan: HomePlan, roomId: string | null | undefined) {
   if (!roomId) return null;
@@ -185,33 +183,6 @@ export function summarizeHome(plan: HomePlan, devices: SensorDevice[], cameras: 
 }
 
 const points = (room: PlanRoom) => room.geometry.points.map(({ x, y }) => `${x},${y}`).join(' ');
-
-/** Rough width of a label at the size used on the plan, to keep it inside its room. */
-const labelWidth = (text: string, size: number) => text.length * size * 0.56;
-
-/** One or two lines, in a size that fits the room. */
-export function roomLabel(name: string, width: number): { lines: string[]; size: number } {
-  const room = width - 20;
-  for (const size of [23, 20, 17]) {
-    if (labelWidth(name, size) <= room) return { lines: [name], size };
-    const words = name.split(' ');
-    const halves = words
-      .slice(1)
-      .map((_, index) => [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')])
-      .sort(
-        (left, right) =>
-          Math.max(...left.map(({ length }) => length)) -
-          Math.max(...right.map(({ length }) => length)),
-      )[0];
-    if (halves && halves.every((half) => labelWidth(half, size) <= room))
-      return { lines: halves, size };
-  }
-  const letters = Math.max(3, Math.floor(room / (17 * 0.56)) - 1);
-  return {
-    lines: [name.length > letters ? `${name.slice(0, letters).trimEnd()}…` : name],
-    size: 17,
-  };
-}
 
 function MiniPlan({
   floor,

@@ -1701,6 +1701,7 @@
     "staircaseAddedThenMoveEach": "Scala aggiunta. Sposti ora ogni freccia intorno alla sua stanza.",
     "stairsGoDown": "Una scala scende da {{from}} a {{to}} ({{floor}}).",
     "stairsGoUp": "Una scala sale da {{from}} a {{to}} ({{floor}}).",
+    "stairsTowards": "Scala verso {{floor}}",
     "start": "Partenza",
     "startingRoom": "Stanza di partenza",
     "structuralReading": "Lettura della struttura",

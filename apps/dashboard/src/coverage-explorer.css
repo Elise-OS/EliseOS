@@ -291,15 +291,13 @@
 }
 
 .coverage-explorer-footer {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 0;
   margin-top: 32px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
-}
-.coverage-explorer-footer svg:last-child {
-  margin-left: 0;
 }
 .coverage-explorer-state {
   display: grid;

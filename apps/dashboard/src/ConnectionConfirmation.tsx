@@ -2,6 +2,7 @@ import type { PlanRoom } from '@elise/contracts';
 import { ArrowRight, Check, Link2, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { roomIcon } from './home-visuals';
+import './plan-connections.css';
 
 export function ConnectionConfirmation({
   source,

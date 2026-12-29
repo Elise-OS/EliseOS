@@ -1,13 +1,13 @@
 import type { EquipmentCoverage, HomePlan, SensorDevice } from '@elise/contracts';
 import { describe, expect, it } from 'vitest';
 import { assembleFloorForOverview } from './floor-assembly';
+import { roomLabel } from './plan-labels';
 import {
   getCoverageStatus,
   homeRealtimeEventAction,
   locatePlanRoom,
   roomAreaM2,
   roomIconKey,
-  roomLabel,
   summarizeHome,
 } from './HomeOverview';
 
