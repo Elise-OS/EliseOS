@@ -108,7 +108,9 @@ export function CamerasPanel({
                         ? i18nT('app.privacy')
                         : camera.status === 'ONLINE'
                           ? i18nT('app.online2')
-                          : camera.status}
+                          : camera.status === 'OFFLINE'
+                            ? i18nT('app.cameraOffline')
+                            : i18nT('app.cameraNeedsChecking')}
                     </span>
                   </div>
                   <div className="camera-preview">

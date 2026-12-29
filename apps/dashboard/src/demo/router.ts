@@ -268,6 +268,11 @@ function household() {
   };
 }
 
+const clockMinute = (time: string) => {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  return hour * 60 + minute;
+};
+
 function doses(search: URLSearchParams) {
   const from = new Date(`${search.get('from') ?? new Date().toISOString().slice(0, 10)}T00:00:00`);
   const to = new Date(`${search.get('to') ?? new Date().toISOString().slice(0, 10)}T00:00:00`);
@@ -282,6 +287,8 @@ function doses(search: URLSearchParams) {
           schedule.minuteOfDay % 60,
         );
         const id = `dose-${schedule.id}-${scheduledFor.toISOString().slice(0, 10)}`;
+        // A stopped treatment keeps its history and has no dose to come.
+        if (!medication.active && scheduledFor.getTime() > now) continue;
         const past = scheduledFor.getTime() + schedule.graceMinutes * MINUTE < now;
         const change = web.doseChanges.get(id);
         const taken =
@@ -566,28 +573,34 @@ export function handleDemoRequest(method: string, path: string, rawBody?: string
   }
   if (pathname === '/medications') {
     if (method === 'POST') {
+      const planned = (Array.isArray(body.schedules) ? body.schedules : []) as Array<{
+        time: string;
+        daysOfWeek?: number[];
+        graceMinutes?: number;
+      }>;
       const created = {
         id: `medication-${Date.now()}`,
         name: typeof body.name === 'string' ? body.name : t('router.medication'),
         dosage: typeof body.dosage === 'string' ? body.dosage : '',
         instructions: typeof body.instructions === 'string' ? body.instructions : null,
         active: true,
-        schedules: [
-          {
-            id: `schedule-${Date.now()}`,
-            minuteOfDay: Number(body.minuteOfDay ?? 9 * 60),
-            daysOfWeek: Array.isArray(body.daysOfWeek)
-              ? (body.daysOfWeek as number[])
-              : [0, 1, 2, 3, 4, 5, 6],
-            graceMinutes: Number(body.graceMinutes ?? 60),
-            active: true,
-          },
-        ],
+        schedules: planned.map((schedule, index) => ({
+          id: `schedule-${Date.now()}-${index}`,
+          minuteOfDay: clockMinute(schedule.time),
+          daysOfWeek: schedule.daysOfWeek ?? [0, 1, 2, 3, 4, 5, 6],
+          graceMinutes: schedule.graceMinutes ?? 60,
+          active: true,
+        })),
       };
       web.medications.push(created);
       return { status: 201, body: created };
     }
     return { status: 200, body: web.medications };
+  }
+  if (method === 'PATCH' && /^\/medications\/[^/]+$/.test(pathname)) {
+    const medication = web.medications.find((item) => item.id === pathname.split('/')[2]);
+    if (medication && typeof body.active === 'boolean') medication.active = body.active;
+    return { status: 200, body: medication ?? {} };
   }
   if (pathname === '/medications/doses') return { status: 200, body: doses(search) };
   if (/^\/medications\/doses\/[^/]+$/.test(pathname)) {

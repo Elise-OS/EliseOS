@@ -961,6 +961,13 @@ export function LiaisonPage({
               <span>{t('liaisonPage.leaveANoteToKeep')}</span>
             </div>
           </div>
+          {/* The only way in when no dose is waiting, so for the first treatment too. */}
+          {onMedication && (
+            <button className="liaison-journal-link" type="button" onClick={onMedication}>
+              {t('liaisonPage.openMedications')}
+              <ChevronRight aria-hidden="true" />
+            </button>
+          )}
           {onJournal && (
             <button className="liaison-journal-link" type="button" onClick={onJournal}>
               {t('liaisonPage.openHouseholdJournal')}

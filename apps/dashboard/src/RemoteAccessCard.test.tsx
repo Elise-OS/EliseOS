@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { RemoteAccessCard } from './RemoteAccessCard';
+import { RemoteAccessActivation, RemoteAccessCard } from './RemoteAccessCard';
 import { inLanguage } from './i18n/test-language';
 
 describe('RemoteAccessCard', () => {
@@ -21,5 +21,22 @@ describe('RemoteAccessCard', () => {
 
     expect(html).toContain('<section class="remote-access-card is-compact"');
     expect(html).toContain('Remote access');
+  });
+
+  it('sends a new Tailscale account to the page that allows private HTTPS', () => {
+    const waiting = renderToStaticMarkup(
+      <RemoteAccessActivation
+        authUrl="https://login.tailscale.com/f/serve?node=abc"
+        busy={false}
+        onFinish={() => undefined}
+      />,
+    );
+    expect(waiting).toContain('Ouvrir Tailscale');
+    expect(waiting).not.toContain('Terminer l’activation');
+
+    const ready = renderToStaticMarkup(
+      <RemoteAccessActivation authUrl={null} busy={false} onFinish={() => undefined} />,
+    );
+    expect(ready).toContain('Terminer l’activation');
   });
 });

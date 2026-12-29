@@ -69,6 +69,7 @@ export function PeoplePanel({
   const [editor, setEditor] = useState<Person | 'new' | null>(null);
   const [draft, setDraft] = useState(blankPerson);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const canManage = currentRole === 'OWNER' || currentRole === 'ADMINISTRATOR';
@@ -119,7 +120,23 @@ export function PeoplePanel({
     }
     setSaving(true);
     setError('');
-    const response = await fetch(
+    try {
+      const failure = await saveProfile(existing);
+      if (failure) {
+        setError(failure.message ?? i18nT('app.unableToSaveThisProfile'));
+        return;
+      }
+      setEditor(null);
+      await load();
+    } catch {
+      setError(i18nT('app.unableToSaveThisProfile'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  // Null when everything was saved, otherwise the reason given by the first refused request.
+  const saveProfile = async (existing: Person | null) => {
+    let response = await fetch(
       existing ? `/api/v1/household/people/${existing.id}` : '/api/v1/household/people',
       {
         method: existing ? 'PATCH' : 'POST',
@@ -143,38 +160,44 @@ export function PeoplePanel({
         }),
       },
     );
-    let roleOk = true;
     if (
       response.ok &&
       existing &&
       ((!existing.hasAccount && draft.hasAccess) ||
         (existing.hasAccount && existing.role !== draft.role))
     ) {
-      roleOk = (
-        await fetch(`/api/v1/household/people/${existing.id}/access`, {
-          method: 'PATCH',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(
-            existing.hasAccount
-              ? { action: 'role', role: draft.role }
-              : {
-                  action: 'create',
-                  role: draft.role,
-                  username: draft.username,
-                  temporaryPassword: draft.temporaryPassword,
-                },
-          ),
-        })
-      ).ok;
+      response = await fetch(`/api/v1/household/people/${existing.id}/access`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(
+          existing.hasAccount
+            ? { action: 'role', role: draft.role }
+            : {
+                action: 'create',
+                role: draft.role,
+                username: draft.username,
+                temporaryPassword: draft.temporaryPassword,
+              },
+        ),
+      });
     }
-    setSaving(false);
-    if (!response.ok || !roleOk) {
-      const body = (await response.json().catch(() => null)) as { message?: string } | null;
-      setError(body?.message ?? i18nT('app.unableToSaveThisProfile'));
-      return;
+    return response.ok ? null : refusal(response);
+  };
+  const refusal = async (response: Response) =>
+    ((await response.json().catch(() => null)) as { message?: string } | null) ?? {};
+  // A refused or interrupted change must be seen: the person would believe an access is closed.
+  const change = async (url: string, init: RequestInit) => {
+    setNotice('');
+    try {
+      const response = await fetch(url, init);
+      if (!response.ok) {
+        setNotice((await refusal(response)).message ?? i18nT('app.theAccessChangeFailed'));
+        return;
+      }
+      await load();
+    } catch {
+      setNotice(i18nT('app.theAccessChangeFailed'));
     }
-    setEditor(null);
-    await load();
   };
   const access = async (
     person: Person,
@@ -183,7 +206,11 @@ export function PeoplePanel({
     let body: Record<string, string> = { action };
     if (action === 'reset-password') {
       const password = window.prompt(i18nT('app.temporaryPassword12CharactersMinimum'));
-      if (!password || password.length < 12) return;
+      if (password === null) return;
+      if (password.length < 12) {
+        setNotice(i18nT('app.temporaryPassword12CharactersMinimum'));
+        return;
+      }
       body = { action, temporaryPassword: password };
     } else if (
       !window.confirm(
@@ -193,17 +220,15 @@ export function PeoplePanel({
       )
     )
       return;
-    const response = await fetch(`/api/v1/household/people/${person.id}/access`, {
+    await change(`/api/v1/household/people/${person.id}/access`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (response.ok) await load();
   };
   const archive = async (person: Person) => {
     if (!window.confirm(i18nT('app.archiveThisProfileItsHistory'))) return;
-    if ((await fetch(`/api/v1/household/people/${person.id}`, { method: 'DELETE' })).ok)
-      await load();
+    await change(`/api/v1/household/people/${person.id}`, { method: 'DELETE' });
   };
   const visible = people.filter((person) => {
     if (
@@ -306,6 +331,11 @@ export function PeoplePanel({
           ))}
         </div>
       </div>
+      {notice && (
+        <p className="form-error" role="alert">
+          {notice}
+        </p>
+      )}
       <div className="people-card-grid">
         {!loading &&
           visible.map((person) => (

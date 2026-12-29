@@ -15152,6 +15152,47 @@ footer svg:last-child {
   color: var(--muted);
   font-size: 11px;
 }
+.medication-column {
+  display: grid;
+  gap: 18px;
+}
+.treatment-list {
+  display: grid;
+}
+.treatment-list article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 13px 0;
+  border-top: 1px solid #e7e1d8;
+}
+.treatment-list article > span {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.treatment-list strong,
+.treatment-list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.treatment-list small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.treatment-stop {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.treatment-stop p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+}
 .dose-row.status-taken {
   opacity: 0.72;
 }

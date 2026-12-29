@@ -58,6 +58,18 @@ describe('Family notebook web', () => {
     host.remove();
     vi.unstubAllGlobals();
   });
+
+  it('opens the medications when no dose is waiting, to add the first treatment', async () => {
+    const onMedication = vi.fn();
+    await interact(() =>
+      root.render(<LiaisonPage pendingMedication={null} onMedication={onMedication} />),
+    );
+    const link = Array.from(host.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Ouvrir les médicaments'),
+    );
+    await interact(() => link?.click());
+    expect(onMedication).toHaveBeenCalledOnce();
+  });
   const render = () => interact(() => root.render(<LiaisonPage />));
   const button = (text: string) =>
     Array.from(host.querySelectorAll('button')).find((node) => node.textContent === text)!;

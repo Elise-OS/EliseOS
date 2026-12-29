@@ -30,6 +30,11 @@ test.describe('caregiver space (demo build)', () => {
     await page.getByRole('button', { name: 'Calendrier' }).click();
     await expect(page.getByText('Calendrier partagé')).toBeVisible();
 
+    // Medications: no sidebar entry, the liaison book is the way in.
+    await nav(page, 11).click();
+    await page.getByRole('button', { name: 'Ouvrir les médicaments' }).click();
+    await expect(page.getByRole('button', { name: /^Arrêter / }).first()).toBeVisible();
+
     // Settings, Zigbee key tab: ZigbeeKeyPanel is its own chunk.
     await nav(page, 8).evaluate((button) => (button as HTMLButtonElement).click());
     await page.getByRole('button', { name: 'Clé Zigbee', exact: true }).click();

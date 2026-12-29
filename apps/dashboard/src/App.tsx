@@ -902,6 +902,19 @@ export function App() {
     await refresh();
     return true;
   };
+  const stopMedication = async (medicationId: string): Promise<void> => {
+    setMedicationNotice('');
+    const response = await fetch(`/api/v1/medications/${medicationId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ active: false }),
+    }).catch(() => null);
+    setMedicationNotice(
+      i18nT(response?.ok ? 'app.theTreatmentWasStopped' : 'app.theTreatmentCouldNotBeStopped'),
+    );
+    if (response?.ok) await refresh();
+  };
+
   const confirmMedicationDose = async (
     doseId: string,
     status: 'TAKEN' | 'SKIPPED',
@@ -1210,6 +1223,11 @@ export function App() {
               onCreate={createMedication}
               onConfirm={(doseId) => void confirmMedicationDose(doseId, 'TAKEN')}
               onSkip={(doseId) => void confirmMedicationDose(doseId, 'SKIPPED')}
+              onStop={
+                currentAccess.capabilities.includes('medications:manage')
+                  ? stopMedication
+                  : undefined
+              }
             />
           ) : active === 12 ? (
             <CalendarPage locale={locale} onBack={() => setActive(11)} />

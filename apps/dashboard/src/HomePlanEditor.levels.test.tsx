@@ -136,6 +136,35 @@ describe('home plan levels', () => {
     expect(buttons(container).map((button) => button.textContent)).toContain('Rez-de-jardin');
   });
 
+  it('saves the last change when the page is left right away', async () => {
+    act(() => {
+      root.render(
+        <HomePlanEditor
+          locale="fr"
+          home={undefined}
+          sensors={[]}
+          cameras={[]}
+          onSaved={() => undefined}
+        />,
+      );
+    });
+    await flush();
+    await click(container.querySelector<HTMLButtonElement>('.home-plan-floorbar .add-floor')!);
+    await rename(container.querySelector<HTMLInputElement>('.floor-name-input')!, 'Combles');
+    const saved = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => init?.body as string);
+    expect(saved()).toEqual([]);
+
+    act(() => root.render(<div />));
+    await flush();
+
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0]).toContain('Combles');
+  });
+
   it('opens the sentences of a level when its card is clicked', async () => {
     const shape = { points: [], color: '#fff' };
     const twoRooms: HomePlan = {

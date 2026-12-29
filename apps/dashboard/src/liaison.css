@@ -39,7 +39,8 @@
 }
 
 .liaison-hero-date {
-  min-width: 0;
+  /* The date never wraps: its frame keeps the whole text. */
+  min-width: max-content;
   padding: 10px 17px 10px 11px;
   display: inline-flex;
   align-items: center;

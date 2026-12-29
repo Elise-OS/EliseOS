@@ -22,6 +22,87 @@ export function medicationStatusLabel(status: MedicationDoseItem['status']): str
   return labels[status]();
 }
 
+/** Minutes of the day, as entered: 510 is 08:30 in the home, whatever the clock of the phone. */
+function clock(minuteOfDay: number): string {
+  return time(new Date(2023, 0, 1, Math.floor(minuteOfDay / 60), minuteOfDay % 60).toISOString());
+}
+
+/** The treatments being followed, with a way to stop one that is over or was mistyped. */
+function CurrentTreatments({
+  medications,
+  dayNames,
+  onStop,
+}: {
+  medications: MedicationItem[];
+  dayNames: string[];
+  onStop?: ((medicationId: string) => Promise<void>) | undefined;
+}) {
+  const [asked, setAsked] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const stop = async (medicationId: string) => {
+    if (!onStop) return;
+    setStopping(true);
+    try {
+      await onStop(medicationId);
+    } finally {
+      setStopping(false);
+      setAsked(null);
+    }
+  };
+  return (
+    <Card className="medication-history-card">
+      <span className="eyebrow">{i18nT('app.treatmentsFollowed')}</span>
+      <h2>{i18nT('app.currentTreatments')}</h2>
+      <div className="treatment-list">
+        {medications.map((medication) => (
+          <article key={medication.id}>
+            <span>
+              <strong>{medication.name}</strong>
+              <small>{medication.dosage}</small>
+              {medication.schedules
+                .filter((schedule) => schedule.active)
+                .map((schedule) => (
+                  <small key={schedule.id}>
+                    {clock(schedule.minuteOfDay)} ·{' '}
+                    {schedule.daysOfWeek.length === 7
+                      ? i18nT('app.everyDay')
+                      : schedule.daysOfWeek.map((day) => dayNames[day]).join(', ')}
+                  </small>
+                ))}
+            </span>
+            {onStop && asked !== medication.id && (
+              <Button
+                type="button"
+                className="button-secondary"
+                aria-label={i18nT('app.stopTreatmentNamed', { name: medication.name })}
+                onClick={() => setAsked(medication.id)}
+              >
+                {i18nT('app.stopTreatment')}
+              </Button>
+            )}
+            {onStop && asked === medication.id && (
+              <div className="treatment-stop" role="group">
+                <p>{i18nT('app.stopTreatmentQuestion')}</p>
+                <Button type="button" disabled={stopping} onClick={() => void stop(medication.id)}>
+                  {i18nT('app.confirmStopTreatment')}
+                </Button>
+                <Button
+                  type="button"
+                  className="button-secondary"
+                  disabled={stopping}
+                  onClick={() => setAsked(null)}
+                >
+                  {i18nT('app.cancel')}
+                </Button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 export function MedicationPanel({
   locale,
   medications,
@@ -31,6 +112,7 @@ export function MedicationPanel({
   onCreate,
   onConfirm,
   onSkip,
+  onStop,
 }: {
   locale: Locale;
   medications: MedicationItem[];
@@ -40,6 +122,8 @@ export function MedicationPanel({
   onCreate: (draft: MedicationDraft) => Promise<boolean>;
   onConfirm: (doseId: string) => void;
   onSkip: (doseId: string) => void;
+  /** Missing for the people who may only read the treatments. */
+  onStop?: ((medicationId: string) => Promise<void>) | undefined;
 }) {
   const [draft, setDraft] = useState<MedicationDraft>({
     name: '',
@@ -52,6 +136,7 @@ export function MedicationPanel({
   const ordered = [...doses].sort(
     (left, right) => new Date(left.scheduledFor).getTime() - new Date(right.scheduledFor).getTime(),
   );
+  const followed = medications.filter((medication) => medication.active);
   const todayKey = dateKey(new Date());
   const todayDoses = ordered.filter((dose) => dateKey(new Date(dose.scheduledFor)) === todayKey);
   const focusDose =
@@ -145,7 +230,7 @@ export function MedicationPanel({
               <Pill />
               <h2>{i18nT('app.noUpcomingDoseToday')}</h2>
               <p>
-                {medications.length === 0
+                {followed.length === 0
                   ? i18nT('app.addAFirstTreatmentTo')
                   : i18nT('app.allScheduledDosesForToday')}
               </p>
@@ -197,37 +282,42 @@ export function MedicationPanel({
       </div>
 
       <div className="medication-secondary-grid">
-        <Card className="medication-history-card">
-          <span className="eyebrow">{i18nT('app.lastSevenDays')}</span>
-          <h2>{i18nT('app.history')}</h2>
-          <div className="dose-history">
-            {[...ordered]
-              .reverse()
-              .slice(0, 12)
-              .map((dose) => (
-                <article key={dose.id}>
-                  <time>
-                    {new Date(dose.scheduledFor).toLocaleDateString(locale, {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'short',
-                    })}{' '}
-                    · {time(dose.scheduledFor)}
-                  </time>
-                  <span>
-                    <strong>{dose.schedule.medication.name}</strong>
-                    <small>
-                      {medicationStatusLabel(dose.status)}
-                      {dose.confirmedBy ? ` · ${dose.confirmedBy.displayName}` : ''}
-                    </small>
-                  </span>
-                </article>
-              ))}
-            {ordered.length === 0 && (
-              <p className="empty-state">{i18nT('app.historyWillAppearAsDoses')}</p>
-            )}
-          </div>
-        </Card>
+        <div className="medication-column">
+          {followed.length > 0 && (
+            <CurrentTreatments medications={followed} dayNames={fullDayLabels} onStop={onStop} />
+          )}
+          <Card className="medication-history-card">
+            <span className="eyebrow">{i18nT('app.lastSevenDays')}</span>
+            <h2>{i18nT('app.history')}</h2>
+            <div className="dose-history">
+              {[...ordered]
+                .reverse()
+                .slice(0, 12)
+                .map((dose) => (
+                  <article key={dose.id}>
+                    <time>
+                      {new Date(dose.scheduledFor).toLocaleDateString(locale, {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                      })}{' '}
+                      · {time(dose.scheduledFor)}
+                    </time>
+                    <span>
+                      <strong>{dose.schedule.medication.name}</strong>
+                      <small>
+                        {medicationStatusLabel(dose.status)}
+                        {dose.confirmedBy ? ` · ${dose.confirmedBy.displayName}` : ''}
+                      </small>
+                    </span>
+                  </article>
+                ))}
+              {ordered.length === 0 && (
+                <p className="empty-state">{i18nT('app.historyWillAppearAsDoses')}</p>
+              )}
+            </div>
+          </Card>
+        </div>
 
         <Card className="medication-form-card">
           <span className="eyebrow">{i18nT('app.newReminder')}</span>

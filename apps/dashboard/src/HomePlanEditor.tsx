@@ -830,6 +830,13 @@ export function HomePlanEditor({
     };
   }, [dirty, plan, save]);
 
+  // Leaving the page right after a change must not lose it: save without waiting for the timer.
+  const latestSave = useRef(save);
+  useEffect(() => {
+    latestSave.current = save;
+  }, [save]);
+  useEffect(() => () => void latestSave.current(), []);
+
   const undo = () => {
     const previous = history.at(-1);
     if (!previous || !plan) return;

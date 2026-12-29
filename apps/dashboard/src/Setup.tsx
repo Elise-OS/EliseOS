@@ -32,6 +32,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FlagIcon } from './FlagIcons';
 import { dashboardLanguages, type Locale, t, textBlock } from './i18n';
 import { RemoteAccessCard } from './RemoteAccessCard';
+import { generateUsername, typedUsername } from './setup-username';
 
 interface SetupProps {
   locale: Locale;
@@ -187,20 +188,6 @@ function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-function generateUsername(firstName: string, lastName: string): string {
-  const normalizePart = (value: string) =>
-    value
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '.')
-      .replace(/^\.+|\.+$/g, '');
-  const first = normalizePart(firstName);
-  const last = normalizePart(lastName);
-  return first && last ? `${first}.${last}` : '';
-}
-
 export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
   const [step, setStep] = useState(0);
   const [previewMode, setPreviewMode] = useState(false);
@@ -339,7 +326,13 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
     setError('');
     if (step === 1) {
       const c = draft.caregiver;
-      if (!c.firstName || !c.lastName || !c.username || !c.relation || c.password.length < 12)
+      if (
+        !c.firstName ||
+        !c.lastName ||
+        c.username.length < 3 ||
+        !c.relation ||
+        c.password.length < 12
+      )
         return (setError(t('setup.fillInTheFieldsAnd')), false);
       if (c.password !== c.confirmation)
         return (setError(t('setup.thePasswordsDoNotMatch')), false);
@@ -372,10 +365,8 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
   const submitInstallation = async () => {
     setSubmitting(true);
     setError('');
-    const username = draft.caregiver.username
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, '');
+    // A draft saved before an update can still hold a name typed without this rule.
+    const username = typedUsername(draft.caregiver.username);
     try {
       const response = await fetch('/api/v1/auth/bootstrap', {
         method: 'POST',
@@ -524,7 +515,10 @@ export function Setup({ locale, onLocaleChange, onCompleted }: SetupProps) {
                   placeholder={t('setup.eGPaulBreton')}
                   value={draft.caregiver.username}
                   onChange={(e) =>
-                    patchCaregiver({ username: e.target.value, usernameEdited: true })
+                    patchCaregiver({
+                      username: typedUsername(e.target.value),
+                      usernameEdited: true,
+                    })
                   }
                 />
               </Field>

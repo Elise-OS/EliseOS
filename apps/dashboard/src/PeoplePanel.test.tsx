@@ -63,4 +63,59 @@ describe('PeoplePanel design', () => {
 
     act(() => root.unmount());
   });
+
+  it('says so when an access could not be suspended', async () => {
+    const person = {
+      id: 'caregiver-1',
+      firstName: 'Camille',
+      lastName: 'Martin',
+      relation: 'Fille',
+      role: 'CAREGIVER',
+      phone: '0102030405',
+      email: null,
+      username: 'camille',
+      isEmergency: false,
+      priority: 0,
+      hasAccount: true,
+      accessDisabled: false,
+      archived: false,
+      isCurrentUser: false,
+    };
+    const answers = [
+      () => Promise.resolve({ ok: false, json: () => Promise.resolve({ message: 'Refusé.' }) }),
+      () => Promise.reject(new TypeError('network')),
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === 'PATCH'
+          ? answers.shift()!()
+          : Promise.resolve({ ok: true, json: () => Promise.resolve([person]) }),
+      ),
+    );
+    vi.stubGlobal('confirm', () => true);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<PeoplePanel locale="fr" currentRole="OWNER" />);
+      await Promise.resolve();
+    });
+    const suspend = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('.people-action-menu button'),
+    ).find((button) => button.textContent?.includes('Suspendre'))!;
+
+    await act(async () => {
+      suspend.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('Refusé.');
+
+    await act(async () => {
+      suspend.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'n’a pas été enregistrée',
+    );
+    act(() => root.unmount());
+  });
 });

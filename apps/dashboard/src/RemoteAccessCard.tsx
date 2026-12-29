@@ -47,6 +47,48 @@ async function copyText(value: string): Promise<boolean> {
   }
 }
 
+/** Last step. A new Tailscale account must first allow private HTTPS on its own page. */
+export function RemoteAccessActivation({
+  authUrl,
+  busy,
+  onFinish,
+}: {
+  authUrl: string | null;
+  busy: boolean;
+  onFinish?: () => void;
+}) {
+  return (
+    <div className="remote-access-action">
+      <div>
+        <ShieldCheck />
+        <span>
+          <strong>
+            {authUrl
+              ? t('remoteAccessCard.approveTheTailscaleConnection')
+              : t('remoteAccessCard.n2OpenThePrivateLink')}
+          </strong>
+          <small>
+            {authUrl
+              ? t('remoteAccessCard.approvalWillBeDetectedAutomatically')
+              : t('remoteAccessCard.eliseWillUseDedicatedPort')}
+          </small>
+        </span>
+      </div>
+      {authUrl ? (
+        <Button onClick={() => window.open(authUrl, '_blank', 'noopener,noreferrer')}>
+          {t('remoteAccessCard.openTailscale')} <ExternalLink />
+        </Button>
+      ) : (
+        onFinish && (
+          <Button onClick={onFinish} disabled={busy}>
+            {t('remoteAccessCard.finishActivation')}
+          </Button>
+        )
+      )}
+    </div>
+  );
+}
+
 export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardProps) {
   const [status, setStatus] = useState<RemoteAccessStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -207,20 +249,11 @@ export function RemoteAccessCard({ locale, compact = false }: RemoteAccessCardPr
         )}
 
         {status?.state === 'CONFIGURING' && (
-          <div className="remote-access-action">
-            <div>
-              <ShieldCheck />
-              <span>
-                <strong>{t('remoteAccessCard.n2OpenThePrivateLink')}</strong>
-                <small>{t('remoteAccessCard.eliseWillUseDedicatedPort')}</small>
-              </span>
-            </div>
-            {localGateway && (
-              <Button onClick={() => void action('enable')} disabled={busy}>
-                {t('remoteAccessCard.finishActivation')}
-              </Button>
-            )}
-          </div>
+          <RemoteAccessActivation
+            authUrl={status.authUrl}
+            busy={busy}
+            {...(localGateway ? { onFinish: () => void action('enable') } : {})}
+          />
         )}
 
         {status?.remoteUrl && (

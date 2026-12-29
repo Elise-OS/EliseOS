@@ -1,4 +1,5 @@
 import { appointmentPictograms, tvChannelByUrl } from '@elise/contracts';
+import { AUDIO_CHECK_MS, createAudioRecovery, isPlaybackFailure } from './audio-recovery';
 import { residentMessageAt } from './resident-messages';
 import { dateLocale } from './screen-locale';
 import { ResidentVideo, type VideoStatus } from './ResidentVideo';
@@ -318,17 +319,25 @@ function weatherPresentation(code: number): { label: string; Icon: LucideIcon } 
   return { label: t('residentScreen.rain'), Icon: CloudRain };
 }
 
-function WeatherPanel({ weather }: { weather: ScreenSnapshot['weather'] }) {
+function WeatherPanel({
+  weather,
+  citySet,
+}: {
+  weather: ScreenSnapshot['weather'];
+  citySet: boolean;
+}) {
   if (!weather) {
     return (
       <section
         className="tv-card tv-weather tv-weather--empty"
-        aria-label={t('residentScreen.weatherToSetUp')}
+        aria-label={citySet ? t('residentScreen.weather') : t('residentScreen.weatherToSetUp')}
       >
         <CloudSun aria-hidden="true" />
         <div className="tv-weather-current">
           <strong>{t('residentScreen.weather')}</strong>
-          <span>{t('residentScreen.cityNotSetYet')}</span>
+          <span>
+            {citySet ? t('residentScreen.unavailable') : t('residentScreen.cityNotSetYet')}
+          </span>
         </div>
       </section>
     );
@@ -657,7 +666,10 @@ export function ResidentScreen() {
     // The appliance controls the real HDMI sink so Jitsi, speech and media share one volume.
     player.volume = snapshot?.capabilities.host ? 1 : (state?.playback.volume ?? 30) / 100;
     if (state?.playback.paused || state?.playback.asleep || inCall) player.pause();
-    else void player.play().catch(() => setRadioStatus('error'));
+    else
+      void player.play().catch((error: unknown) => {
+        if (isPlaybackFailure(error)) setRadioStatus('error');
+      });
   }, [
     activeAudio?.id,
     state?.playback.asleep,
@@ -666,6 +678,20 @@ export function ResidentScreen() {
     inCall,
     snapshot?.capabilities.host,
   ]);
+  // The browser does not reconnect a radio by itself after an Internet cut.
+  useEffect(() => {
+    const player = radioRef.current;
+    if (!player || !activeAudio) return;
+    if (state?.playback.paused || state?.playback.asleep || inCall) return;
+    const recovery = createAudioRecovery(player, activeAudio.kind === 'stream');
+    const timer = window.setInterval(() => {
+      if (!recovery.check()) return;
+      void player.play().catch((error: unknown) => {
+        if (isPlaybackFailure(error)) setRadioStatus('error');
+      });
+    }, AUDIO_CHECK_MS);
+    return () => window.clearInterval(timer);
+  }, [activeAudio?.id, state?.playback.asleep, state?.playback.paused, inCall]);
   // Keep a local copy of all uploaded media for an Internet outage.
   useEffect(() => {
     if (!online || !state) return;
@@ -824,7 +850,10 @@ export function ResidentScreen() {
         )}
         <div className="tv-information-grid" style={{ display: activeVideo ? 'none' : undefined }}>
           <ClockDate now={now} timezone={snapshot?.timezone} />
-          <WeatherPanel weather={snapshot?.weather ?? null} />
+          <WeatherPanel
+            weather={snapshot?.weather ?? null}
+            citySet={Boolean(state?.settings.weatherCity)}
+          />
           <UpcomingEvents agenda={snapshot?.agenda ?? []} timezone={snapshot?.timezone} />
         </div>
         {activeAudio && (

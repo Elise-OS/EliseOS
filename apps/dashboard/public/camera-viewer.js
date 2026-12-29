@@ -79,6 +79,8 @@ document.title = text.title;
 label.textContent = text.connecting;
 
 const fail = (message) => {
+  // The last image must not stay on screen, above all when the camera has just become private.
+  video.srcObject = null;
   state.className = 'error';
   label.textContent = message;
 };
@@ -96,6 +98,19 @@ const waitForIce = (peer) =>
         peer.addEventListener('icegatheringstatechange', changed);
         setTimeout(resolve, 2500);
       });
+
+// The box only knows its address inside Docker, which no phone or computer can reach. This page
+// was served by the box, so the address it was opened with leads to its video port as well.
+const VIDEO_PORT = 8555;
+async function addBoxAddress(peer) {
+  const host = location.hostname.replace(/^\[|\]$/g, '');
+  const candidates = [
+    `candidate:1 1 udp 2130706431 ${host} ${VIDEO_PORT} typ host`,
+    `candidate:2 1 tcp 1671430143 ${host} ${VIDEO_PORT} typ host tcptype passive`,
+  ];
+  for (const candidate of candidates)
+    await peer.addIceCandidate({ candidate, sdpMLineIndex: 0 }).catch(() => undefined);
+}
 
 async function connect() {
   if (!source || !ticket) return fail(text.invalid);
@@ -134,6 +149,7 @@ async function connect() {
   });
   if (!response.ok) throw new Error(`media ${response.status}`);
   await peer.setRemoteDescription({ type: 'answer', sdp: await response.text() });
+  await addBoxAddress(peer);
   await video.play().catch(() => undefined);
   addEventListener('pagehide', () => peer.close(), { once: true });
 }
