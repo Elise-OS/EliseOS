@@ -14,7 +14,6 @@ import {
   AlertTriangle,
   ChevronRight,
   CalendarDays,
-  Clock3,
   Cloud,
   CloudSun,
   CloudRain,
@@ -59,6 +58,7 @@ type WeatherCity = {
 };
 import { currentLanguage, dateLocale, type Locale, t } from './i18n';
 import { subscribeScreenEvents } from './screen-events';
+import { dayPhase, WindowLight } from './WindowLight';
 import './welcome-page.css';
 import { subscribeRealtime } from './realtime';
 
@@ -860,6 +860,7 @@ export function WelcomePage({
         storm: t('welcomePage.storm'),
         rain: t('welcomePage.rain'),
       }[weatherKind];
+  const phase = dayPhase(now, timezone);
   const configuredWeatherCity = screen?.state.settings.weatherCity.trim() ?? '';
   const activeScreenMedia = screen?.state.media.find(
     (media) =>
@@ -1152,7 +1153,10 @@ export function WelcomePage({
     return <DataLoadingScreen locale={locale} message={t('welcomePage.preparingYourDay')} />;
   return (
     <section className="welcome-page">
-      <header className="page-hero welcome-hero">
+      <header
+        className={`page-hero welcome-hero${phase === 'night' ? ' welcome-hero--night' : ''}`}
+      >
+        <WindowLight phase={phase} />
         <div className="page-hero__copy welcome-greeting">
           <h2 className="page-hero__title">{t('welcomePage.hello', { caregiverFirstName })}</h2>
           <p className="page-hero__text">
@@ -1220,38 +1224,44 @@ export function WelcomePage({
           )}
         </div>
       </header>
-      <section
-        className={`welcome-playback${screenIsPlaying ? ' is-playing' : ''}`}
-        aria-label={t('welcomePage.tvPlayback')}
-        aria-live="polite"
-      >
-        <span className={`welcome-playback__dot${screenIsPlaying ? ' is-live' : ''}`} />
-        {screenTvChannel ? (
-          <TvChannelLogo channel={screenTvChannel} className="welcome-playback__logo" />
-        ) : (
-          <span className="welcome-playback__icon">
-            <ScreenMediaIcon aria-hidden="true" />
+      <div className={`welcome-strip${reminder ? ' welcome-strip--split' : ''}`}>
+        <section
+          className={`welcome-playback${screenIsPlaying ? ' is-playing' : ''}`}
+          aria-label={t('welcomePage.tvPlayback')}
+          aria-live="polite"
+        >
+          <span className={`welcome-playback__dot${screenIsPlaying ? ' is-live' : ''}`} />
+          {screenTvChannel ? (
+            <TvChannelLogo channel={screenTvChannel} className="welcome-playback__logo" />
+          ) : (
+            <span className="welcome-playback__icon">
+              <ScreenMediaIcon aria-hidden="true" />
+            </span>
+          )}
+          <span className="welcome-playback__copy">
+            <small>{screenPlaybackStatus}</small>
+            <strong>{screenPlaybackTitle}</strong>
           </span>
+          {screenMediaType && <span className="welcome-playback__type">{screenMediaType}</span>}
+        </section>
+        {reminder && (
+          <button
+            type="button"
+            className="welcome-appointment-bar"
+            onClick={() => onPlanning(false)}
+          >
+            <span className="welcome-appointment-bar__icon">
+              <CalendarDays aria-hidden="true" />
+            </span>
+            <span className="welcome-appointment-bar__copy">
+              <small>{t('welcomePage.nextAppointment')}</small>
+              <strong>{reminder.title}</strong>
+            </span>
+            <span className="welcome-appointment-bar__when">{reminderDateLabel}</span>
+            <ChevronRight className="welcome-appointment-bar__chevron" aria-hidden="true" />
+          </button>
         )}
-        <span className="welcome-playback__copy">
-          <small>{screenPlaybackStatus}</small>
-          <strong>{screenPlaybackTitle}</strong>
-        </span>
-        {screenMediaType && <span className="welcome-playback__type">{screenMediaType}</span>}
-      </section>
-      {reminder && (
-        <button type="button" className="welcome-appointment-bar" onClick={() => onPlanning(false)}>
-          <span className="welcome-appointment-bar__icon">
-            <CalendarDays aria-hidden="true" />
-          </span>
-          <span className="welcome-appointment-bar__copy">
-            <small>{t('welcomePage.nextAppointment')}</small>
-            <strong>{reminder.title}</strong>
-          </span>
-          <span className="welcome-appointment-bar__when">{reminderDateLabel}</span>
-          <ChevronRight className="welcome-appointment-bar__chevron" aria-hidden="true" />
-        </button>
-      )}
+      </div>
       {error && (
         <div className="welcome-error" role="status">
           <AlertTriangle />
@@ -1282,10 +1292,7 @@ export function WelcomePage({
         </article>
         <article className="welcome-card welcome-day">
           <header className="welcome-card-heading">
-            <h3>
-              <i className="welcome-dot" />
-              {t('welcomePage.sDay', { residentFirstName })}
-            </h3>
+            <h3>{t('welcomePage.sDay', { residentFirstName })}</h3>
           </header>
           <p className="welcome-day-story">
             {data
@@ -1299,10 +1306,7 @@ export function WelcomePage({
         </article>
         <article className="welcome-card welcome-sensors">
           <header className="welcome-card-heading">
-            <h3>
-              <i className="welcome-dot" />
-              {t('welcomePage.dailyEssentials')}
-            </h3>
+            <h3>{t('welcomePage.dailyEssentials')}</h3>
           </header>
           <div className="welcome-sensor-grid">
             {usageSensors.map((usage) => {
@@ -1337,10 +1341,7 @@ export function WelcomePage({
         </article>
         <article className="welcome-card welcome-events">
           <header className="welcome-card-heading">
-            <h3>
-              <Clock3 />
-              {t('welcomePage.latestEvents')}
-            </h3>
+            <h3>{t('welcomePage.latestEvents')}</h3>
             <button className="welcome-see-all" onClick={onActivity}>
               {t('welcomePage.viewAll')}
             </button>
