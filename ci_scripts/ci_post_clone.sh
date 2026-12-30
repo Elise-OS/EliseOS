@@ -57,4 +57,6 @@ export BUNDLE_JOBS=4
 export BUNDLE_RETRY=3
 
 bundle install
-bundle exec pod install --deployment
+# No --deployment: it refuses to build when a local Expo module moved in the pnpm lock file but not
+# yet in Podfile.lock. Local modules are pinned by pnpm, remote pods stay pinned by Podfile.lock.
+bundle exec pod install
