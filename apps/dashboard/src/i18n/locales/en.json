@@ -325,6 +325,7 @@
       "bedUnoccupied": "Bed unoccupied",
       "callButtonPressed": "Call button pressed",
       "closingDetected": "Closing detected",
+      "coDetected": "Carbon monoxide detected",
       "contactClosed": "Contact closed",
       "contactOpen": "Contact open",
       "energy": "Cumulative energy use",
@@ -336,13 +337,18 @@
       "illuminance": "Light level reading",
       "illuminanceWithValue": "Light level · {{value}}",
       "movementDetected": "Movement detected",
+      "noCoDetected": "No carbon monoxide detected",
+      "noSmokeDetected": "No smoke detected",
+      "noWaterDetected": "No water detected",
       "openingDetected": "Opening detected",
       "personDetected": "Person detected",
       "power": "Current power use",
       "powerWithValue": "Power · {{value}}",
       "presenceDetected": "Presence detected",
+      "smokeDetected": "Smoke detected",
       "temperature": "Temperature reading",
-      "temperatureWithValue": "Temperature · {{value}}"
+      "temperatureWithValue": "Temperature · {{value}}",
+      "waterLeakDetected": "Water leak detected"
     },
     "adaptEliseToYourDaily": "Adapt Élise to your daily life and choose which situations deserve your attention.",
     "addAFirstTreatmentTo": "Add a first treatment to prepare a daily reminder.",
@@ -1869,6 +1875,7 @@
     "backToSensors": "Back to sensors",
     "battery": "Battery",
     "bright": "Bright",
+    "cancel": "Cancel",
     "chooseATuyaZigbeeOccupancy": "Choose a Tuya Zigbee occupancy strip, or a NodOn module connected to a dry-contact pressure mat.",
     "chooseAnOpeningType": "Choose an opening type",
     "chooseWhatYouWantTo": "Choose what you want to monitor.",
@@ -1899,6 +1906,7 @@
     "indoor": "Indoor",
     "installThisSensor": "Install this sensor",
     "itMonitorsTheOpeningOf": "It monitors the opening of the home’s main door.",
+    "itWillBeRemovedFrom": "It will be removed from this room and the Zigbee network. To install it elsewhere, put it in pairing mode again.",
     "lastPressReceived": "Last press received",
     "lastReceived": {
       "changeOnDate": "Latest change received on {{date}} at {{time}}",
@@ -1940,6 +1948,8 @@
     "readingTimeUnknown": "Reading time unknown",
     "refresh": "Refresh",
     "refreshUnavailablePleaseRetry": "Refresh unavailable. Please retry.",
+    "removeFromNetwork": "Remove from network",
+    "removeThisSensorFromThe": "Remove this sensor from the network?",
     "roomLabels": {
       "BATHROOM": "Bathroom",
       "BEDROOM": "Bedroom",
@@ -3101,7 +3111,7 @@
     "eGElise": "e.g. Élise",
     "eGLily": "e.g. Lily",
     "eGMartin": "e.g. Martin",
-    "eGPaulBreton": "e.g. paul.breton",
+    "eGPaulBreton": "e.g. camille.martin",
     "eliseCouldNotFinishThe": "Élise could not finish the setup. Try again in a moment.",
     "eliseOsSetup": "Élise OS setup",
     "eliseSetup": "Élise setup",
@@ -3792,7 +3802,7 @@
       "unreached_one": "One room is not linked to the rest of the home.",
       "unreached_other": "{{count}} rooms are not linked to the rest of the home.",
       "link": "Link",
-      "finish": "Add the sensors"
+      "finish": "See recommended sensors"
     },
     "manage": {
       "title": "Manage my home",

@@ -60,6 +60,13 @@ def capability(entity_id: str, device_class: str | None) -> str | None:
     return CAPABILITIES.get((domain, device_class or ""))
 
 
+def is_reachable(domain: str, state: str | None) -> bool:
+    """An event entity (assistance button) stays ``unknown`` until its first press."""
+    if state is None or state == "unavailable":
+        return False
+    return state != "unknown" or domain == "event"
+
+
 def payload(capability: str, value: Any, attributes: dict[str, Any]) -> dict[str, Any]:
     if capability == "fall_detection":
         fall_status = str(value).strip().lower()

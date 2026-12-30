@@ -89,6 +89,15 @@ describe('Élise copy', () => {
     ).toBe('Ouverture détectée');
     expect(
       activityDescription({
+        id: 'leak-1',
+        occurredAt: '2026-08-09T08:06:00.000Z',
+        capability: 'water_leak',
+        room: 'Salle de bain',
+        payload: { active: false },
+      }),
+    ).toBe('Pas d’eau détectée');
+    expect(
+      activityDescription({
         id: 'fridge-1',
         occurredAt: '2026-08-09T08:10:00.000Z',
         capability: 'contact',

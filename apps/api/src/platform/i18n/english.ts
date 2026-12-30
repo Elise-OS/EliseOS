@@ -296,6 +296,7 @@ const EXACT: Record<string, string> = {
   'Cet objet n’est pas compatible.': 'This object is not compatible.',
   'Capteur température et humidité': 'Temperature and humidity sensor',
   'Détecteur de mouvement': 'Motion detector',
+  'Détecteur de fumée': 'Smoke detector',
   'Capteur de présence': 'Presence sensor',
   'Détecteur d’ouverture': 'Contact sensor',
   'Détecteur de fuite d’eau': 'Water leak detector',

@@ -164,6 +164,19 @@ export function activityDescription(item: ActivityItem): string {
         ? i18nT('app.activityText.energyWithValue', { value })
         : i18nT('app.activityText.energy'),
     button: () => i18nT('app.activityText.callButtonPressed'),
+    // These sensors report both states: a dry floor must not read as a detection.
+    water_leak: () =>
+      payload.active === false
+        ? i18nT('app.activityText.noWaterDetected')
+        : i18nT('app.activityText.waterLeakDetected'),
+    smoke: () =>
+      payload.active === false
+        ? i18nT('app.activityText.noSmokeDetected')
+        : i18nT('app.activityText.smokeDetected'),
+    carbon_monoxide: () =>
+      payload.active === false
+        ? i18nT('app.activityText.noCoDetected')
+        : i18nT('app.activityText.coDetected'),
   };
   return labels[item.capability]?.() ?? capabilityLabel(item.capability);
 }

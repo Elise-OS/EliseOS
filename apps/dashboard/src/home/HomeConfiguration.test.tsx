@@ -131,7 +131,7 @@ describe('setting up a home', () => {
 
     expect(title()).toBe('Quelles pièces y a-t-il ?');
     await linkUsualRooms();
-    await press('Ajouter les capteurs');
+    await press('Voir les capteurs conseillés');
     expect(container.querySelector('.home-setup')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -237,7 +237,7 @@ describe('setting up a home', () => {
     const onBack = vi.fn();
     await show({ onBack });
     await linkUsualRooms();
-    await press('Ajouter les capteurs');
+    await press('Voir les capteurs conseillés');
     expect(state.plan.setupDraft?.stage).toBe('RECOMMENDATIONS');
     const next = Array.from(document.querySelectorAll<HTMLButtonElement>('.btn--primary')).at(-1)!;
     await click(next);

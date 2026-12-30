@@ -333,6 +333,7 @@
       "bedUnoccupied": "Cama libre",
       "callButtonPressed": "Botón de llamada activado",
       "closingDetected": "Cierre detectado",
+      "coDetected": "Monóxido de carbono detectado",
       "contactClosed": "Contacto cerrado",
       "contactOpen": "Contacto abierto",
       "energy": "Consumo acumulado",
@@ -344,13 +345,18 @@
       "illuminance": "Luminosidad medida",
       "illuminanceWithValue": "Luminosidad · {{value}}",
       "movementDetected": "Movimiento detectado",
+      "noCoDetected": "No se detecta monóxido de carbono",
+      "noSmokeDetected": "No se detecta humo",
+      "noWaterDetected": "No se detecta agua",
       "openingDetected": "Apertura detectada",
       "personDetected": "Persona detectada",
       "power": "Consumo instantáneo",
       "powerWithValue": "Potencia · {{value}}",
       "presenceDetected": "Presencia detectada",
+      "smokeDetected": "Humo detectado",
       "temperature": "Temperatura registrada",
-      "temperatureWithValue": "Temperatura · {{value}}"
+      "temperatureWithValue": "Temperatura · {{value}}",
+      "waterLeakDetected": "Fuga de agua detectada"
     },
     "adaptEliseToYourDaily": "Adapte Élise a su día a día y elija las situaciones que merecen su atención.",
     "addAFirstTreatmentTo": "Añada un primer tratamiento para preparar una referencia diaria.",
@@ -1919,6 +1925,7 @@
     "backToSensors": "Volver a los sensores",
     "battery": "Batería",
     "bright": "Luminoso",
+    "cancel": "Cancelar",
     "chooseATuyaZigbeeOccupancy": "Elija una banda Tuya Zigbee que detecte directamente la ocupación, o un módulo NodOn conectado a una alfombra de contacto seco.",
     "chooseAnOpeningType": "Elegir un tipo de apertura",
     "chooseWhatYouWantTo": "Elija lo que desea seguir.",
@@ -1950,6 +1957,7 @@
     "indoor": "Interior",
     "installThisSensor": "Instalar este sensor",
     "itMonitorsTheOpeningOf": "Vigila la apertura de la puerta principal de la vivienda.",
+    "itWillBeRemovedFrom": "Se eliminará de esta habitación y de la red Zigbee. Para instalarlo en otro lugar, vuelva a ponerlo en modo de emparejamiento.",
     "lastPressReceived": "Última pulsación recibida",
     "lastReceived": {
       "changeOnDate": "Último cambio recibido el {{date}} a las {{time}}",
@@ -1991,6 +1999,8 @@
     "readingTimeUnknown": "Hora de medición desconocida",
     "refresh": "Actualizar",
     "refreshUnavailablePleaseRetry": "No se ha podido actualizar. Vuelva a intentarlo.",
+    "removeFromNetwork": "Eliminar de la red",
+    "removeThisSensorFromThe": "¿Quitar este sensor de la red?",
     "roomLabels": {
       "BATHROOM": "Baño",
       "BEDROOM": "Dormitorio",
@@ -3166,7 +3176,7 @@
     "eGElise": "Ej. Élise",
     "eGLily": "Ej. Lili",
     "eGMartin": "Ej. Martin",
-    "eGPaulBreton": "ej. paul.breton",
+    "eGPaulBreton": "ej. camille.martin",
     "eliseCouldNotFinishThe": "Élise no ha podido completar la instalación. Vuelva a intentarlo en un momento.",
     "eliseOsSetup": "Instalación de Élise OS",
     "eliseSetup": "Instalación de Élise",
@@ -3868,7 +3878,7 @@
       "unreached_many": "{{count}} estancias no están conectadas con el resto de la vivienda.",
       "unreached_other": "{{count}} estancias no están conectadas con el resto de la vivienda.",
       "link": "Conectar",
-      "finish": "Añadir los sensores"
+      "finish": "Ver los sensores recomendados"
     },
     "manage": {
       "title": "Gestionar mi vivienda",

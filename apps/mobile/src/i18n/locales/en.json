@@ -128,6 +128,7 @@
     },
     "closed": "Closed",
     "closingDetected": "Closing detected",
+    "coDetected": "Carbon monoxide detected",
     "compareWith": "Compare with",
     "compareWithAnotherDay": "Compare with another day",
     "comparing": "Comparing…",
@@ -180,13 +181,16 @@
     "needsAttention": "Needs attention",
     "noAlertsInTheHistory": "No alerts in the history.",
     "noAlertsNeedYourAttention": "No alerts need your attention.",
+    "noCoDetected": "No carbon monoxide detected",
     "noDetectorConfigured": "No detector configured",
     "noRecentOrOngoingAlerts": "No recent or ongoing alerts. Older completed situations are in the history.",
     "noReliableActivityCanSummarise": "No reliable activity can summarise this period yet.",
     "noReliableMomentMatchesThis": "No reliable moment matches this day.",
+    "noSmokeDetected": "No smoke detected",
     "noUrgentAlertsRightNow": "No urgent alerts right now",
     "notebook": "Notebook",
     "notebookSummary": "Notebook summary",
+    "noWaterDetected": "No water detected",
     "observedMoments": "Observed moments",
     "ofActivity": "of activity",
     "offline": "Offline",
@@ -240,6 +244,7 @@
     "situationDetected": "Situation detected",
     "situationsInHistory_one": "{{count}} situation shown in the history.",
     "situationsInHistory_other": "{{count}} situations shown in the history.",
+    "smokeDetected": "Smoke detected",
     "smokeDetection": "Smoke detection",
     "startTheCall": "Start the call",
     "theAlertWillLeaveThe": "The alert will leave the list of open alerts.",
@@ -263,6 +268,7 @@
     "urgentAlertsOngoing_other": "{{count}} urgent alerts ongoing",
     "urgentStatusUnavailable": "Urgent status unavailable",
     "viewOlderSituations": "View older situations",
+    "waterLeakDetected": "Water leak detected",
     "waterLeakDetection": "Water leak detection",
     "whatWasObserved": "What was observed",
     "whyIsThisAlertFalse": "Why is this alert false?",
@@ -993,7 +999,7 @@
         "Everything is ready"
       ],
       "unknown": "I don’t know",
-      "username": "Username · e.g. paul.breton"
+      "username": "Username · e.g. camille.martin"
     },
     "eGElise": "e.g. Élise",
     "eGLily": "e.g. Lily",
@@ -2810,7 +2816,7 @@
       "unreached_one": "One room is not linked to the rest of the home.",
       "unreached_other": "{{count}} rooms are not linked to the rest of the home.",
       "link": "Link",
-      "finish": "Add the sensors"
+      "finish": "See recommended sensors"
     },
     "manage": {
       "title": "Manage my home",

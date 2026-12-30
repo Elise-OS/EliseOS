@@ -128,6 +128,7 @@
     },
     "closed": "Cierre detectado",
     "closingDetected": "Cierre detectado",
+    "coDetected": "Monóxido de carbono detectado",
     "compareWith": "Comparar con",
     "compareWithAnotherDay": "Comparar con otro día",
     "comparing": "Comparando…",
@@ -180,13 +181,16 @@
     "needsAttention": "Por revisar",
     "noAlertsInTheHistory": "No hay alertas en el historial.",
     "noAlertsNeedYourAttention": "Ninguna alerta requiere su atención.",
+    "noCoDetected": "No se detecta monóxido de carbono",
     "noDetectorConfigured": "Ningún detector configurado",
     "noRecentOrOngoingAlerts": "No hay alertas recientes ni en curso. Las situaciones terminadas más antiguas están en el historial.",
     "noReliableActivityCanSummarise": "Todavía no hay actividad fiable que permita resumir este periodo.",
     "noReliableMomentMatchesThis": "Ningún momento fiable corresponde a este día.",
+    "noSmokeDetected": "No se detecta humo",
     "noUrgentAlertsRightNow": "No hay alertas urgentes en curso",
     "notebook": "Cuaderno",
     "notebookSummary": "Resumen del cuaderno de seguimiento",
+    "noWaterDetected": "No se detecta agua",
     "observedMoments": "Momentos observados",
     "ofActivity": "de actividad",
     "offline": "Sin conexión",
@@ -244,6 +248,7 @@
     "situationsInHistory_many": "Se muestran {{count}} situaciones en el historial.",
     "situationsInHistory_one": "Se muestra {{count}} situación en el historial.",
     "situationsInHistory_other": "Se muestran {{count}} situaciones en el historial.",
+    "smokeDetected": "Humo detectado",
     "smokeDetection": "Detección de humo",
     "startTheCall": "Iniciar la llamada",
     "theAlertWillLeaveThe": "La alerta saldrá de la lista de alertas abiertas.",
@@ -268,6 +273,7 @@
     "urgentAlertsOngoing_other": "{{count}} alertas urgentes en curso",
     "urgentStatusUnavailable": "Estado de las urgencias no disponible",
     "viewOlderSituations": "Ver las situaciones más antiguas",
+    "waterLeakDetected": "Fuga de agua detectada",
     "waterLeakDetection": "Detección de fugas de agua",
     "whatWasObserved": "Lo que se ha observado",
     "whyIsThisAlertFalse": "¿Por qué es falsa esta alerta?",
@@ -1005,7 +1011,7 @@
         "Todo está listo"
       ],
       "unknown": "Aún no lo sé",
-      "username": "Usuario · p. ej., paul.breton"
+      "username": "Usuario · p. ej., camille.martin"
     },
     "eGElise": "P. ej., Élise",
     "eGLily": "P. ej., Lili",
@@ -2868,7 +2874,7 @@
       "unreached_many": "{{count}} estancias no están conectadas con el resto de la vivienda.",
       "unreached_other": "{{count}} estancias no están conectadas con el resto de la vivienda.",
       "link": "Conectar",
-      "finish": "Añadir los sensores"
+      "finish": "Ver los sensores recomendados"
     },
     "manage": {
       "title": "Gestionar mi vivienda",

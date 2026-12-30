@@ -38,6 +38,11 @@ function isUnchanged(row: Record<string, unknown>, data: Record<string, unknown>
   return Object.entries(data).every(([key, value]) => isDeepStrictEqual(row[key], value));
 }
 
+/** A button nobody has pressed yet reads `unknown` in Home Assistant: it is there, just quiet. */
+function isReachableState(entityId: string, state: unknown) {
+  return state !== 'unavailable' && (state !== 'unknown' || entityId.startsWith('event.'));
+}
+
 function isBridgeControlEntity(entity: HomeAssistantInventory['entities'][number]) {
   const normalized = `${entity.entityId} ${entity.name}`.toLowerCase().replaceAll('_', ' ');
   return normalized.includes('permit join');
@@ -245,6 +250,12 @@ export class EquipmentService {
         if (entity.available && deviceId) reachableDeviceIds.add(deviceId);
         // What an administrator confirmed by hand is not forgotten at the next inventory.
         const confirmedByHand = previous?.classificationSource === 'USER';
+        // A button has nothing to report until it is pressed: showing up is its first sign of
+        // life, without which the pairing assistant would wait for a press it never asks for.
+        const buttonShowedUp =
+          entity.entityId.startsWith('event.') &&
+          entity.available &&
+          (!previous?.lastSeenAt || previous.removedAt || previous.available === false);
         const data = {
           deviceId,
           sourceName: entity.name,
@@ -273,6 +284,7 @@ export class EquipmentService {
               ? ('DEGRADED' as const)
               : ('ONLINE' as const),
           removedAt: null,
+          ...(buttonShowedUp ? { lastSeenAt: generatedAt } : {}),
         };
         if (previous && isUnchanged(previous, data)) continue;
         await tx.sensor.upsert({
@@ -370,7 +382,7 @@ export class EquipmentService {
       where: { homeId: state.homeId, entityId: state.entityId, removedAt: null },
       data: {
         state: state.state ?? Prisma.JsonNull,
-        available: state.state !== 'unknown' && state.state !== 'unavailable',
+        available: isReachableState(state.entityId, state.state),
         lastSeenAt: new Date(state.occurredAt),
       },
     });
@@ -379,7 +391,7 @@ export class EquipmentService {
       include: { mapping: true, device: true },
     });
     if (!sensor || sensor.removedAt) return;
-    const available = state.state !== 'unknown' && state.state !== 'unavailable';
+    const available = isReachableState(state.entityId, state.state);
     const observedAt = new Date(state.occurredAt);
     await this.prisma.sensor.updateMany({
       where: { homeId: state.homeId, entityId: state.entityId, removedAt: null },
