@@ -49,6 +49,22 @@ fi
 # give up on a transfer stuck below 1 kB/s for a minute instead of waiting on it forever.
 CURL_RESILIENT=(--retry 5 --retry-all-errors --connect-timeout 20 --speed-limit 1024 --speed-time 60)
 
+# A power cut while Docker writes a layer can leave a download that is complete in size but
+# damaged. containerd keeps it and every retry fails the same way. Once our pull has given
+# up, a download that reached its full size without being saved can only be that: drop it.
+# Partial downloads stay, so a slow connection resumes where it was.
+discard_damaged_downloads() {
+  local ingest total size
+  for ingest in "${ELISE_CONTAINERD_ROOT:-/var/lib/containerd}"/io.containerd.content.v1.content/ingest/*/; do
+    [[ -f "$ingest/data" && -f "$ingest/total" && -f "$ingest/ref" ]] || continue
+    [[ "$(<"$ingest/ref")" == moby/* ]] || continue
+    total="$(<"$ingest/total")"
+    size="$(stat -c %s "$ingest/data")"
+    [[ "$total" =~ ^[1-9][0-9]*$ ]] && ((size >= total)) || continue
+    echo "→ Un fichier abîmé a été écarté, il sera téléchargé à nouveau"
+    rm -rf -- "$ingest"
+  done
+}
 github_get() {
   # A public repository needs no account; the bot only unlocks a private one.
   local auth=()
@@ -523,8 +539,11 @@ fi
 # try again, Docker keeps the layers already downloaded.
 pull_attempt=1
 until "${compose[@]}" "${pull_or_build[@]}"; do
+  discard_damaged_downloads
   if [[ "$VERSION" == dev || "$pull_attempt" -ge 4 ]]; then
     # The exit handler puts the previous release back; its containers never stopped.
+    # A mini PC starting for the first time has no command to run again: it retries alone.
+    [[ "${ELISE_FIRST_BOOT:-false}" != true ]] || fail "le téléchargement a été interrompu"
     fail "le téléchargement a été interrompu ; relancez la même commande"
   fi
   printf 'Téléchargement interrompu, nouvel essai dans %s s…\n' "$((pull_attempt * 15))"

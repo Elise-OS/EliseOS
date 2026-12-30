@@ -120,5 +120,65 @@ class UpdateVersionTests(unittest.TestCase):
         self.assertLess(unset, first_compose.start())
 
 
+class DamagedDownloadTests(unittest.TestCase):
+    """A power cut during the first download must not block every later attempt."""
+
+    def run_pull(self, ingests, first_boot):
+        source = INSTALLER.read_text(encoding="utf-8")
+        helper = re.search(r"^discard_damaged_downloads\(\) \{\n.*?^\}\n", source, re.S | re.M)
+        loop = re.search(r"^pull_attempt=1\n.*?^done\n", source, re.S | re.M)
+        with tempfile.TemporaryDirectory() as folder:
+            store = Path(folder) / "io.containerd.content.v1.content" / "ingest"
+            for name, (ref, size, total) in ingests.items():
+                (store / name).mkdir(parents=True)
+                (store / name / "ref").write_text(ref)
+                (store / name / "total").write_text(str(total))
+                (store / name / "data").write_bytes(b"x" * size)
+            # The fake registry fails as long as the damaged download is there.
+            script = (
+                "set -euo pipefail\n"
+                'fail() { echo "FAIL $*"; exit 1; }\nsleep() { :; }\n'
+                f'registry() {{ [[ ! -d "{store}/damaged" && ! -d "{store}/offline" ]]; }}\n'
+                "compose=(registry)\npull_or_build=(pull)\nVERSION=v1.0.0\n"
+                f"{helper.group(0)}{loop.group(0)}echo PULLED\n"
+            )
+            result = subprocess.run(
+                ["bash", "-c", script],
+                env={
+                    "PATH": "/usr/bin:/bin",
+                    "ELISE_CONTAINERD_ROOT": folder,
+                    "ELISE_FIRST_BOOT": "true" if first_boot else "false",
+                },
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            left = sorted(path.name for path in store.glob("*"))
+            return result, left
+
+    def test_damaged_download_is_dropped_and_partial_ones_are_kept(self):
+        result, left = self.run_pull(
+            {
+                "damaged": ("moby/1/layer-sha256:aa", 8, 8),
+                "partial": ("moby/1/layer-sha256:bb", 3, 8),
+                "another-tool": ("k8s.io/1/layer-sha256:cc", 8, 8),
+            },
+            first_boot=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PULLED", result.stdout)
+        self.assertEqual(left, ["another-tool", "partial"])
+
+    def test_first_boot_does_not_ask_to_run_a_command_again(self):
+        # "offline" is partial, so it stays and every attempt fails.
+        offline = {"offline": ("moby/1/layer-sha256:dd", 3, 8)}
+        first_boot, _ = self.run_pull(offline, first_boot=True)
+        by_hand, _ = self.run_pull(offline, first_boot=False)
+        self.assertEqual((first_boot.returncode, by_hand.returncode), (1, 1))
+        self.assertNotIn("relancez", first_boot.stdout)
+        self.assertIn("téléchargement a été interrompu", first_boot.stdout)
+        self.assertIn("relancez la même commande", by_hand.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
