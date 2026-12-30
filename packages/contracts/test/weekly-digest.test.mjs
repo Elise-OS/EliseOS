@@ -9,6 +9,7 @@ import {
   buildWeeklyDigestPdf,
   createWeeklyDigestDemo,
   digestClock,
+  digestIsSingular,
   digestDuration,
   digestPeriod,
   digestReadyAt,
@@ -436,4 +437,17 @@ describe('weekly digest PDF', () => {
     ])
       assert.ok(all.includes(expected), expected);
   });
+});
+
+it('the singular follows each language without the plural rules of the engine', () => {
+  const tags = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', pt: 'pt-PT' };
+  for (const [language, tag] of Object.entries(tags)) {
+    const rules = new Intl.PluralRules(tag);
+    for (const count of [0, 0.5, 1, 1.5, 2, 2.5, 7, 11, 21, 100, 101])
+      assert.equal(
+        digestIsSingular(count, language),
+        rules.select(count) === 'one',
+        `${tag} ${count}`,
+      );
+  }
 });

@@ -168,7 +168,7 @@ export function DashboardApp({
   const screen = useQuery({
     queryKey: [...rootKey, 'screen'],
     queryFn: () => mobileApi.screen(server, token),
-    refetchInterval: (query) => (query.state.data?.state.call ? 2_000 : false),
+    refetchInterval: (query) => (query.state.data?.state?.call ? 2_000 : false),
     refetchIntervalInBackground: false,
   });
   const schedule = useQuery({

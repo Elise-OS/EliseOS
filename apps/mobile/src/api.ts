@@ -59,6 +59,15 @@ import type { SavedServer } from './discovery/types';
 import { preferredServerUrls, rememberActiveServerUrl } from './discovery/helpers';
 import { isDemoServer, mockDemoRequest } from './demo/mock-api';
 import { appLocale } from './locale';
+import {
+  isActivitySummary,
+  isCurrentUser,
+  isHomePlan,
+  isHomeSummary,
+  isList,
+  isPage,
+  isScreenSnapshot,
+} from './answer-shape';
 import { t } from './i18n';
 
 export interface Overview {
@@ -255,7 +264,8 @@ export type SensorOnboardingCompletionRequest = {
   placementNote?: string | null;
 };
 
-export type MobileApiErrorCode = 'NETWORK' | 'TIMEOUT' | 'HTTP';
+/** INVALID: something answered, but not with what this app can show. */
+export type MobileApiErrorCode = 'NETWORK' | 'TIMEOUT' | 'HTTP' | 'INVALID';
 
 export class MobileApiError extends Error {
   constructor(
@@ -387,6 +397,13 @@ const request = async <T>(
   return readJson(response) as Promise<T>;
 };
 
+/** Refuses an answer the screens cannot show, before it is displayed or saved on the phone. */
+const checked = async <T>(answer: Promise<T>, valid: (value: unknown) => boolean): Promise<T> => {
+  const value = await answer;
+  if (!valid(value)) throw new MobileApiError(t('api.eliseIsTemporarilyUnreachable'), 'INVALID');
+  return value;
+};
+
 const query = (values: Record<string, string | undefined>) => {
   const params = Object.entries(values).filter((entry): entry is [string, string] =>
     Boolean(entry[1]),
@@ -493,7 +510,8 @@ export const mobileApi = {
         body: JSON.stringify({ identifier, password }),
       },
     ),
-  me: (server: SavedServer, token: string) => request<CurrentUser>(server, '/auth/me', token),
+  me: (server: SavedServer, token: string) =>
+    checked(request<CurrentUser>(server, '/auth/me', token), isCurrentUser),
   /** Replaces the temporary password of an invited person: nothing else opens before that. */
   replaceTemporaryPassword: (server: SavedServer, token: string, newPassword: string) =>
     request<{ user: CurrentUser }>(server, '/auth/change-password', token, {
@@ -505,15 +523,21 @@ export const mobileApi = {
   health: (server: SavedServer) => request<{ status: string }>(server, '/system/health'),
   overview: (server: SavedServer, token: string) => request<Overview>(server, '/overview', token),
   summary: (server: SavedServer, token: string, period: DashboardPeriod) =>
-    request<ActivitySummary>(server, `/analytics/activity?period=${period}`, token),
+    checked(
+      request<ActivitySummary>(server, `/analytics/activity?period=${period}`, token),
+      isActivitySummary,
+    ),
   activitySummary: (server: SavedServer, token: string, date: string) =>
-    request<ActivitySummary>(
-      server,
-      `/analytics/activity?period=24h&date=${encodeURIComponent(date)}`,
-      token,
+    checked(
+      request<ActivitySummary>(
+        server,
+        `/analytics/activity?period=24h&date=${encodeURIComponent(date)}`,
+        token,
+      ),
+      isActivitySummary,
     ),
   homeSummary: (server: SavedServer, token: string) =>
-    request<HomeSummary>(server, '/home-summary', token),
+    checked(request<HomeSummary>(server, '/home-summary', token), isHomeSummary),
   household: (server: SavedServer, token: string) =>
     request<Household | null>(server, '/household', token),
   updateHome: (
@@ -526,7 +550,7 @@ export const mobileApi = {
       body: JSON.stringify(input),
     }),
   homePlan: (server: SavedServer, token: string) =>
-    request<HomePlan>(server, '/household/plan', token),
+    checked(request<HomePlan>(server, '/household/plan', token), isHomePlan),
   saveHomePlan: (server: SavedServer, token: string, plan: HomePlan) =>
     request<HomePlan>(server, '/household/plan', token, {
       method: 'PUT',
@@ -541,7 +565,7 @@ export const mobileApi = {
       token,
     ),
   schedule: (server: SavedServer, token: string) =>
-    request<ScheduleItem[]>(server, '/schedule', token),
+    checked(request<ScheduleItem[]>(server, '/schedule', token), isList),
   calendar: (server: SavedServer, token: string, from?: string, to?: string) =>
     request<CalendarPage>(server, `/calendar${query({ from, to })}`, token),
   createCalendar: (server: SavedServer, token: string, input: CalendarCreate) =>
@@ -561,19 +585,32 @@ export const mobileApi = {
       method: 'DELETE',
     }),
   activity: (server: SavedServer, token: string, cursor?: string) =>
-    request<Page<ActivityItem>>(server, `/activity/feed${query({ limit: '30', cursor })}`, token),
+    checked(
+      request<Page<ActivityItem>>(server, `/activity/feed${query({ limit: '30', cursor })}`, token),
+      isPage,
+    ),
   alerts: (server: SavedServer, token: string, cursor?: string) =>
-    request<Page<AlertItem>>(server, `/alerts/feed${query({ limit: '30', cursor })}`, token),
+    checked(
+      request<Page<AlertItem>>(server, `/alerts/feed${query({ limit: '30', cursor })}`, token),
+      isPage,
+    ),
   journal: (server: SavedServer, token: string, cursor?: string) =>
-    request<Page<JournalItem>>(server, `/journal/feed${query({ limit: '30', cursor })}`, token),
-  cameras: (server: SavedServer, token: string) => request<CameraItem[]>(server, '/cameras', token),
+    checked(
+      request<Page<JournalItem>>(server, `/journal/feed${query({ limit: '30', cursor })}`, token),
+      isPage,
+    ),
+  cameras: (server: SavedServer, token: string) =>
+    checked(request<CameraItem[]>(server, '/cameras', token), isList),
   sensorDevices: (server: SavedServer, token: string) =>
-    request<SensorDevice[]>(server, '/sensor-devices', token),
+    checked(request<SensorDevice[]>(server, '/sensor-devices', token), isList),
   sensorProtocols: (server: SavedServer, token: string) =>
-    request<Array<{ id: string; available: boolean; native: boolean }>>(
-      server,
-      '/sensor-devices/protocols',
-      token,
+    checked(
+      request<Array<{ id: string; available: boolean; native: boolean }>>(
+        server,
+        '/sensor-devices/protocols',
+        token,
+      ),
+      isList,
     ),
   /** Night path lighting: every member reads it, only the owner and administrators change it. */
   nightPaths: (server: SavedServer, token: string) =>
@@ -764,7 +801,8 @@ export const mobileApi = {
     request<void>(server, `/household/people/${encodeURIComponent(id)}`, token, {
       method: 'DELETE',
     }),
-  screen: (server: SavedServer, token: string) => request<ScreenSnapshot>(server, '/screen', token),
+  screen: (server: SavedServer, token: string) =>
+    checked(request<ScreenSnapshot>(server, '/screen', token), isScreenSnapshot),
   screenTvStatus: (server: SavedServer, token: string) =>
     request<ScreenTvStatus>(server, '/screen/tv', token),
   screenTvReclaim: (server: SavedServer, token: string) =>
