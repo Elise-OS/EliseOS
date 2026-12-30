@@ -42,7 +42,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -57,6 +57,7 @@ import {
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { dateLocale, t } from '../i18n';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors } from '../theme';
 import {
   BACKUP_POLL_MS,
@@ -81,36 +82,15 @@ import {
   type BoxHealthDestination,
   type BoxHealthTone,
 } from './box-health-view';
+import { Card, StateText, toneColor, type Tone } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 type BoxHealthLevel = BoxHealthCheckLevel;
 
-const MIN_TOUCH = 44;
-
-/** Calm green, amber, sober red; "unable to check" stays neutral grey with an amber hint. */
-const tones: Record<
-  BoxHealthTone | 'unavailable',
-  { soft: string; ink: string; dot: string; line: string }
-> = {
-  ok: { soft: colors.okSoft, ink: colors.ok, dot: colors.ok, line: colors.okLine },
-  warning: { soft: colors.warnSoft, ink: colors.warn, dot: colors.amber, line: colors.warnLine },
-  critical: {
-    soft: colors.alertSoft,
-    ink: colors.alert,
-    dot: colors.alert,
-    line: colors.alertLine,
-  },
-  unavailable: { soft: colors.fill2, ink: colors.ink3, dot: colors.amber, line: colors.line },
-};
-
-const bannerTone = (banner: BoxHealthBanner) =>
-  banner === 'ok'
-    ? tones.ok
-    : banner === 'critical'
-      ? tones.critical
-      : banner === 'unavailable'
-        ? tones.unavailable
-        : tones.warning;
+/** Green, amber or red; a box that cannot be read stays neutral. */
+const TONE: Record<BoxHealthTone, Tone> = { ok: 'ok', warning: 'warn', critical: 'alert' };
+const bannerTone = (banner: BoxHealthBanner): Tone =>
+  banner === 'unavailable' ? 'neutral' : banner === 'unchecked' ? 'warn' : TONE[banner];
 
 const bannerIcon: Record<BoxHealthBanner, LucideIcon> = {
   ok: ShieldCheck,
@@ -356,14 +336,13 @@ export function MobileBoxHealthPanel({
 
       {report ? (
         <View style={styles.toolbar}>
-          <ToolbarButton
-            primary
+          <PrimaryButton
             label={checking ? t('boxHealth.checking') : t('boxHealth.checkNow')}
             busy={checking}
             onPress={() => void load('manual')}
-            icon={<RefreshCw size={18} color={colors.onDark} strokeWidth={2.2} />}
+            icon={<RefreshCw size={18} color={colors.onDark} />}
           />
-          <ToolbarButton
+          <SecondaryButton
             label={
               backupBusy
                 ? t('boxHealth.backupStarting')
@@ -373,63 +352,52 @@ export function MobileBoxHealthPanel({
             }
             busy={running}
             onPress={() => void startBackup()}
-            icon={<DatabaseBackup size={18} color={colors.blue} strokeWidth={2.2} />}
+            icon={<DatabaseBackup size={18} color={colors.ink} />}
           />
         </View>
       ) : null}
 
       {backupWatch ? (
-        <View
-          style={[styles.notice, { backgroundColor: colors.blueSoft }]}
-          accessibilityLiveRegion="polite"
-        >
-          <ActivityIndicator color={colors.blue} />
-          <View style={styles.flex}>
-            <Text style={[styles.noticeTitle, { color: colors.blue }]}>
-              {t('boxHealth.backupRunning')}
-            </Text>
-            <Text style={styles.noticeBody}>{t('boxHealth.backupRunningHint')}</Text>
+        <Card style={styles.notice}>
+          <ActivityIndicator color={colors.navy} />
+          <View style={styles.flex} accessibilityLiveRegion="polite">
+            <Text style={styles.rowSentence}>{t('boxHealth.backupRunning')}</Text>
+            <Text style={styles.muted}>{t('boxHealth.backupRunningHint')}</Text>
           </View>
-        </View>
+        </Card>
       ) : notice ? (
-        <View
-          style={[styles.notice, { backgroundColor: tones[notice.tone].soft }]}
-          accessibilityLiveRegion="polite"
-        >
-          <Text style={[styles.noticeTitle, { color: tones[notice.tone].ink }]}>{notice.text}</Text>
-        </View>
+        <Card>
+          <View accessibilityLiveRegion="polite">
+            <StateText label={notice.text} tone={TONE[notice.tone]} />
+          </View>
+        </Card>
       ) : null}
 
       {groups.map((group) => {
         const tone = groupTone(group.checks);
         const key = groupKey(group.id);
         const Icon = (key && groupIcon[key]) || Wrench;
-        const title = key ? t(`boxHealth.groups.${key}`) : t('boxHealth.groups.other');
         return (
-          <View key={group.id} style={styles.groupCard}>
-            <View style={styles.groupHeader} accessibilityRole="header">
-              <View style={styles.groupIcon}>
-                <Icon size={18} color={colors.blue} strokeWidth={2.1} />
-              </View>
-              <Text style={styles.groupTitle}>{title}</Text>
-              <View style={[styles.groupBadge, { backgroundColor: tones[tone].soft }]}>
-                <View style={[styles.dot, { backgroundColor: tones[tone].dot }]} />
-                <Text style={[styles.groupBadgeText, { color: tones[tone].ink }]}>
-                  {t(`boxHealth.groupSummary.${tone}`)}
+          <Card key={group.id} rows>
+            <View style={styles.groupHead} accessibilityRole="header">
+              <Icon size={22} strokeWidth={1.8} color={colors.ink} />
+              <View style={styles.groupCopy}>
+                <Text style={styles.groupTitle}>
+                  {key ? t(`boxHealth.groups.${key}`) : t('boxHealth.groups.other')}
                 </Text>
+                <StateText label={t(`boxHealth.groupSummary.${tone}`)} tone={TONE[tone]} />
               </View>
             </View>
             {group.checks.map((check, index) => (
               <CheckRow
                 key={`${check.id}-${index}`}
                 check={check}
-                first={index === 0}
                 destination={actionDestination(check, available)}
                 actionBusy={check.action === 'run-backup' && running}
                 onAction={onAction}
               />
             ))}
-          </View>
+          </Card>
         );
       })}
 
@@ -455,142 +423,77 @@ function VerdictBanner({
   checking: boolean;
   onRetry: () => void;
 }) {
-  const tone = bannerTone(banner);
   const Icon = bannerIcon[banner];
   const title = t(`boxHealth.banner.${banner}.title`);
   const body = t(`boxHealth.banner.${banner}.body`);
   const time = banner === 'unavailable' ? null : checkedAtText(checkedAt);
   return (
-    <View
-      style={[styles.banner, { backgroundColor: tone.soft, borderColor: tone.line }]}
-      accessibilityRole="summary"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={[title, body, time].filter(Boolean).join('. ')}
-    >
-      <View style={styles.bannerRow}>
-        <View style={[styles.bannerIcon, { backgroundColor: colors.surface }]}>
-          <Icon size={26} color={tone.ink} strokeWidth={2.1} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={[styles.bannerTitle, { color: tone.ink }]}>{title}</Text>
-          {time ? <Text style={styles.bannerTime}>{time}</Text> : null}
-        </View>
-      </View>
-      <Text style={styles.bannerBody}>{body}</Text>
-      {banner === 'unavailable' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('boxHealth.retry')}
-          accessibilityState={{ busy: checking, disabled: checking }}
-          disabled={checking}
-          onPress={onRetry}
-          style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
-        >
-          {checking ? (
-            <ActivityIndicator color={colors.onDark} />
-          ) : (
-            <RefreshCw size={18} color={colors.onDark} strokeWidth={2.2} />
-          )}
-          <Text style={styles.retryText}>{t('boxHealth.retry')}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-function ToolbarButton({
-  label,
-  icon,
-  busy,
-  primary,
-  onPress,
-}: {
-  label: string;
-  icon: ReactNode;
-  busy: boolean;
-  primary?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy, disabled: busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.toolbarButton,
-        primary ? styles.toolbarPrimary : styles.toolbarSecondary,
-        busy && styles.busy,
-        pressed && styles.pressed,
-      ]}
-    >
-      {busy ? <ActivityIndicator color={primary ? colors.onDark : colors.blue} /> : icon}
-      <Text
-        numberOfLines={2}
-        style={[styles.toolbarText, { color: primary ? colors.onDark : colors.blue }]}
+    <Card style={styles.banner}>
+      <View
+        style={styles.bannerCopy}
+        accessible
+        accessibilityRole="summary"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={[title, body, time].filter(Boolean).join('. ')}
       >
-        {label}
-      </Text>
-    </Pressable>
+        <Icon size={32} strokeWidth={1.8} color={toneColor(bannerTone(banner))} />
+        <View>
+          <Text style={styles.bannerTitle}>{title}</Text>
+          {time ? <Text style={styles.muted}>{time}</Text> : null}
+        </View>
+        <Text style={styles.bannerBody}>{body}</Text>
+      </View>
+      {banner === 'unavailable' ? (
+        <PrimaryButton
+          label={t('boxHealth.retry')}
+          busy={checking}
+          onPress={onRetry}
+          icon={<RefreshCw size={18} color={colors.onDark} />}
+        />
+      ) : null}
+    </Card>
   );
 }
 
 function CheckRow({
   check,
-  first,
   destination,
   actionBusy,
   onAction,
 }: {
   check: BoxHealthCheck;
-  first: boolean;
   destination: BoxHealthDestination | null;
   actionBusy: boolean;
   onAction: (destination: BoxHealthDestination) => void;
 }) {
   // A point that could not be read stays neutral: it is neither good news nor a problem.
-  const tone = check.level === 'unknown' ? tones.unavailable : tones[toneOf(check.level)];
+  const tone: Tone = check.level === 'unknown' ? 'neutral' : TONE[toneOf(check.level)];
   const Icon = iconFor(check);
   const sentence = checkSentence(check);
   const label = checkLabel(check);
   const level = levelLabel(check.level);
   return (
-    <View style={[styles.row, !first && styles.rowDivider]}>
+    <View style={styles.row}>
       <View
         style={styles.rowMain}
         accessible
         accessibilityLabel={`${label}. ${level}. ${sentence}`}
       >
-        <View style={[styles.rowIcon, { backgroundColor: tone.soft }]}>
-          <Icon size={18} color={tone.ink} strokeWidth={2.1} />
-          <View style={[styles.rowDot, { backgroundColor: tone.dot }]} />
-        </View>
+        <Icon size={22} strokeWidth={1.8} color={tone === 'ok' ? colors.ink2 : toneColor(tone)} />
         <View style={styles.flex}>
-          <View style={styles.rowHeading}>
-            <Text style={styles.rowLabel}>{label}</Text>
-            {check.level !== 'ok' ? (
-              <Text style={[styles.rowLevel, { color: tone.ink }]}>{level}</Text>
-            ) : null}
-          </View>
+          <Text style={styles.muted}>{label}</Text>
           <Text style={styles.rowSentence}>{sentence}</Text>
+          {check.level !== 'ok' ? <StateText label={level} tone={tone} /> : null}
         </View>
       </View>
       {destination && check.action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(`boxHealth.actions.${check.action}`)}
-          accessibilityState={{ busy: actionBusy, disabled: actionBusy }}
-          disabled={actionBusy}
-          onPress={() => onAction(destination)}
-          style={({ pressed }) => [
-            styles.rowAction,
-            actionBusy && styles.busy,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={styles.rowActionText}>{t(`boxHealth.actions.${check.action}`)}</Text>
-        </Pressable>
+        <View style={styles.rowAction}>
+          <SecondaryButton
+            label={t(`boxHealth.actions.${check.action}`)}
+            busy={actionBusy}
+            onPress={() => onAction(destination)}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -607,7 +510,7 @@ function TechnicalDetails({
 }) {
   const checks = report.groups.flatMap((group) => group.checks);
   return (
-    <View style={styles.technical}>
+    <Card style={styles.technical}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -616,8 +519,8 @@ function TechnicalDetails({
         style={({ pressed }) => [styles.technicalHeader, pressed && styles.pressed]}
       >
         <View style={styles.flex}>
-          <Text style={styles.technicalTitle}>{t('boxHealth.technical.title')}</Text>
-          <Text style={styles.technicalHint}>{t('boxHealth.technical.hint')}</Text>
+          <Text style={styles.groupTitle}>{t('boxHealth.technical.title')}</Text>
+          <Text style={styles.muted}>{t('boxHealth.technical.hint')}</Text>
         </View>
         {open ? (
           <ChevronUp size={20} color={colors.ink3} />
@@ -633,7 +536,7 @@ function TechnicalDetails({
                 {`${check.id} · ${check.level}${check.action ? ` · ${check.action}` : ''}`}
               </Text>
               {check.detail ? (
-                <Text selectable style={styles.technicalHint}>
+                <Text selectable style={styles.muted}>
                   {check.detail}
                 </Text>
               ) : null}
@@ -649,7 +552,7 @@ function TechnicalDetails({
           </Text>
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -687,31 +590,20 @@ function BoxHealthSkeleton() {
       accessibilityRole="progressbar"
       accessibilityLabel={t('boxHealth.loading')}
     >
-      <View style={[styles.banner, styles.skeletonBanner]}>
-        <View style={styles.bannerRow}>
-          <View style={[styles.bannerIcon, styles.skeletonBlock]} />
-          <View style={[styles.flex, { gap: 8 }]}>
-            <View style={[styles.skeletonLine, { width: '55%', height: 18 }]} />
-            <View style={[styles.skeletonLine, { width: '35%' }]} />
-          </View>
-        </View>
+      <Card style={styles.banner}>
+        <View style={[styles.skeletonLine, { width: '55%', height: 22 }]} />
         <View style={[styles.skeletonLine, { width: '90%' }]} />
-      </View>
+      </Card>
       {[0, 1].map((card) => (
-        <View key={card} style={styles.groupCard}>
-          <View style={[styles.skeletonLine, { width: '40%', height: 16 }]} />
+        <Card key={card} rows>
+          <View style={[styles.skeletonLine, { width: '40%', height: 18, marginBottom: 14 }]} />
           {[0, 1, 2].map((row) => (
-            <View key={row} style={[styles.row, row > 0 && styles.rowDivider]}>
-              <View style={styles.rowMain}>
-                <View style={[styles.rowIcon, styles.skeletonBlock]} />
-                <View style={[styles.flex, { gap: 8 }]}>
-                  <View style={[styles.skeletonLine, { width: '30%' }]} />
-                  <View style={[styles.skeletonLine, { width: '80%' }]} />
-                </View>
-              </View>
+            <View key={row} style={styles.row}>
+              <View style={[styles.skeletonLine, { width: '30%' }]} />
+              <View style={[styles.skeletonLine, { width: '80%' }]} />
             </View>
           ))}
-        </View>
+        </Card>
       ))}
     </Animated.View>
   );
@@ -719,154 +611,38 @@ function BoxHealthSkeleton() {
 
 const styles = StyleSheet.create({
   root: { gap: 16 },
-  flex: { flex: 1 },
-  pressed: { opacity: 0.72 },
-  busy: { opacity: 0.8 },
-  banner: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 14 },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  bannerIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bannerTitle: { fontSize: 24, lineHeight: 29, fontWeight: '600' },
-  bannerTime: { marginTop: 3, color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  bannerBody: { color: colors.ink, fontSize: 16, lineHeight: 23 },
-  retry: {
-    minHeight: 48,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 20,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.navy,
-  },
-  retryText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
+  pressed: { opacity: 0.55 },
+  muted: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  banner: { gap: 16 },
+  bannerCopy: { gap: 10 },
+  bannerTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  bannerBody: { color: colors.ink2, fontSize: 16, lineHeight: 23 },
   toolbar: { gap: 10 },
-  toolbarButton: {
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  toolbarPrimary: { backgroundColor: colors.navy },
-  toolbarSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  toolbarText: { flexShrink: 1, fontSize: 15, fontWeight: '600', textAlign: 'center' },
-  notice: {
-    borderRadius: 18,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  noticeTitle: { fontSize: 15, fontWeight: '600' },
-  noticeBody: { marginTop: 2, color: colors.ink3, fontSize: 14, lineHeight: 20 },
-  groupCard: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 6,
-    gap: 6,
-  },
-  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 4 },
-  groupIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  groupTitle: { flex: 1, color: colors.ink, fontSize: 18, fontWeight: '600' },
-  groupBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  groupBadgeText: { fontSize: 13, fontWeight: '600' },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  row: { paddingVertical: 12, gap: 10 },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowDot: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: colors.surface,
-  },
-  rowHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
-  rowLabel: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  rowLevel: { fontSize: 13, fontWeight: '600' },
-  rowSentence: { marginTop: 2, color: colors.ink, fontSize: 16, lineHeight: 22 },
-  rowAction: {
-    marginLeft: 52,
-    minHeight: MIN_TOUCH,
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.blue,
-    backgroundColor: colors.surface,
-  },
-  rowActionText: { color: colors.blue, fontSize: 15, fontWeight: '600' },
-  technical: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.ground,
-    overflow: 'hidden',
-  },
-  technicalHeader: {
-    minHeight: 60,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  technicalTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
-  technicalHint: { marginTop: 2, color: colors.ink3, fontSize: 13, lineHeight: 18 },
-  technicalBody: { paddingHorizontal: 16, paddingBottom: 16, gap: 6 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  groupHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingBottom: 14 },
+  groupCopy: { flex: 1, minWidth: 0, gap: 2 },
+  groupTitle: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  row: { paddingVertical: 14, gap: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  rowSentence: { color: colors.ink, fontSize: 16, lineHeight: 22 },
+  rowAction: { marginLeft: 36, alignSelf: 'flex-start' },
+  technical: { paddingVertical: 4 },
+  technicalHeader: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  technicalBody: { paddingBottom: 12, gap: 6 },
   technicalBlock: {
     paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
     borderTopColor: colors.line,
     gap: 3,
   },
-  technicalId: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  technicalId: { color: colors.ink, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   technicalStamp: { marginTop: 8, color: colors.ink3 },
   mono: {
-    color: colors.ink,
+    color: colors.ink2,
     fontSize: 13,
-    lineHeight: 17,
+    lineHeight: 18,
     fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
   },
-  skeletonBanner: { backgroundColor: colors.fill2, borderColor: colors.line },
-  skeletonBlock: { backgroundColor: colors.fill2 },
-  skeletonLine: { height: 12, borderRadius: 6, backgroundColor: colors.fill2 },
+  skeletonLine: { height: 14, borderRadius: 6, backgroundColor: colors.fill2 },
 });

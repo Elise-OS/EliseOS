@@ -39,23 +39,18 @@ import {
   X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
-import {
-  ChecklistItem,
-  PrimaryButton,
-  Radar,
-  SecondaryButton,
-  SetupNotice,
-  ss,
-} from '../sensors/ui';
+import { ChecklistItem, PrimaryButton, Radar, SecondaryButton, SetupNotice } from '../sensors/ui';
 import { ZigbeeKeyArt } from './ZigbeeKeyArt';
-import { colors } from '../theme';
-import { Text, TextInput } from '../ui/Text';
+import { colors, radius } from '../theme';
+import { Field } from '../ui/Field';
+import { StateText } from '../ui/panel';
+import { Text } from '../ui/Text';
 
-const MIN_TOUCH = 48;
+const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 type Kind = 'usb' | 'network';
 
@@ -140,20 +135,18 @@ export function MobileZigbeeKeyPanel({ server, token }: { server: SavedServer; t
       <View style={s.card}>
         {error ? (
           <View style={s.centered}>
-            <View style={[s.heroIcon, s.heroIconWarning]}>
-              <CircleAlert size={34} color={ss.warning} />
-            </View>
+            <CircleAlert size={32} strokeWidth={1.8} color={colors.warn} />
             <Text style={s.cardTitle}>{t('zigbeeKey.unavailableTitle')}</Text>
             <Text style={[s.body, s.textCenter]}>{t('zigbeeKey.unavailableText')}</Text>
             <SecondaryButton
               label={t('zigbeeKey.retry')}
-              icon={<RefreshCw size={19} color={ss.ink} />}
+              icon={<RefreshCw size={19} color={colors.ink} />}
               onPress={() => void refresh()}
             />
           </View>
         ) : (
           <View style={s.loading}>
-            <ActivityIndicator color={ss.accent} />
+            <ActivityIndicator color={colors.ink2} />
             <Text style={s.body}>{t('zigbeeKey.loading')}</Text>
           </View>
         )}
@@ -224,7 +217,7 @@ export function MobileZigbeeKeyPanel({ server, token }: { server: SavedServer; t
           {working || otherKeys.length > 1 ? (
             <View style={s.foundHeader}>
               {working ? (
-                <Text style={s.sectionTitle} accessibilityRole="header">
+                <Text style={s.cardTitle} accessibilityRole="header">
                   {t('zigbeeKey.otherKeyTitle', { count: otherKeys.length })}
                 </Text>
               ) : null}
@@ -284,7 +277,7 @@ function KeyPicture({
         <View
           style={[
             s.pictureBadge,
-            badge === 'new' && { backgroundColor: ss.accent },
+            badge === 'new' && { backgroundColor: colors.navy },
             badge === 'warn' && { backgroundColor: colors.amber },
           ]}
         >
@@ -301,27 +294,12 @@ function KeyPicture({
   );
 }
 
-function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'neutral'; children: string }) {
-  const palette = {
-    ok: { bg: ss.successSoft, fg: colors.ok },
-    warn: { bg: ss.warningSoft, fg: colors.warn },
-    neutral: { bg: ss.fill, fg: ss.ink2 },
-  }[tone];
-  return (
-    <View style={[s.pill, { backgroundColor: palette.bg }]}>
-      <View style={[s.pillDot, { backgroundColor: palette.fg }]} />
-      <Text style={[s.pillText, { color: palette.fg }]}>{children}</Text>
-    </View>
-  );
-}
-
 function OriginTag({ kind, address }: { kind: Kind; address?: string | null }) {
-  const color = kind === 'network' ? colors.blue : ss.accent;
   const Icon = kind === 'network' ? Wifi : Usb;
   return (
     <View style={s.origin}>
-      <Icon size={16} color={color} strokeWidth={2.2} />
-      <Text style={[s.originText, { color }]}>
+      <Icon size={18} color={colors.ink3} strokeWidth={1.8} />
+      <Text style={s.originText}>
         {kind === 'network' ? t('zigbeeKey.onNetwork') : t('zigbeeKey.pluggedOn')}
       </Text>
       {address ? <Text style={s.address}>{address}</Text> : null}
@@ -366,16 +344,17 @@ function KeyHero({
   const notes = zigbeeKnownNotes(current?.model?.notes ?? []);
   const primary = status.state === 'NEW_KEY' || status.state === 'NO_KEY';
   const searchLabel = busy ? t('zigbeeKey.searching') : t('zigbeeKey.search');
-  const searchIcon = <ScanSearch size={20} color={primary ? colors.onDark : ss.ink} />;
+  const searchIcon = <ScanSearch size={20} color={primary ? colors.onDark : colors.ink} />;
   return (
-    <View style={[s.card, s.hero, headline.tone === 'warn' && s.heroWarn]}>
+    <View style={s.card}>
       <View style={s.heroTop}>
         <KeyPicture kind={current ? kind : 'usb'} badge={badge} muted={status.state === 'NO_KEY'} />
         <View style={s.flex}>
-          {current ? <Text style={s.eyebrow}>{t('zigbeeKey.currentKey')}</Text> : null}
+          {current ? <Text style={s.muted}>{t('zigbeeKey.currentKey')}</Text> : null}
           {service ? (
-            <Pill tone={service === 'running' ? 'ok' : service === 'starting' ? 'warn' : 'neutral'}>
-              {t(
+            <StateText
+              tone={service === 'running' ? 'ok' : service === 'starting' ? 'warn' : 'neutral'}
+              label={t(
                 `zigbeeKey.${
                   (
                     {
@@ -387,7 +366,7 @@ function KeyHero({
                   )[service]
                 }`,
               )}
-            </Pill>
+            />
           ) : null}
         </View>
       </View>
@@ -432,12 +411,7 @@ function KeyHero({
       {primary ? (
         <PrimaryButton label={searchLabel} busy={busy} icon={searchIcon} onPress={onSearch} />
       ) : (
-        <SecondaryButton
-          label={searchLabel}
-          disabled={busy}
-          icon={busy ? <ActivityIndicator color={ss.ink} /> : searchIcon}
-          onPress={onSearch}
-        />
+        <SecondaryButton label={searchLabel} busy={busy} icon={searchIcon} onPress={onSearch} />
       )}
     </View>
   );
@@ -459,7 +433,7 @@ function Tips({ notes }: { notes: ZigbeeNoteCode[] }) {
     <View style={s.tips} accessibilityLabel={t('zigbeeKey.tips')}>
       {notes.map((note) => (
         <View key={note} style={s.tipRow}>
-          <Lightbulb size={17} color={colors.warn} strokeWidth={2.2} />
+          <Lightbulb size={20} color={colors.ink3} strokeWidth={1.8} />
           <Text style={s.tipText}>{t(`zigbeeKey.note.${note}`)}</Text>
         </View>
       ))}
@@ -488,7 +462,7 @@ function Disclosure({
     >
       {icon}
       <Text style={s.disclosureText}>{label}</Text>
-      <Chevron size={18} color={ss.accent} />
+      <Chevron size={20} color={colors.ink3} />
     </Pressable>
   );
 }
@@ -529,7 +503,7 @@ function SearchProgress() {
     >
       <View style={s.radar}>
         <Radar detected={false} ratio={0}>
-          <ScanSearch size={38} color={ss.accent} />
+          <ScanSearch size={38} color={colors.ink2} />
         </Radar>
       </View>
       <Text style={s.cardTitle}>{t('zigbeeKey.searchingTitle')}</Text>
@@ -565,7 +539,7 @@ function EmptyState({ title, onSearch }: { title: string; onSearch: (() => void)
       {onSearch ? (
         <SecondaryButton
           label={t('zigbeeKey.searchAgain')}
-          icon={<RefreshCw size={19} color={ss.ink} />}
+          icon={<RefreshCw size={19} color={colors.ink} />}
           onPress={onSearch}
         />
       ) : null}
@@ -583,7 +557,7 @@ function InstallProgress({ install, onStop }: { install: ZigbeeInstall; onStop: 
           <ZigbeeKeyArt kind={portKind(install.target?.port)} size={76} />
         </Radar>
       </View>
-      <Text style={[s.eyebrow, s.textCenter]}>
+      <Text style={[s.muted, s.textCenter]}>
         {`${t('zigbeeKey.installingTitle')} · ${progress} %`}
       </Text>
       <Text style={[s.cardTitle, s.textCenter]}>{name}</Text>
@@ -601,7 +575,7 @@ function InstallProgress({ install, onStop }: { install: ZigbeeInstall; onStop: 
       <View style={s.fullWidth}>
         <SecondaryButton
           label={t('zigbeeKey.stop')}
-          icon={<X size={19} color={ss.ink} />}
+          icon={<X size={19} color={colors.ink} />}
           onPress={onStop}
         />
       </View>
@@ -623,24 +597,18 @@ function InstallResult({
   const failed = install.state === 'FAILED';
   const name = install.target?.modelName ?? current?.model?.name ?? '';
   return (
-    <View style={[s.card, s.centered, succeeded ? s.resultOk : !cancelled && s.heroWarn]}>
+    <View style={[s.card, s.centered]}>
       {succeeded ? (
-        <View style={s.doneHero}>
-          <KeyPicture kind={portKind(install.target?.port ?? current?.port)} badge="ok" />
-        </View>
+        <KeyPicture kind={portKind(install.target?.port ?? current?.port)} badge="ok" />
+      ) : cancelled ? (
+        <RotateCcw size={32} strokeWidth={1.8} color={colors.ink2} />
       ) : (
-        <View style={[s.heroIcon, !cancelled && s.heroIconWarning]}>
-          {cancelled ? (
-            <RotateCcw size={34} color={ss.accent} />
-          ) : (
-            <TriangleAlert size={34} color={ss.warning} />
-          )}
-        </View>
+        <TriangleAlert size={32} strokeWidth={1.8} color={colors.warn} />
       )}
       {succeeded ? (
-        <Text style={[s.eyebrow, s.textCenter]}>{t('zigbeeKey.successEyebrow')}</Text>
+        <Text style={[s.muted, s.textCenter]}>{t('zigbeeKey.successEyebrow')}</Text>
       ) : null}
-      <Text style={[s.resultTitle, s.textCenter]} accessibilityRole="header">
+      <Text style={[s.heroTitle, s.textCenter]} accessibilityRole="header">
         {succeeded
           ? t('zigbeeKey.successTitle')
           : cancelled
@@ -745,17 +713,20 @@ function Candidate({
     <View style={s.card}>
       <View style={s.candidateTop}>
         <KeyPicture kind={kind} size="small" />
-        <View style={[s.flex, s.candidateCopy]}>
-          <Text style={s.candidateTitle}>
+        <View style={s.flex}>
+          <Text style={s.rowTitle}>
             {zigbeeCandidateTitle(candidate) ?? t('zigbeeKey.unknownModel')}
           </Text>
-          <Pill tone={confidence === 'ok' ? 'ok' : confidence === 'confirm' ? 'warn' : 'neutral'}>
-            {confidence === 'ok'
-              ? t('zigbeeKey.recognized')
-              : confidence === 'confirm'
-                ? t('zigbeeKey.toConfirm')
-                : t('zigbeeKey.unknownKey')}
-          </Pill>
+          <StateText
+            tone={confidence === 'ok' ? 'ok' : confidence === 'confirm' ? 'warn' : 'neutral'}
+            label={
+              confidence === 'ok'
+                ? t('zigbeeKey.recognized')
+                : confidence === 'confirm'
+                  ? t('zigbeeKey.toConfirm')
+                  : t('zigbeeKey.unknownKey')
+            }
+          />
         </View>
       </View>
       <View style={s.candidateInfo}>
@@ -763,7 +734,7 @@ function Candidate({
           kind={kind}
           address={candidate.network ? `${candidate.network.host}:${candidate.network.port}` : null}
         />
-        {meta.length > 0 ? <Text style={s.meta}>{meta.join(' · ')}</Text> : null}
+        {meta.length > 0 ? <Text style={s.muted}>{meta.join(' · ')}</Text> : null}
       </View>
 
       {needsChoice && !choice ? (
@@ -792,7 +763,7 @@ function Candidate({
             label={t('zigbeeKey.tipsCount', { count: notes.length })}
             open={tips}
             onToggle={() => setTips(!tips)}
-            icon={<Lightbulb size={17} color={colors.warn} strokeWidth={2.2} />}
+            icon={<Lightbulb size={20} color={colors.ink3} strokeWidth={1.8} />}
           />
           {tips ? <Tips notes={notes} /> : null}
         </>
@@ -816,8 +787,8 @@ function Candidate({
       {confirming && choice ? (
         <View style={s.confirm}>
           <View style={s.confirmTitle}>
-            <ShieldCheck size={20} color={ss.success} />
-            <Text style={[s.candidateTitle, s.flex]}>
+            <ShieldCheck size={22} strokeWidth={1.8} color={colors.ok} />
+            <Text style={[s.rowTitle, s.flex]}>
               {t('zigbeeKey.confirmTitle', {
                 name: choice.modelName ?? zigbeeCandidateTitle(candidate) ?? '',
               })}
@@ -839,7 +810,7 @@ function Candidate({
                     {keepNetwork === keep ? <View style={s.radioDot} /> : null}
                   </View>
                   <View style={s.flex}>
-                    <Text style={s.choiceTitle}>
+                    <Text style={s.rowTitle}>
                       {keep ? t('zigbeeKey.keepNetwork') : t('zigbeeKey.newNetwork')}
                     </Text>
                     <Text style={s.small}>
@@ -902,45 +873,38 @@ function AdvancedNetwork({
         style={({ pressed }) => [s.advancedSummary, pressed && s.pressed]}
         onPress={() => setOpen(!open)}
       >
-        <View style={s.advancedIcon}>
-          <Settings2 size={20} color={ss.accent} />
-        </View>
+        <Settings2 size={22} strokeWidth={1.8} color={colors.ink2} />
         <View style={s.flex}>
-          <Text style={s.candidateTitle}>{t('zigbeeKey.advanced')}</Text>
+          <Text style={s.rowTitle}>{t('zigbeeKey.advanced')}</Text>
           <Text style={s.small}>{t('zigbeeKey.advancedHint')}</Text>
         </View>
         {open ? (
-          <ChevronUp size={20} color={ss.accent} />
+          <ChevronUp size={20} color={colors.ink3} />
         ) : (
-          <ChevronDown size={20} color={ss.accent} />
+          <ChevronDown size={20} color={colors.ink3} />
         )}
       </Pressable>
       {open ? (
         <View style={s.advancedGroup}>
           <View style={s.advancedTitle}>
-            <Wifi size={18} color={ss.accent} />
-            <Text style={s.choiceTitle}>{t('zigbeeKey.networkSection')}</Text>
+            <Wifi size={20} strokeWidth={1.8} color={colors.ink2} />
+            <Text style={s.rowTitle}>{t('zigbeeKey.networkSection')}</Text>
           </View>
           <Text style={s.small}>{t('zigbeeKey.networkSectionHint')}</Text>
-          <Text style={s.fieldLabel}>{t('zigbeeKey.networkAddress')}</Text>
-          <TextInput
+          <Field
             testID="zigbee-address"
-            style={s.input}
+            label={t('zigbeeKey.networkAddress')}
             value={address}
             onChangeText={setAddress}
             placeholder={t('zigbeeKey.networkPlaceholder')}
-            placeholderTextColor={ss.ink3}
-            accessibilityLabel={t('zigbeeKey.networkAddress')}
             autoCapitalize="none"
-            autoCorrect={false}
             keyboardType="url"
           />
           <SecondaryButton
             label={testing ? t('zigbeeKey.testing') : t('zigbeeKey.testAddress')}
-            disabled={!parsed || testing}
-            icon={
-              testing ? <ActivityIndicator color={ss.ink} /> : <Wifi size={19} color={ss.ink} />
-            }
+            disabled={!parsed}
+            busy={testing}
+            icon={<Wifi size={18} color={colors.ink} />}
             onPress={() => void test()}
           />
           {result ? (
@@ -950,7 +914,7 @@ function AdvancedNetwork({
           ) : null}
           {networkKeys.map((candidate) => (
             <View key={candidate.id} style={s.remembered}>
-              <Wifi size={16} color={ss.accent} />
+              <Wifi size={18} strokeWidth={1.8} color={colors.ink3} />
               <Text style={[s.technicalValue, s.flex]}>{candidate.port}</Text>
             </View>
           ))}
@@ -961,220 +925,114 @@ function AdvancedNetwork({
 }
 
 const s = StyleSheet.create({
-  stack: { gap: 14 },
-  flex: { flex: 1 },
+  stack: { gap: 16 },
+  flex: { flex: 1, minWidth: 0 },
   fullWidth: { alignSelf: 'stretch' },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.55 },
   textCenter: { textAlign: 'center' },
-  card: {
-    padding: 18,
-    borderWidth: 1,
-    borderColor: ss.line,
-    borderRadius: 24,
-    backgroundColor: ss.bg,
-    gap: 14,
-    shadowColor: colors.ink,
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-  },
+  card: { padding: 18, borderRadius: radius.card, backgroundColor: colors.surface, gap: 16 },
   centered: { alignItems: 'center' },
   // The sensor radar, a little smaller inside a card.
   radar: { marginVertical: -34, transform: [{ scale: 0.72 }] },
-  hero: { gap: 16 },
-  heroWarn: { borderColor: colors.warnLine, backgroundColor: colors.surface },
-  resultOk: { backgroundColor: colors.surface },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   titles: { gap: 6 },
-  eyebrow: { color: ss.accent, fontSize: 13, fontWeight: '600' },
-  heroTitle: {
-    color: ss.ink,
-    fontSize: 25,
-    lineHeight: 30,
-    fontWeight: '600',
-  },
-  cardTitle: { color: ss.ink, fontSize: 20, lineHeight: 25, fontWeight: '600' },
-  sectionTitle: { color: ss.ink, fontSize: 20, lineHeight: 25, fontWeight: '600' },
-  resultTitle: { color: ss.ink, fontSize: 24, lineHeight: 29, fontWeight: '600' },
-  body: { color: ss.ink2, fontSize: 16, lineHeight: 23 },
-  small: { color: ss.ink2, fontSize: 15, lineHeight: 21 },
-  heroIcon: {
-    width: 88,
-    height: 88,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.accentSoft,
-  },
-  heroIconWarning: { backgroundColor: ss.warningSoft },
-  loading: { minHeight: 130, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  pictureTile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.fill,
-  },
+  heroTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  cardTitle: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  rowTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  body: { color: colors.ink2, fontSize: 16, lineHeight: 23 },
+  small: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  muted: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  loading: { minHeight: 130, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  pictureTile: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
   pictureBadge: {
     position: 'absolute',
     right: 0,
     bottom: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ss.success,
+    backgroundColor: colors.okMid,
     borderWidth: 3,
     borderColor: colors.surface,
   },
-  pill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginTop: 6,
-    paddingVertical: 4,
-    paddingLeft: 9,
-    paddingRight: 11,
-    borderRadius: 999,
-  },
-  pillDot: { width: 8, height: 8, borderRadius: 4 },
-  pillText: { fontSize: 13, fontWeight: '600' },
-  origin: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  originText: { fontSize: 15, fontWeight: '600' },
-  address: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 7,
-    overflow: 'hidden',
-    backgroundColor: ss.fill,
-    color: ss.ink2,
-    fontFamily: 'Menlo',
-    fontSize: 13,
-  },
-  facts: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ss.line },
+  origin: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  originText: { color: colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '500' },
+  address: { color: colors.ink3, fontFamily: MONO, fontSize: 13, lineHeight: 18 },
+  facts: { borderTopWidth: 1, borderTopColor: colors.line },
   factRow: {
-    minHeight: 48,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: ss.line,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
   factRowLast: { borderBottomWidth: 0 },
-  factLabel: { color: ss.ink2, fontSize: 15 },
-  factValue: { flexShrink: 1, color: ss.ink, fontSize: 15, fontWeight: '600', textAlign: 'right' },
-  tips: { gap: 8, padding: 14, borderRadius: 16, backgroundColor: ss.fill },
-  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  tipText: { flex: 1, color: ss.ink2, fontSize: 14, lineHeight: 20 },
-  disclosure: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  disclosureText: { flex: 1, color: ss.accent, fontSize: 16, fontWeight: '600' },
-  technical: {
-    marginTop: -6,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 16,
-    backgroundColor: ss.fill,
+  factLabel: { color: colors.ink3, fontSize: 15, lineHeight: 21 },
+  factValue: {
+    flexShrink: 1,
+    color: colors.ink,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '500',
+    textAlign: 'right',
   },
-  technicalRow: {
-    paddingVertical: 9,
-    gap: 2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: ss.fill2,
+  tips: { gap: 10 },
+  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  tipText: { flex: 1, color: colors.ink2, fontSize: 15, lineHeight: 21 },
+  disclosure: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  disclosureText: {
+    flex: 1,
+    color: colors.ink,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
   },
-  technicalLabel: { color: ss.ink2, fontSize: 13 },
-  technicalValue: { color: ss.ink, fontFamily: 'Menlo', fontSize: 13 },
-  watching: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6 },
-  watchingDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: ss.accent,
-    shadowColor: ss.accent,
-    shadowOpacity: 0.5,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  watchingText: { flex: 1, color: ss.ink3, fontSize: 14, lineHeight: 19 },
-  checklist: {
-    alignSelf: 'stretch',
-    paddingVertical: 6,
-    borderRadius: 18,
-    backgroundColor: ss.fill,
-  },
-  way: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: ss.fill,
-  },
+  technical: { marginTop: -10 },
+  technicalRow: { paddingVertical: 10, gap: 2, borderTopWidth: 1, borderTopColor: colors.line },
+  technicalLabel: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  technicalValue: { color: colors.ink, fontFamily: MONO, fontSize: 13, lineHeight: 18 },
+  watching: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  watchingDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.okMid },
+  watchingText: { flex: 1, color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  checklist: { alignSelf: 'stretch' },
+  way: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   wayText: { gap: 4 },
   found: { gap: 12 },
-  foundHeader: { gap: 4, paddingHorizontal: 4, paddingTop: 6 },
-  candidateTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  candidateCopy: { gap: 0 },
-  candidateTitle: { color: ss.ink, fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  foundHeader: { gap: 4, paddingTop: 6 },
+  candidateTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   candidateInfo: { gap: 4 },
-  meta: { color: ss.ink3, fontSize: 14 },
-  confirm: { gap: 12, padding: 14, borderRadius: 18, backgroundColor: ss.fill },
-  confirmTitle: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  choices: { gap: 8 },
-  choicesLegend: { color: ss.ink, fontSize: 15, fontWeight: '600' },
+  confirm: { gap: 14, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line },
+  confirmTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  choices: { gap: 10 },
+  choicesLegend: { color: colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   choice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    padding: 13,
-    borderWidth: 1.5,
-    borderColor: ss.line,
-    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.control,
     backgroundColor: colors.surface,
   },
-  choiceOn: { borderColor: ss.accent },
-  choiceTitle: { color: ss.ink, fontSize: 16, fontWeight: '600' },
+  choiceOn: { borderColor: colors.navy },
   radio: {
     width: 22,
     height: 22,
-    marginTop: 1,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: ss.ink3,
+    borderColor: colors.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioOn: { borderColor: ss.primary },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: ss.primary },
-  doneHero: { marginTop: 4 },
-  advancedSummary: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  advancedIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.accentSoft,
-  },
-  advancedGroup: { gap: 10, padding: 14, borderRadius: 18, backgroundColor: ss.fill },
-  advancedTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  fieldLabel: { marginTop: 4, color: ss.ink, fontSize: 14, fontWeight: '600' },
-  input: {
-    minHeight: 50,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    color: ss.ink,
-    fontSize: 16,
-  },
-  remembered: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
+  radioOn: { borderColor: colors.navy },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.navy },
+  advancedSummary: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  advancedGroup: { gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line },
+  advancedTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  remembered: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

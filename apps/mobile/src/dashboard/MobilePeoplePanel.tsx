@@ -1,14 +1,38 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { MembershipRole } from '@elise/contracts';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as Linking from 'expo-linking';
+import {
+  BellRing,
+  CircleUserRound,
+  Mail,
+  Phone,
+  Plus,
+  Search,
+  ShieldCheck,
+  UserRound,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { mobileApi, type TrustedPerson } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
-import { useTabBarPadding } from './tabBarSpace';
-import { colors } from '../theme';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
+import { colors, radius } from '../theme';
+import { Field } from '../ui/Field';
+import {
+  BottomSheet,
+  Card,
+  Chips,
+  EmptyText,
+  PageTitle,
+  Row,
+  StateText,
+  TextAction,
+  Toggle,
+} from '../ui/panel';
 import { Text, TextInput } from '../ui/Text';
+import { useTabBarPadding } from './tabBarSpace';
 
 type PersonDraft = {
   firstName: string;
@@ -263,89 +287,64 @@ export function MobilePeoplePanel({
         contentContainerStyle={[s.scroll, tabBarPadding]}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('mobilePeoplePanel.backToSettings')}
-          style={s.backButton}
-          onPress={onBackToSettings}
-        >
-          <Ionicons name="arrow-back-outline" size={17} color={colors.blue} />
-          <Text style={s.backButtonText}>{t('mobilePeoplePanel.backToSettings')}</Text>
-        </Pressable>
-        <View style={s.hero}>
-          <View style={s.heroHeadingRow}>
-            <View style={s.heroHeadingCopy}>
-              <Text style={s.heroEyebrow}>{t('mobilePeoplePanel.circleOfTrust')}</Text>
-              <Text style={s.heroTitle}>{t('mobilePeoplePanel.people')}</Text>
-            </View>
-          </View>
-          <Text style={s.heroSubtitle}>{t('mobilePeoplePanel.theRightPeopleWithThe')}</Text>
-          {canManage ? (
-            <View style={s.heroFooter}>
-              <Pressable accessibilityRole="button" style={s.addButton} onPress={() => edit()}>
-                <Ionicons name="add" size={19} color={colors.onDark} />
-                <Text style={s.addText}>{t('mobilePeoplePanel.addAPerson')}</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
+        <PageTitle
+          over={t('mobilePeoplePanel.circleOfTrust')}
+          title={t('mobilePeoplePanel.people')}
+          detail={t('mobilePeoplePanel.theRightPeopleWithThe')}
+          onBack={onBackToSettings}
+          backLabel={t('mobilePeoplePanel.backToSettings')}
+        />
+        {canManage ? (
+          <PrimaryButton
+            label={t('mobilePeoplePanel.addAPerson')}
+            icon={<Plus size={20} color={colors.onDark} />}
+            onPress={() => edit()}
+          />
+        ) : null}
 
-        <View style={s.summary}>
+        <Card style={s.summary}>
           <Summary
-            icon="people-outline"
+            icon={UsersRound}
             value={activePeople}
             label={t('mobilePeoplePanel.peopleSaved')}
           />
-          <View style={s.summaryDivider} />
           <Summary
-            icon="shield-checkmark-outline"
+            icon={ShieldCheck}
             value={activeAccess}
             label={t('mobilePeoplePanel.withEliseAccess')}
           />
-          <View style={s.summaryDivider} />
           <Summary
-            icon="notifications-outline"
+            icon={BellRing}
             value={emergencyContacts}
             label={t('mobilePeoplePanel.priorityContacts')}
           />
-        </View>
+        </Card>
 
         <View style={s.search}>
-          <Ionicons name="search-outline" size={18} color={colors.ink3} />
+          <Search size={20} strokeWidth={1.8} color={colors.ink3} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder={t('mobilePeoplePanel.searchByNameRelationshipOr')}
             placeholderTextColor={colors.ink4}
+            selectionColor={colors.blue}
             accessibilityLabel={t('mobilePeoplePanel.searchPeople')}
             style={s.searchInput}
           />
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.filters}
-        >
-          {(
-            [
-              ['ALL', t('mobilePeoplePanel.all')],
-              ['ACCESS', t('mobilePeoplePanel.withAccess')],
-              ['EMERGENCY', t('mobilePeoplePanel.emergency')],
-              ['DISABLED', t('mobilePeoplePanel.disabled')],
-            ] as const
-          ).map(([key, label]) => (
-            <Pressable
-              key={key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === key }}
-              onPress={() => setFilter(key)}
-              style={[s.filter, filter === key && s.filterActive]}
-            >
-              <Text style={[s.filterText, filter === key && s.filterTextActive]}>{label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <Chips
+          scroll
+          label={t('mobilePeoplePanel.searchPeople')}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'ALL', label: t('mobilePeoplePanel.all') },
+            { value: 'ACCESS', label: t('mobilePeoplePanel.withAccess') },
+            { value: 'EMERGENCY', label: t('mobilePeoplePanel.emergency') },
+            { value: 'DISABLED', label: t('mobilePeoplePanel.disabled') },
+          ]}
+        />
 
         {notice ? (
           <Text accessibilityRole="alert" style={s.notice}>
@@ -354,656 +353,405 @@ export function MobilePeoplePanel({
         ) : null}
         {loading ? <Text style={s.muted}>{t('mobilePeoplePanel.loadingPeople')}</Text> : null}
         {!loading && !visible.length ? (
-          <View style={s.empty}>
-            <Ionicons name="people-outline" size={28} color={colors.blue} />
-            <Text style={s.cardTitle}>{t('mobilePeoplePanel.nobodyMatchesThisView')}</Text>
-            <Text style={s.muted}>{t('mobilePeoplePanel.changeTheSearchOrChoose')}</Text>
-          </View>
+          <Card>
+            <EmptyText
+              title={t('mobilePeoplePanel.nobodyMatchesThisView')}
+              detail={t('mobilePeoplePanel.changeTheSearchOrChoose')}
+            />
+          </Card>
         ) : null}
 
         {visible.map((person) => (
-          <View
+          <PersonCard
             key={person.id}
-            style={[s.personCard, (person.accessDisabled || person.archived) && s.personCardMuted]}
-          >
-            <View style={s.personHead}>
-              <View style={s.avatar}>
-                <Text style={s.avatarText}>
-                  {`${person.firstName[0] ?? ''}${person.lastName[0] ?? ''}`.toUpperCase()}
-                </Text>
-              </View>
-              <View style={s.personIdentity}>
-                <Text style={s.cardTitle}>
-                  {person.firstName} {person.lastName}
-                </Text>
-                <Text style={s.muted}>
-                  {person.relation || t('mobilePeoplePanel.relationshipNotSpecified')}
-                </Text>
-              </View>
-              {person.isEmergency ? (
-                <View style={s.priority}>
-                  <Ionicons name="notifications" size={13} color={colors.alert} />
-                  <Text style={s.priorityText}>{person.priority + 1}</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={s.badges}>
-              <View style={s.roleBadge}>
-                <Ionicons
-                  name={person.hasAccount ? 'shield-checkmark-outline' : 'person-outline'}
-                  size={13}
-                  color={colors.blue}
-                />
-                <Text style={s.roleText}>{roleLabel(person.role)}</Text>
-              </View>
-              {person.isEmergency ? (
-                <Text style={s.emergencyBadge}>{t('mobilePeoplePanel.priorityContact')}</Text>
-              ) : null}
-              {person.accessDisabled ? (
-                <Text style={s.disabledBadge}>{t('mobilePeoplePanel.accessDisabled')}</Text>
-              ) : null}
-              {person.archived ? (
-                <Text style={s.disabledBadge}>{t('mobilePeoplePanel.archived')}</Text>
-              ) : null}
-            </View>
-            {person.phone ? (
-              <Pressable
-                style={s.contactLine}
-                onPress={() => void Linking.openURL(`tel:${person.phone}`)}
-              >
-                <Ionicons name="call-outline" size={15} color={colors.blue} />
-                <Text style={s.contactText}>{person.phone}</Text>
-              </Pressable>
-            ) : null}
-            {person.email ? (
-              <Pressable
-                style={s.contactLine}
-                onPress={() => void Linking.openURL(`mailto:${person.email}`)}
-              >
-                <Ionicons name="mail-outline" size={15} color={colors.blue} />
-                <Text style={s.contactText}>{person.email}</Text>
-              </Pressable>
-            ) : null}
-            {person.username ? (
-              <Text style={s.username}>
-                <Ionicons name="person-circle-outline" size={14} color={colors.ink3} /> @
-                {person.username}
-              </Text>
-            ) : null}
-            <View style={s.footer}>
-              <Text style={[s.accessState, person.accessDisabled && s.accessOff]}>
-                {person.hasAccount
-                  ? person.accessDisabled
-                    ? t('mobilePeoplePanel.accessSuspended')
-                    : t('mobilePeoplePanel.accessActive')
-                  : t('mobilePeoplePanel.contactOnly')}
-              </Text>
-              {person.isCurrentUser ? (
-                <Text style={s.muted}>{t('mobilePeoplePanel.yourAccount')}</Text>
-              ) : null}
-            </View>
-            {canManage && !person.isCurrentUser ? (
-              <View style={s.actions}>
-                <Pressable style={s.outlineButton} onPress={() => edit(person)}>
-                  <Text style={s.outlineText}>{t('mobilePeoplePanel.viewProfile')}</Text>
-                  <Ionicons name="chevron-forward" size={16} color={colors.blue} />
-                </Pressable>
-                {person.archived ? (
-                  <Pressable style={s.actionButton} onPress={() => void access(person, 'restore')}>
-                    <Text style={s.actionText}>{t('mobilePeoplePanel.restore')}</Text>
-                  </Pressable>
-                ) : person.hasAccount ? (
-                  <Pressable
-                    style={s.actionButton}
-                    onPress={() =>
-                      void access(person, person.accessDisabled ? 'enable' : 'disable')
-                    }
-                  >
-                    <Text style={s.actionText}>
-                      {person.accessDisabled
-                        ? t('mobilePeoplePanel.reactivate')
-                        : t('mobilePeoplePanel.suspend')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {person.hasAccount && !person.accessDisabled && !person.archived ? (
-                  <Pressable
-                    style={s.actionButton}
-                    onPress={() => {
-                      setPasswordTarget(person);
-                      setTemporaryPassword('');
-                    }}
-                  >
-                    <Text style={s.actionText}>{t('mobilePeoplePanel.resetThePassword')}</Text>
-                  </Pressable>
-                ) : null}
-                {!person.archived ? (
-                  <Pressable style={s.archiveButton} onPress={() => archive(person)}>
-                    <Text style={s.archiveText}>{t('mobilePeoplePanel.archiveTheProfile')}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
+            person={person}
+            canManage={canManage}
+            onEdit={() => edit(person)}
+            onAccess={(action) => access(person, action)}
+            onResetPassword={() => {
+              setPasswordTarget(person);
+              setTemporaryPassword('');
+            }}
+            onArchive={() => archive(person)}
+          />
         ))}
       </ScrollView>
 
-      <Modal
+      <BottomSheet
         visible={Boolean(editor)}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setEditor(null)}
-      >
-        <View style={s.modalShell}>
-          <View style={s.modalHeader}>
-            <View>
-              <Text style={s.eyebrow}>
-                {editor === 'new'
-                  ? t('mobilePeoplePanel.newPerson')
-                  : t('mobilePeoplePanel.editProfile')}
-              </Text>
-              <Text style={s.modalTitle}>
-                {editor === 'new'
-                  ? t('mobilePeoplePanel.addToTheCircle')
-                  : editor
-                    ? `${editor.firstName} ${editor.lastName}`
-                    : ''}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityLabel={t('mobilePeoplePanel.close')}
-              style={s.closeButton}
-              onPress={() => setEditor(null)}
-            >
-              <Ionicons name="close" size={22} color={colors.ink} />
-            </Pressable>
-          </View>
-          <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
-            <Field
-              label={t('mobilePeoplePanel.firstName')}
-              value={draft.firstName}
-              onChange={(value) => setDraft({ ...draft, firstName: value })}
-            />
-            <Field
-              label={t('mobilePeoplePanel.lastName')}
-              value={draft.lastName}
-              onChange={(value) => setDraft({ ...draft, lastName: value })}
-            />
-            <Field
-              label={t('mobilePeoplePanel.phone')}
-              keyboardType="phone-pad"
-              value={draft.phone}
-              onChange={(value) => setDraft({ ...draft, phone: value })}
-            />
-            <Field
-              label="Email"
-              keyboardType="email-address"
-              value={draft.email}
-              onChange={(value) => setDraft({ ...draft, email: value })}
-            />
-            <Field
-              label={t('mobilePeoplePanel.relationshipToTheResident')}
-              value={draft.relation}
-              onChange={(value) => setDraft({ ...draft, relation: value })}
-            />
-            <Toggle
-              label={t('mobilePeoplePanel.emergencyContact')}
-              detail={t('mobilePeoplePanel.shownInThePriorityCall')}
-              value={draft.isEmergency}
-              onChange={(value) => setDraft({ ...draft, isEmergency: value })}
-            />
-            {editor === 'new' || (editor && !editor.hasAccount) ? (
-              <Toggle
-                label={t('mobilePeoplePanel.giveAccessToElise')}
-                detail={t('mobilePeoplePanel.thePasswordMustBeChanged')}
-                value={draft.hasAccess}
-                onChange={(value) => setDraft({ ...draft, hasAccess: value })}
-              />
-            ) : null}
-            {(draft.hasAccess || (editor !== 'new' && editor?.hasAccount)) &&
-            editor !== null &&
-            (editor === 'new' || editor.role !== 'OWNER') ? (
-              <>
-                <Text style={s.fieldLabel}>{t('mobilePeoplePanel.roleInElise')}</Text>
-                <View style={s.roleChoices}>
-                  {[
-                    ...(role === 'OWNER'
-                      ? [['ADMINISTRATOR', t('mobilePeoplePanel.administrator')] as const]
-                      : []),
-                    ['CAREGIVER', t('mobilePeoplePanel.caregiver')] as const,
-                    ['VIEWER', t('mobilePeoplePanel.readOnly')] as const,
-                  ].map(([value, label]) => (
-                    <Pressable
-                      key={value}
-                      onPress={() => setDraft({ ...draft, role: value })}
-                      style={[s.filter, draft.role === value && s.filterActive]}
-                    >
-                      <Text style={[s.filterText, draft.role === value && s.filterTextActive]}>
-                        {label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {editor === 'new' || !editor.hasAccount ? (
-                  <>
-                    <Field
-                      label={t('mobilePeoplePanel.username')}
-                      autoCapitalize="none"
-                      value={draft.username}
-                      onChange={(value) => setDraft({ ...draft, username: value })}
-                    />
-                    <Field
-                      label={t('mobilePeoplePanel.temporaryPassword12CharactersMinimum')}
-                      secure
-                      value={draft.temporaryPassword}
-                      onChange={(value) => setDraft({ ...draft, temporaryPassword: value })}
-                    />
-                  </>
-                ) : null}
-              </>
-            ) : null}
+        title={
+          editor === 'new'
+            ? t('mobilePeoplePanel.addToTheCircle')
+            : editor
+              ? `${editor.firstName} ${editor.lastName}`
+              : ''
+        }
+        detail={
+          editor === 'new' ? t('mobilePeoplePanel.newPerson') : t('mobilePeoplePanel.editProfile')
+        }
+        closeLabel={t('mobilePeoplePanel.close')}
+        locked={saving}
+        onClose={() => setEditor(null)}
+        footer={
+          <>
             {error ? (
               <Text accessibilityRole="alert" style={s.error}>
                 {error}
               </Text>
             ) : null}
-            <View style={s.formActions}>
-              <Pressable style={s.outlineButton} onPress={() => setEditor(null)}>
-                <Text style={s.outlineText}>{t('mobilePeoplePanel.cancel')}</Text>
-              </Pressable>
-              <Pressable
-                disabled={saving}
-                style={[s.saveButton, saving && s.disabled]}
-                onPress={() => void save()}
-              >
-                <Text style={s.saveText}>
-                  {saving ? t('mobilePeoplePanel.saving') : t('mobilePeoplePanel.save')}
-                </Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={Boolean(passwordTarget)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPasswordTarget(null)}
-      >
-        <View style={s.passwordBackdrop}>
-          <View style={s.passwordDialog}>
-            <Text style={s.modalTitle}>{t('mobilePeoplePanel.newTemporaryPassword')}</Text>
-            <Text style={s.muted}>{t('mobilePeoplePanel.n12CharactersMinimumTheyWill')}</Text>
-            <TextInput
-              style={s.input}
-              value={temporaryPassword}
-              onChangeText={setTemporaryPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              placeholder={t('mobilePeoplePanel.temporaryPassword')}
+            <PrimaryButton
+              label={saving ? t('mobilePeoplePanel.saving') : t('mobilePeoplePanel.save')}
+              busy={saving}
+              onPress={() => void save()}
             />
-            <View style={s.formActions}>
-              <Pressable style={s.outlineButton} onPress={() => setPasswordTarget(null)}>
-                <Text style={s.outlineText}>{t('mobilePeoplePanel.cancel')}</Text>
-              </Pressable>
-              <Pressable
-                disabled={temporaryPassword.length < 12}
-                style={[s.saveButton, temporaryPassword.length < 12 && s.disabled]}
-                onPress={() => void resetPassword()}
-              >
-                <Text style={s.saveText}>{t('mobilePeoplePanel.save')}</Text>
-              </Pressable>
-            </View>
-          </View>
+            <SecondaryButton
+              label={t('mobilePeoplePanel.cancel')}
+              disabled={saving}
+              onPress={() => setEditor(null)}
+            />
+          </>
+        }
+      >
+        <Field
+          label={t('mobilePeoplePanel.firstName')}
+          value={draft.firstName}
+          onChangeText={(value) => setDraft({ ...draft, firstName: value })}
+        />
+        <Field
+          label={t('mobilePeoplePanel.lastName')}
+          value={draft.lastName}
+          onChangeText={(value) => setDraft({ ...draft, lastName: value })}
+        />
+        <Field
+          label={t('mobilePeoplePanel.phone')}
+          keyboardType="phone-pad"
+          value={draft.phone}
+          onChangeText={(value) => setDraft({ ...draft, phone: value })}
+        />
+        <Field
+          label="Email"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          value={draft.email}
+          onChangeText={(value) => setDraft({ ...draft, email: value })}
+        />
+        <Field
+          label={t('mobilePeoplePanel.relationshipToTheResident')}
+          value={draft.relation}
+          onChangeText={(value) => setDraft({ ...draft, relation: value })}
+        />
+        <View>
+          <Row
+            title={t('mobilePeoplePanel.emergencyContact')}
+            detail={t('mobilePeoplePanel.shownInThePriorityCall')}
+            trailing={
+              <Toggle
+                label={t('mobilePeoplePanel.emergencyContact')}
+                value={draft.isEmergency}
+                onChange={(value) => setDraft({ ...draft, isEmergency: value })}
+              />
+            }
+          />
+          {editor === 'new' || (editor && !editor.hasAccount) ? (
+            <Row
+              title={t('mobilePeoplePanel.giveAccessToElise')}
+              detail={t('mobilePeoplePanel.thePasswordMustBeChanged')}
+              trailing={
+                <Toggle
+                  label={t('mobilePeoplePanel.giveAccessToElise')}
+                  value={draft.hasAccess}
+                  onChange={(value) => setDraft({ ...draft, hasAccess: value })}
+                />
+              }
+            />
+          ) : null}
         </View>
-      </Modal>
+        {(draft.hasAccess || (editor !== 'new' && editor?.hasAccount)) &&
+        editor !== null &&
+        (editor === 'new' || editor.role !== 'OWNER') ? (
+          <>
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>{t('mobilePeoplePanel.roleInElise')}</Text>
+              <Chips<PersonDraft['role']>
+                label={t('mobilePeoplePanel.roleInElise')}
+                value={draft.role}
+                onChange={(value) => setDraft({ ...draft, role: value })}
+                options={[
+                  ...(role === 'OWNER'
+                    ? [
+                        {
+                          value: 'ADMINISTRATOR' as const,
+                          label: t('mobilePeoplePanel.administrator'),
+                        },
+                      ]
+                    : []),
+                  { value: 'CAREGIVER', label: t('mobilePeoplePanel.caregiver') },
+                  { value: 'VIEWER', label: t('mobilePeoplePanel.readOnly') },
+                ]}
+              />
+            </View>
+            {editor === 'new' || !editor.hasAccount ? (
+              <>
+                <Field
+                  label={t('mobilePeoplePanel.username')}
+                  autoCapitalize="none"
+                  value={draft.username}
+                  onChangeText={(value) => setDraft({ ...draft, username: value })}
+                />
+                <Field
+                  label={t('mobilePeoplePanel.temporaryPassword12CharactersMinimum')}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  value={draft.temporaryPassword}
+                  onChangeText={(value) => setDraft({ ...draft, temporaryPassword: value })}
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={Boolean(passwordTarget)}
+        title={t('mobilePeoplePanel.newTemporaryPassword')}
+        detail={t('mobilePeoplePanel.n12CharactersMinimumTheyWill')}
+        closeLabel={t('mobilePeoplePanel.close')}
+        onClose={() => setPasswordTarget(null)}
+        footer={
+          <>
+            <PrimaryButton
+              label={t('mobilePeoplePanel.save')}
+              disabled={temporaryPassword.length < 12}
+              onPress={() => void resetPassword()}
+            />
+            <SecondaryButton
+              label={t('mobilePeoplePanel.cancel')}
+              onPress={() => setPasswordTarget(null)}
+            />
+          </>
+        }
+      >
+        <Field
+          label={t('mobilePeoplePanel.temporaryPassword')}
+          value={temporaryPassword}
+          onChangeText={setTemporaryPassword}
+          secureTextEntry
+          autoCapitalize="none"
+        />
+      </BottomSheet>
     </>
   );
 }
 
-function Summary({
-  icon,
-  value,
-  label,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  value: number;
-  label: string;
-}) {
+function Summary({ icon: Icon, value, label }: { icon: LucideIcon; value: number; label: string }) {
   return (
-    <View style={s.summaryItem}>
-      <Ionicons name={icon} size={18} color={colors.blue} />
+    <View style={s.summaryItem} accessible accessibilityLabel={`${value} ${label}`}>
+      <Icon size={20} strokeWidth={1.8} color={colors.ink3} />
       <Text style={s.summaryValue}>{value}</Text>
       <Text style={s.summaryLabel}>{label}</Text>
     </View>
   );
 }
 
-function Field({
-  label,
-  value,
-  onChange,
-  keyboardType = 'default',
-  secure = false,
-  autoCapitalize,
+function PersonCard({
+  person,
+  canManage,
+  onEdit,
+  onAccess,
+  onResetPassword,
+  onArchive,
 }: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  keyboardType?: 'default' | 'phone-pad' | 'email-address';
-  secure?: boolean;
-  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  person: TrustedPerson;
+  canManage: boolean;
+  onEdit: () => void;
+  onAccess: (action: 'disable' | 'enable' | 'restore') => void;
+  onResetPassword: () => void;
+  onArchive: () => void;
 }) {
+  const facts = [
+    roleLabel(person.role),
+    person.isEmergency ? t('mobilePeoplePanel.priorityContact') : null,
+    person.accessDisabled ? t('mobilePeoplePanel.accessDisabled') : null,
+    person.archived ? t('mobilePeoplePanel.archived') : null,
+  ].filter(Boolean);
   return (
-    <View style={s.field}>
-      <Text style={s.fieldLabel}>{label}</Text>
-      <TextInput
-        style={s.input}
-        value={value}
-        onChangeText={onChange}
-        keyboardType={keyboardType}
-        secureTextEntry={secure}
-        autoCapitalize={autoCapitalize ?? 'sentences'}
-      />
-    </View>
+    <Card style={[s.person, (person.accessDisabled || person.archived) && s.personMuted]}>
+      <View style={s.personHead}>
+        <View style={s.avatar}>
+          <Text style={s.avatarText}>
+            {`${person.firstName[0] ?? ''}${person.lastName[0] ?? ''}`.toUpperCase()}
+          </Text>
+        </View>
+        <View style={s.identity}>
+          <Text style={s.name}>
+            {person.firstName} {person.lastName}
+          </Text>
+          <Text style={s.muted}>
+            {person.relation || t('mobilePeoplePanel.relationshipNotSpecified')}
+          </Text>
+        </View>
+        {person.isEmergency ? (
+          <View style={s.priority}>
+            <BellRing size={16} strokeWidth={1.8} color={colors.ink2} />
+            <Text style={s.priorityText}>{person.priority + 1}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View>
+        <Line icon={person.hasAccount ? ShieldCheck : UserRound} text={facts.join(' · ')} />
+        {person.phone ? (
+          <Line
+            icon={Phone}
+            text={person.phone}
+            onPress={() => void Linking.openURL(`tel:${person.phone}`)}
+          />
+        ) : null}
+        {person.email ? (
+          <Line
+            icon={Mail}
+            text={person.email}
+            onPress={() => void Linking.openURL(`mailto:${person.email}`)}
+          />
+        ) : null}
+        {person.username ? <Line icon={CircleUserRound} text={`@${person.username}`} /> : null}
+      </View>
+
+      <View style={s.state}>
+        <StateText
+          label={
+            person.hasAccount
+              ? person.accessDisabled
+                ? t('mobilePeoplePanel.accessSuspended')
+                : t('mobilePeoplePanel.accessActive')
+              : t('mobilePeoplePanel.contactOnly')
+          }
+          tone={person.accessDisabled ? 'alert' : person.hasAccount ? 'ok' : 'neutral'}
+        />
+        {person.isCurrentUser ? (
+          <Text style={s.muted}>{t('mobilePeoplePanel.yourAccount')}</Text>
+        ) : null}
+      </View>
+
+      {canManage && !person.isCurrentUser ? (
+        <>
+          <SecondaryButton label={t('mobilePeoplePanel.viewProfile')} onPress={onEdit} />
+          <View style={s.actions}>
+            {person.archived ? (
+              <TextAction
+                label={t('mobilePeoplePanel.restore')}
+                onPress={() => onAccess('restore')}
+              />
+            ) : person.hasAccount ? (
+              <TextAction
+                label={
+                  person.accessDisabled
+                    ? t('mobilePeoplePanel.reactivate')
+                    : t('mobilePeoplePanel.suspend')
+                }
+                onPress={() => onAccess(person.accessDisabled ? 'enable' : 'disable')}
+              />
+            ) : null}
+            {person.hasAccount && !person.accessDisabled && !person.archived ? (
+              <TextAction
+                label={t('mobilePeoplePanel.resetThePassword')}
+                onPress={onResetPassword}
+              />
+            ) : null}
+            {!person.archived ? (
+              <TextAction
+                danger
+                label={t('mobilePeoplePanel.archiveTheProfile')}
+                onPress={onArchive}
+              />
+            ) : null}
+          </View>
+        </>
+      ) : null}
+    </Card>
   );
 }
 
-function Toggle({
-  label,
-  detail,
-  value,
-  onChange,
+/** One fact about a person; a phone number or an address can be touched. */
+function Line({
+  icon: Icon,
+  text,
+  onPress,
 }: {
-  label: string;
-  detail: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
+  icon: LucideIcon;
+  text: string;
+  onPress?: () => void;
 }) {
+  const content = (
+    <>
+      <Icon size={20} strokeWidth={1.8} color={colors.ink3} />
+      <Text style={[s.lineText, onPress && s.lineLink]}>{text}</Text>
+    </>
+  );
+  if (!onPress) return <View style={s.line}>{content}</View>;
   return (
     <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
-      style={s.toggleRow}
-      onPress={() => onChange(!value)}
+      accessibilityRole="link"
+      accessibilityLabel={text}
+      onPress={onPress}
+      style={({ pressed }) => [s.line, s.lineTouch, pressed && s.pressed]}
     >
-      <View style={s.toggleCopy}>
-        <Text style={s.cardTitle}>{label}</Text>
-        <Text style={s.muted}>{detail}</Text>
-      </View>
-      <View style={[s.toggle, value && s.toggleOn]}>
-        <View style={[s.toggleKnob, value && s.toggleKnobOn]} />
-      </View>
+      {content}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  scroll: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 28,
-    gap: 12,
-    backgroundColor: colors.ground,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    minHeight: 36,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  backButtonText: { color: colors.blue, fontSize: 14, fontWeight: '600' },
-  hero: { gap: 5 },
-  heroHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroHeadingCopy: { minWidth: 0, flex: 1 },
-  heroEyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  heroTitle: {
-    marginTop: 4,
-    color: colors.ink,
-    fontSize: 28,
-    flexShrink: 1,
-  },
-  heroSubtitle: { fontSize: 16, lineHeight: 23, color: colors.ink3, flexShrink: 1 },
-  heroFooter: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    justifyContent: 'flex-start',
-    gap: 8,
-  },
-  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  addButton: {
-    alignSelf: 'flex-start',
-    minHeight: 48,
-    paddingHorizontal: 16,
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: colors.navy,
-  },
-  addText: { color: colors.onDark, fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  summary: {
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-  },
-  summaryItem: { flex: 1, alignItems: 'center', gap: 3 },
-  summaryValue: { color: colors.ink, fontSize: 20, fontWeight: '600' },
-  summaryLabel: { color: colors.ink3, fontSize: 13, textAlign: 'center' },
-  summaryDivider: { height: 37, width: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  scroll: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  pressed: { opacity: 0.55 },
+  muted: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  notice: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  summary: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
+  summaryItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  summaryValue: { color: colors.ink, fontSize: 24, lineHeight: 30, fontWeight: '600' },
+  summaryLabel: { color: colors.ink3, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   search: {
-    minHeight: 46,
-    paddingHorizontal: 13,
-    borderRadius: 13,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.lineStrong,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.surface,
-  },
-  searchInput: { flex: 1, color: colors.ink, fontSize: 14, paddingVertical: 8 },
-  filters: { gap: 7, paddingBottom: 2 },
-  filter: {
-    minHeight: 35,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  filterActive: { borderColor: colors.navy, backgroundColor: colors.navy },
-  filterText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  filterTextActive: { color: colors.onDark },
-  notice: {
-    padding: 11,
-    borderRadius: 11,
-    color: colors.alert,
-    backgroundColor: colors.alertSoft,
-    fontSize: 13,
-  },
-  muted: { color: colors.ink3, fontSize: 13, lineHeight: 20 },
-  empty: {
-    minHeight: 140,
-    padding: 18,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-    backgroundColor: colors.surface,
-  },
-  personCard: {
-    padding: 15,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.line,
     gap: 10,
     backgroundColor: colors.surface,
   },
-  personCardMuted: { opacity: 0.7 },
-  personHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, color: colors.ink, fontSize: 16 },
+  person: { gap: 14 },
+  personMuted: { opacity: 0.7 },
+  personHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.navy,
   },
-  avatarText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
-  personIdentity: { flex: 1, gap: 3 },
-  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
-  priority: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  priorityText: { color: colors.alert, fontSize: 13, fontWeight: '600' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  roleBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.fill2,
-  },
-  roleText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  emergencyBadge: {
-    color: colors.alert,
-    backgroundColor: colors.warnSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  disabledBadge: {
-    color: colors.ink3,
-    backgroundColor: colors.fill,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  contactLine: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 24 },
-  contactText: { color: colors.blue, fontSize: 13 },
-  username: { color: colors.ink3, fontSize: 13 },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+  avatarText: { color: colors.onDark, fontSize: 16, fontWeight: '600' },
+  identity: { flex: 1, minWidth: 0, gap: 1 },
+  name: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  priority: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  priorityText: { color: colors.ink2, fontSize: 15, fontWeight: '600' },
+  line: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  lineTouch: { minHeight: 44 },
+  lineText: { flex: 1, color: colors.ink2, fontSize: 15, lineHeight: 21 },
+  lineLink: { color: colors.blue, fontWeight: '600' },
+  state: {
+    paddingTop: 12,
+    borderTopWidth: 1,
     borderTopColor: colors.line,
-    paddingTop: 9,
     flexDirection: 'row',
     justifyContent: 'space-between',
-  },
-  accessState: { color: colors.ok, fontSize: 13, fontWeight: '600' },
-  accessOff: { color: colors.alert },
-  actions: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    paddingTop: 9,
-    gap: 7,
-  },
-  outlineButton: {
-    minHeight: 40,
-    paddingHorizontal: 11,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-  },
-  outlineText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  actionButton: { paddingVertical: 8, alignItems: 'flex-start' },
-  actionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  archiveButton: { paddingVertical: 8, alignItems: 'flex-start' },
-  archiveText: { color: colors.alert, fontSize: 13, fontWeight: '600' },
-  modalShell: { flex: 1, backgroundColor: colors.ground },
-  modalHeader: {
-    minHeight: 77,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  modalTitle: { marginTop: 4, color: colors.ink, fontSize: 25 },
-  closeButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  form: { padding: 18, paddingBottom: 36, gap: 12 },
-  field: { gap: 6 },
-  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  input: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.line,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-    fontSize: 14,
-  },
-  toggleRow: {
-    minHeight: 63,
-    padding: 12,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.surface,
   },
-  toggleCopy: { flex: 1, gap: 4 },
-  toggle: {
-    width: 40,
-    height: 24,
-    padding: 3,
-    borderRadius: 12,
-    justifyContent: 'center',
-    backgroundColor: colors.fill2,
-  },
-  toggleOn: { backgroundColor: colors.okMid },
-  toggleKnob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface },
-  toggleKnobOn: { alignSelf: 'flex-end' },
-  roleChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  error: { color: colors.alert, fontSize: 13 },
-  formActions: { marginTop: 8, flexDirection: 'row', gap: 9 },
-  saveButton: {
-    minHeight: 42,
-    flex: 1,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.navy,
-  },
-  saveText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
-  disabled: { opacity: 0.5 },
-  passwordBackdrop: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'center',
-    backgroundColor: 'rgba(11, 41, 72, 0.35)',
-  },
-  passwordDialog: { padding: 18, borderRadius: 18, gap: 12, backgroundColor: colors.surface },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 12 },
+  field: { gap: 8 },
+  fieldLabel: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' },
 });

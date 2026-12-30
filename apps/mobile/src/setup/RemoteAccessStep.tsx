@@ -1,7 +1,22 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { RemoteAccessStatus } from '@elise/contracts';
 import * as Clipboard from 'expo-clipboard';
-import { type ComponentProps, useEffect, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Globe,
+  Info,
+  Link2,
+  LockKeyhole,
+  type LucideIcon,
+  Maximize2,
+  Share as ShareIcon,
+  Users,
+  X,
+  Zap,
+} from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -17,8 +32,6 @@ import { colors, radius } from '../theme';
 import { textBlock } from '../i18n';
 import { Text } from '../ui/Text';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
 const TAILSCALE_APP =
   Platform.OS === 'ios'
     ? 'https://apps.apple.com/app/tailscale/id1470499037'
@@ -26,7 +39,7 @@ const TAILSCALE_APP =
 
 // Texts of this screen, kept as one block in the catalogs (remoteAccessStep.copy).
 const copyText = () => textBlock('remoteAccessStep.copy');
-const BENEFIT_ICONS: IconName[] = ['lock-closed-outline', 'globe-outline', 'people-outline'];
+const BENEFIT_ICONS: LucideIcon[] = [LockKeyhole, Globe, Users];
 
 /** Which of the three visual steps is current: 0 link, 1 approve, 2 enable, 3 done. */
 const progressOf = (status: RemoteAccessStatus | null) => {
@@ -88,7 +101,7 @@ export function RemoteAccessStep({
             {busy ? (
               <ActivityIndicator color={colors.onDark} />
             ) : (
-              <Ionicons name="link-outline" size={18} color={colors.onDark} />
+              <Link2 strokeWidth={1.8} size={18} color={colors.onDark} />
             )}
             <Text style={styles.actionText}>{t.connect}</Text>
           </Pressable>
@@ -100,7 +113,7 @@ export function RemoteAccessStep({
               style={styles.action}
               onPress={() => void Linking.openURL(status.authUrl!).catch(onError)}
             >
-              <Ionicons name="open-outline" size={18} color={colors.onDark} />
+              <ExternalLink strokeWidth={1.8} size={18} color={colors.onDark} />
               <Text style={styles.actionText}>{t.approve}</Text>
             </Pressable>
             <View style={styles.waitingRow}>
@@ -120,7 +133,7 @@ export function RemoteAccessStep({
             {busy ? (
               <ActivityIndicator color={colors.onDark} />
             ) : (
-              <Ionicons name="flash-outline" size={18} color={colors.onDark} />
+              <Zap strokeWidth={1.8} size={18} color={colors.onDark} />
             )}
             <Text style={styles.actionText}>{t.enable}</Text>
           </Pressable>
@@ -138,19 +151,22 @@ export function RemoteAccessStep({
   return (
     <View style={styles.wrap}>
       <View style={styles.benefits}>
-        {t.benefits.map((label, index) => (
-          <View key={label} style={[styles.benefit, index > 0 && styles.divided]}>
-            <Ionicons name={BENEFIT_ICONS[index]} size={22} color={colors.ink2} />
-            <Text style={styles.benefitText}>{label}</Text>
-          </View>
-        ))}
+        {t.benefits.map((label, index) => {
+          const Icon = BENEFIT_ICONS[index] ?? Check;
+          return (
+            <View key={label} style={[styles.benefit, index > 0 && styles.divided]}>
+              <Icon size={22} strokeWidth={1.8} color={colors.ink2} />
+              <Text style={styles.benefitText}>{label}</Text>
+            </View>
+          );
+        })}
       </View>
 
       {progress === 3 && status ? (
         <View style={styles.readyCard}>
           <View style={styles.readyHeader}>
             <View style={styles.readyIcon}>
-              <Ionicons name="checkmark" size={22} color={colors.onDark} />
+              <Check strokeWidth={2.4} size={22} color={colors.onDark} />
             </View>
             <Text style={styles.readyTitle}>{t.ready}</Text>
           </View>
@@ -167,7 +183,7 @@ export function RemoteAccessStep({
                   {status.remoteUrl}
                 </Text>
               </View>
-              <Ionicons name="expand-outline" size={20} color={colors.ink} />
+              <Maximize2 strokeWidth={1.8} size={20} color={colors.ink} />
             </Pressable>
           ) : null}
           <Text style={styles.readyHint}>{t.readyHint}</Text>
@@ -175,13 +191,13 @@ export function RemoteAccessStep({
             style={styles.secondary}
             onPress={() => void Linking.openURL(TAILSCALE_APP).catch(() => {})}
           >
-            <Ionicons name="download-outline" size={17} color={colors.ink} />
+            <Download strokeWidth={1.8} size={17} color={colors.ink} />
             <Text style={styles.secondaryText}>{t.installApp}</Text>
           </Pressable>
         </View>
       ) : unavailable ? (
         <View style={styles.notice}>
-          <Ionicons name="information-circle-outline" size={22} color={colors.ink2} />
+          <Info strokeWidth={1.8} size={22} color={colors.ink2} />
           <Text style={styles.noticeText}>
             {status?.state === 'DEGRADED' ? t.degraded : t.unavailable}
           </Text>
@@ -196,7 +212,7 @@ export function RemoteAccessStep({
                 <View style={styles.rail}>
                   <View style={[styles.dot, done && styles.dotDone, current && styles.dotCurrent]}>
                     {done ? (
-                      <Ionicons name="checkmark" size={14} color={colors.onDark} />
+                      <Check strokeWidth={2.4} size={14} color={colors.onDark} />
                     ) : (
                       <Text style={[styles.dotNumber, current && styles.dotNumberCurrent]}>
                         {index + 1}
@@ -273,8 +289,9 @@ function AddressModal({
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel={t.addressClose}
+              style={styles.sheetClose}
             >
-              <Ionicons name="close" size={24} color={colors.ink} />
+              <X strokeWidth={1.8} size={24} color={colors.ink} />
             </Pressable>
           </View>
           <Text style={styles.sheetHint}>{t.addressHint}</Text>
@@ -288,11 +305,11 @@ function AddressModal({
             onPress={onCopy}
             accessibilityRole="button"
           >
-            <Ionicons
-              name={copied ? 'checkmark' : 'copy-outline'}
-              size={18}
-              color={colors.onDark}
-            />
+            {copied ? (
+              <Check size={18} strokeWidth={2.4} color={colors.onDark} />
+            ) : (
+              <Copy size={18} strokeWidth={1.8} color={colors.onDark} />
+            )}
             <Text style={styles.actionText}>{copied ? t.addressCopied : t.addressCopy}</Text>
           </Pressable>
           <Pressable
@@ -306,7 +323,7 @@ function AddressModal({
               ).catch(() => setShareFailed(true))
             }
           >
-            <Ionicons name="share-outline" size={17} color={colors.ink} />
+            <ShareIcon strokeWidth={1.8} size={17} color={colors.ink} />
             <Text style={styles.secondaryText}>{t.addressSave}</Text>
           </Pressable>
           <Pressable
@@ -314,7 +331,7 @@ function AddressModal({
             accessibilityRole="link"
             onPress={() => void Linking.openURL(url).catch(() => {})}
           >
-            <Ionicons name="open-outline" size={17} color={colors.ink} />
+            <ExternalLink strokeWidth={1.8} size={17} color={colors.ink} />
             <Text style={styles.secondaryText}>{t.addressOpen}</Text>
           </Pressable>
           {shareFailed ? <Text style={styles.error}>{t.addressSaveFailed}</Text> : null}
@@ -438,6 +455,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sheetClose: {
+    width: 44,
+    height: 44,
+    marginRight: -10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sheetTitle: { color: colors.ink, fontSize: 22, lineHeight: 28, fontWeight: '600' },
   sheetHint: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
   urlBox: { padding: 16, borderRadius: radius.control, backgroundColor: colors.fill },

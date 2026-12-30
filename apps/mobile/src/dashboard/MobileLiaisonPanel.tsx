@@ -1,66 +1,72 @@
-import { useEffect, useState } from 'react';
-import { Annoyed, Frown, Laugh, Meh, Smile } from 'lucide-react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  KeyboardAvoidingView,
-  Pressable,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Modal,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+  Annoyed,
+  BookOpen,
+  CalendarDays,
+  Check,
+  Frown,
+  Laugh,
+  Meh,
+  RotateCcw,
+  Smile,
+  SquareCheck,
+  SquarePen,
+  TriangleAlert,
+} from 'lucide-react-native';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   liaisonCreateSchema,
   liaisonMoodId,
   type LiaisonCreate,
+  type LiaisonEntry,
   type ScheduleItem,
 } from '@elise/contracts';
 import { mobileApi, type AlertItem } from '../api';
 import type { SavedServer } from '../discovery/types';
-import { dateLocale } from '../locale';
 import { t } from '../i18n';
-import { useTabBarPadding } from './tabBarSpace';
-import { MobileWeeklyDigestCard } from '../weekly-digest/MobileWeeklyDigest';
+import { dateLocale } from '../locale';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors } from '../theme';
+import { fieldInput } from '../ui/Field';
+import {
+  BottomSheet,
+  Card,
+  CardTitle,
+  EmptyText,
+  IconButton,
+  PageTitle,
+  Row,
+  StateText,
+  TextAction,
+} from '../ui/panel';
 import { Text, TextInput } from '../ui/Text';
+import { MobileWeeklyDigestCard } from '../weekly-digest/MobileWeeklyDigest';
+import { TabScreen } from './TabScreen';
 
 const MOODS = [
-  {
-    id: 'HAPPY',
-    icon: Laugh,
-    color: colors.ok,
-    background: colors.okSoft,
-  },
-  {
-    id: 'GOOD',
-    icon: Smile,
-    color: colors.ink3,
-    background: colors.blueSoft,
-  },
-  {
-    id: 'NEUTRAL',
-    icon: Meh,
-    color: colors.ink3,
-    background: colors.fill,
-  },
-  {
-    id: 'LOW',
-    icon: Annoyed,
-    color: colors.warn,
-    background: colors.warnSoft,
-  },
-  {
-    id: 'SAD',
-    icon: Frown,
-    color: colors.ink3,
-    background: colors.blueSoft,
-  },
+  { id: 'HAPPY', icon: Laugh },
+  { id: 'GOOD', icon: Smile },
+  { id: 'NEUTRAL', icon: Meh },
+  { id: 'LOW', icon: Annoyed },
+  { id: 'SAD', icon: Frown },
 ] as const;
 
+const TAGS: Record<string, () => string> = {
+  MEAL: () => t('mobileLiaisonPanel.meal'),
+  TREATMENT: () => t('mobileLiaisonPanel.treatment'),
+  MOOD: () => t('mobileLiaisonPanel.mood'),
+};
+const tagLabel = (tag: string) => TAGS[tag]?.() ?? t('mobileLiaisonPanel.rest');
+
+const dueDay = (day: string, month: 'long' | 'short') =>
+  `${t('mobileLiaisonPanel.due')} ${new Date(`${day}T12:00:00Z`).toLocaleDateString(dateLocale(), {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month,
+  })}`;
+
+/** What the caregivers tell each other: the week, what to remember, and the thread of the day. */
 export function MobileLiaisonPanel({
   server,
   token,
@@ -80,9 +86,6 @@ export function MobileLiaisonPanel({
   onJournal: () => void;
   onCalendar: () => void;
 }) {
-  const tabBarPadding = useTabBarPadding(28);
-  const { width } = useWindowDimensions();
-  const compact = width <= 520;
   const client = useQueryClient();
   const [noteOpen, setNoteOpen] = useState(false);
   const [moodOpen, setMoodOpen] = useState(false);
@@ -206,800 +209,335 @@ export function MobileLiaisonPanel({
   const openTasks =
     data?.openTasks ?? items.filter((item) => item.kind === 'TASK' && !item.completedAt);
   const reminderCount = Number(Boolean(upcoming)) + Number(Boolean(attention)) + openTasks.length;
+  const moodSentence = (item: LiaisonEntry) => {
+    const id = item.tags.includes('MOOD') ? liaisonMoodId(item.body) : null;
+    if (!id) return null;
+    const mood = t(`moods.${id}`);
+    return moodResidentName
+      ? t('mobileLiaisonPanel.residentMood', { name: moodResidentName, mood })
+      : t('mobileLiaisonPanel.moodLine', { label: t('mobileLiaisonPanel.mood'), mood });
+  };
+
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[s.page, tabBarPadding]}
-      refreshControl={
-        <RefreshControl refreshing={query.isRefetching} onRefresh={() => void refresh()} />
-      }
-    >
-      <View style={s.hero}>
-        <View style={s.heroHeadingRow}>
-          <View style={s.heroHeadingCopy}>
-            <Text style={s.heroEyebrow}>{t('mobileLiaisonPanel.sharedBetweenCaregivers')}</Text>
-            <Text accessibilityRole="header" style={s.title}>
-              {t('mobileLiaisonPanel.notebook')}
-            </Text>
-          </View>
-          <View style={s.heroNavigation}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('mobileLiaisonPanel.openTheCalendar')}
+    <TabScreen onRefresh={refresh}>
+      <PageTitle
+        over={t('mobileLiaisonPanel.sharedBetweenCaregivers')}
+        title={t('mobileLiaisonPanel.notebook')}
+        detail={t('mobileLiaisonPanel.theLatestInformationSharedBetween')}
+        actions={
+          <>
+            <IconButton
+              icon={CalendarDays}
+              label={t('mobileLiaisonPanel.openTheCalendar')}
               onPress={onCalendar}
-              style={s.heroNavigationButton}
-            >
-              <Ionicons name="calendar-outline" size={20} color={colors.blue} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('mobileLiaisonPanel.openTheHouseholdLog')}
+            />
+            <IconButton
+              icon={BookOpen}
+              label={t('mobileLiaisonPanel.openTheHouseholdLog')}
               onPress={onJournal}
-              style={s.heroNavigationButton}
-            >
-              <Ionicons name="book-outline" size={20} color={colors.blue} />
-            </Pressable>
+            />
+          </>
+        }
+      />
+      {data?.canWrite ? (
+        <View style={s.actions}>
+          <View style={s.action}>
+            <SecondaryButton
+              label={t('mobileLiaisonPanel.addAMood')}
+              icon={<Smile size={20} strokeWidth={1.8} color={colors.ink} />}
+              onPress={() => setMoodOpen(true)}
+            />
+          </View>
+          <View style={s.action}>
+            <PrimaryButton
+              label={t('mobileLiaisonPanel.addANote')}
+              icon={<SquarePen size={20} strokeWidth={1.8} color={colors.onDark} />}
+              onPress={() => setNoteOpen(true)}
+            />
           </View>
         </View>
-        <Text style={s.heroCopy}>{t('mobileLiaisonPanel.theLatestInformationSharedBetween')}</Text>
-        <View style={s.heroFooter}>
-          {data?.canWrite && (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setMoodOpen(true)}
-                style={[s.heroAction, s.secondaryAction]}
-              >
-                <Ionicons name="happy-outline" size={19} color={colors.blue} />
-                <Text style={s.secondaryActionText}>{t('mobileLiaisonPanel.addAMood')}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setNoteOpen(true)}
-                style={[s.heroAction, s.primaryAction]}
-              >
-                <Ionicons name="create-outline" size={19} color={colors.onDark} />
-                <Text style={s.primaryActionText}>{t('mobileLiaisonPanel.addANote')}</Text>
-              </Pressable>
-            </>
-          )}
-        </View>
-      </View>
-      {(error || query.isError) && (
-        <View style={s.warning}>
-          <Text accessibilityRole="alert">
+      ) : null}
+      {error || query.isError ? (
+        <Card>
+          <Text accessibilityRole="alert" style={s.error}>
             {error || t('mobileLiaisonPanel.theNotebookIsUnreachablePull')}
           </Text>
-          <Action label={t('mobileLiaisonPanel.tryAgain')} onPress={() => void query.refetch()} />
-        </View>
-      )}
+          <TextAction
+            label={t('mobileLiaisonPanel.tryAgain')}
+            onPress={() => void query.refetch()}
+          />
+        </Card>
+      ) : null}
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={s.muted}>
           {notice}
         </Text>
       ) : null}
       <MobileWeeklyDigestCard server={server} token={token} />
-      {query.isPending && <Text>{t('mobileLiaisonPanel.loadingTheNotebook')}</Text>}
-      {data && !data.canWrite && (
+      {query.isPending ? (
+        <Text style={s.muted}>{t('mobileLiaisonPanel.loadingTheNotebook')}</Text>
+      ) : null}
+      {data && !data.canWrite ? (
         <Text style={s.muted}>{t('mobileLiaisonPanel.youCanReadTheNotebook')}</Text>
-      )}
-      {data && (
-        <View style={[s.reminderSection, compact && s.reminderSectionCompact]}>
-          <View style={[s.sectionHeading, compact && s.sectionHeadingCompact]}>
-            <View style={[s.headingTitle, compact && s.headingTitleCompact]}>
-              <View style={s.amberDot} />
-              <Text
-                accessibilityRole="header"
-                style={[s.sectionTitle, compact && s.sectionTitleCompact]}
-              >
-                {t('mobileLiaisonPanel.worthRemembering')}
+      ) : null}
+      {data ? (
+        <Card rows>
+          <CardTitle
+            title={t('mobileLiaisonPanel.worthRemembering')}
+            detail={reminderCount ? `${reminderCount} ${t('mobileLiaisonPanel.items')}` : undefined}
+          />
+          {upcoming ? (
+            <Row first icon={CalendarDays} title={upcoming.title}>
+              <Text style={s.detail}>
+                {t('mobileLiaisonPanel.nextAppointment')} · {date(upcoming.startsAt)}
               </Text>
-            </View>
-            <Text style={[s.muted, compact && s.compactText]}>
-              {reminderCount} {t('mobileLiaisonPanel.items')}
-            </Text>
-          </View>
-          {upcoming && (
-            <ReminderCard
-              icon="calendar-outline"
-              tone="blue"
-              title={t('mobileLiaisonPanel.nextAppointment')}
-              body={upcoming.title}
-              detail={date(upcoming.startsAt)}
-            />
-          )}
-          {attention && (
-            <ReminderCard
-              icon="warning-outline"
-              tone="amber"
-              title={t('mobileLiaisonPanel.pointOfAttention')}
-              body={attention.title}
-              detail={attention.explanation}
-            />
-          )}
-          {openTasks.slice(0, 2).map((task) => (
-            <ReminderCard
+            </Row>
+          ) : null}
+          {attention ? (
+            <Row first={!upcoming} icon={TriangleAlert} title={attention.title}>
+              <Text style={s.detail}>{attention.explanation}</Text>
+              <View style={s.state}>
+                <StateText tone="warn" label={t('mobileLiaisonPanel.pointOfAttention')} />
+              </View>
+            </Row>
+          ) : null}
+          {openTasks.slice(0, 2).map((task, index) => (
+            <Row
               key={task.id}
-              icon="checkbox-outline"
-              tone="green"
-              title={task.assignee?.displayName ?? t('mobileLiaisonPanel.unassigned')}
-              body={task.body}
-              detail={
-                task.dueOn
-                  ? `${t('mobileLiaisonPanel.due')} ${new Date(`${task.dueOn}T12:00:00Z`).toLocaleDateString(dateLocale(), { timeZone: 'UTC', day: 'numeric', month: 'long' })}`
-                  : t('mobileLiaisonPanel.noDueDate')
+              first={!upcoming && !attention && index === 0}
+              icon={SquareCheck}
+              title={task.body}
+            >
+              <Text style={s.detail}>
+                {task.assignee?.displayName ?? t('mobileLiaisonPanel.unassigned')} ·{' '}
+                {task.dueOn ? dueDay(task.dueOn, 'long') : t('mobileLiaisonPanel.noDueDate')}
+              </Text>
+            </Row>
+          ))}
+          {reminderCount ? null : (
+            <EmptyText
+              title={t('mobileLiaisonPanel.nothingToReport')}
+              detail={t('mobileLiaisonPanel.noUpcomingTaskOrVisit')}
+            />
+          )}
+        </Card>
+      ) : null}
+      {data ? (
+        <Card rows>
+          <CardTitle
+            title={t('mobileLiaisonPanel.todaySThread')}
+            detail={
+              todayItems.length
+                ? `${todayItems.length} ${
+                    todayItems.length === 1
+                      ? t('mobileLiaisonPanel.event')
+                      : t('mobileLiaisonPanel.events')
+                  }`
+                : undefined
+            }
+          />
+          {todayItems.map((item, index) => (
+            <ThreadEntry
+              key={item.id}
+              item={item}
+              first={index === 0}
+              time={time(item.createdAt)}
+              text={moodSentence(item) ?? item.body}
+              today={data.today}
+              doneAt={item.completedAt ? date(item.completedAt) : null}
+              onDone={
+                data.canWrite
+                  ? () => complete.mutate({ id: item.id, completed: !item.completedAt })
+                  : undefined
               }
+              blocked={blocked}
             />
           ))}
-          {!reminderCount && (
-            <View style={[s.reminderCard, compact && s.reminderCardCompact, s.reminderGreen]}>
-              <View style={[s.reminderIcon, compact && s.reminderIconCompact, s.reminderIconGreen]}>
-                <Ionicons name="checkmark" size={23} color={colors.ok} />
-              </View>
-              <View style={[s.reminderCopy, compact && s.reminderCopyCompact]}>
-                <Text style={s.reminderTitle}>{t('mobileLiaisonPanel.nothingToReport')}</Text>
-                <Text style={[s.muted, compact && s.compactText]}>
-                  {t('mobileLiaisonPanel.noUpcomingTaskOrVisit')}
-                </Text>
-              </View>
-            </View>
+          {todayItems.length ? null : (
+            <EmptyText
+              title={t('mobileLiaisonPanel.noEventsToday')}
+              detail={t('mobileLiaisonPanel.informationSharedTodayWillAppear')}
+            />
           )}
-        </View>
-      )}
-      <Modal
-        transparent
-        animationType="fade"
+        </Card>
+      ) : null}
+      <BottomSheet
         visible={noteOpen}
-        onRequestClose={() => setNoteOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={[s.modalOverlay, compact && s.modalOverlayCompact]}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileLiaisonPanel.close')}
-            onPress={() => setNoteOpen(false)}
-            style={StyleSheet.absoluteFill}
+        title={t('mobileLiaisonPanel.addANote')}
+        closeLabel={t('mobileLiaisonPanel.close')}
+        onClose={() => setNoteOpen(false)}
+        footer={
+          <PrimaryButton
+            label={busy ? t('mobileLiaisonPanel.saving') : t('mobileLiaisonPanel.share')}
+            disabled={blocked || !body.trim()}
+            onPress={submit}
           />
-          <View accessibilityViewIsModal style={[s.noteDialog, compact && s.noteDialogCompact]}>
-            <View style={s.moodDialogHeading}>
-              <View style={s.moodDialogCopy}>
-                <Text style={s.moodEyebrow}>{t('mobileLiaisonPanel.notebook2')}</Text>
-                <Text accessibilityRole="header" style={s.moodDialogTitle}>
-                  {t('mobileLiaisonPanel.addANote')}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('mobileLiaisonPanel.close')}
-                onPress={() => setNoteOpen(false)}
-                style={s.moodClose}
-              >
-                <Ionicons name="close" size={22} color={colors.ink3} />
-              </Pressable>
-            </View>
-            <Text style={s.label}>{t('mobileLiaisonPanel.yourMessage')}</Text>
-            <TextInput
-              accessibilityLabel={t('mobileLiaisonPanel.yourMessage')}
-              autoFocus
-              multiline
-              maxLength={3000}
-              value={body}
-              editable={!busy}
-              onChangeText={setBody}
-              placeholder={t('mobileLiaisonPanel.iStoppedByThisMorning')}
-              style={[s.input, s.textarea]}
-              textAlignVertical="top"
-            />
-            {error ? (
-              <Text accessibilityRole="alert" style={s.modalError}>
-                {error}
-              </Text>
-            ) : null}
-            <Action
-              label={busy ? t('mobileLiaisonPanel.saving') : t('mobileLiaisonPanel.share')}
-              disabled={blocked || !body.trim()}
-              onPress={submit}
-            />
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-      <Modal
-        transparent
-        animationType="fade"
-        visible={moodOpen}
-        onRequestClose={() => setMoodOpen(false)}
+        }
       >
-        <View style={[s.modalOverlay, compact && s.modalOverlayCompact]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileLiaisonPanel.close')}
-            onPress={() => setMoodOpen(false)}
-            style={StyleSheet.absoluteFill}
+        <View style={s.field}>
+          <Text style={s.label}>{t('mobileLiaisonPanel.yourMessage')}</Text>
+          <TextInput
+            accessibilityLabel={t('mobileLiaisonPanel.yourMessage')}
+            autoFocus
+            multiline
+            maxLength={3000}
+            value={body}
+            editable={!busy}
+            onChangeText={setBody}
+            placeholder={t('mobileLiaisonPanel.iStoppedByThisMorning')}
+            placeholderTextColor={colors.ink4}
+            selectionColor={colors.blue}
+            style={[fieldInput, s.textarea]}
+            textAlignVertical="top"
           />
-          <View accessibilityViewIsModal style={[s.moodDialog, compact && s.moodDialogCompact]}>
-            <View style={s.moodDialogHeading}>
-              <View style={s.moodDialogCopy}>
-                <Text style={s.moodEyebrow}>{t('mobileLiaisonPanel.notebook2')}</Text>
-                <Text
-                  accessibilityRole="header"
-                  style={[s.moodDialogTitle, compact && s.moodDialogTitleCompact]}
-                >
-                  {t('mobileLiaisonPanel.addAMood')}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('mobileLiaisonPanel.close')}
-                onPress={() => setMoodOpen(false)}
-                style={s.moodClose}
-              >
-                <Ionicons name="close" size={22} color={colors.ink3} />
-              </Pressable>
-            </View>
-            <Text style={s.moodDialogPrompt}>
-              {moodResidentName
-                ? t('mobileLiaisonPanel.howIsResidentFeeling', { name: moodResidentName })
-                : t('mobileLiaisonPanel.howIsTheResidentFeeling')}
-            </Text>
-            {offline && (
-              <Text accessibilityRole="alert" style={s.offlineMoodHint}>
-                {t('mobileLiaisonPanel.reconnectToSaveAMood')}
-              </Text>
-            )}
-            <View style={[s.moodOptions, compact && s.moodOptionsCompact]}>
-              {MOODS.map((mood) => {
-                const MoodIcon = mood.icon;
-                return (
-                  <Pressable
-                    key={mood.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: blocked }}
-                    disabled={blocked}
-                    onPress={() => addMood(mood)}
-                    style={[
-                      s.moodOption,
-                      compact && s.moodOptionCompact,
-                      createMood.isPending && s.disabled,
-                    ]}
-                  >
-                    <View style={[s.moodPictogram, { backgroundColor: mood.background }]}>
-                      <MoodIcon size={23} color={mood.color} strokeWidth={1.8} />
-                    </View>
-                    <Text style={s.moodLabel}>{t(`moods.${mood.id}`)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
         </View>
-      </Modal>
-      <View style={[s.sectionHeading, compact && s.sectionHeadingCompact]}>
-        <View style={[s.headingTitle, compact && s.headingTitleCompact]}>
-          <View style={s.greenDot} />
-          <Text
-            accessibilityRole="header"
-            style={[s.sectionTitle, compact && s.sectionTitleCompact]}
-          >
-            {t('mobileLiaisonPanel.todaySThread')}
+        {error ? (
+          <Text accessibilityRole="alert" style={s.error}>
+            {error}
           </Text>
+        ) : null}
+      </BottomSheet>
+      <BottomSheet
+        visible={moodOpen}
+        title={t('mobileLiaisonPanel.addAMood')}
+        detail={
+          moodResidentName
+            ? t('mobileLiaisonPanel.howIsResidentFeeling', { name: moodResidentName })
+            : t('mobileLiaisonPanel.howIsTheResidentFeeling')
+        }
+        closeLabel={t('mobileLiaisonPanel.close')}
+        onClose={() => setMoodOpen(false)}
+      >
+        {offline ? (
+          <Text accessibilityRole="alert" style={s.error}>
+            {t('mobileLiaisonPanel.reconnectToSaveAMood')}
+          </Text>
+        ) : null}
+        <View>
+          {MOODS.map((mood, index) => (
+            <Row
+              key={mood.id}
+              first={index === 0}
+              icon={mood.icon}
+              title={t(`moods.${mood.id}`)}
+              disabled={blocked}
+              onPress={() => addMood(mood)}
+            />
+          ))}
         </View>
-        <Text style={[s.muted, compact && s.compactText]}>
-          {todayItems.length}{' '}
-          {todayItems.length === 1 ? t('mobileLiaisonPanel.event') : t('mobileLiaisonPanel.events')}
-        </Text>
-      </View>
-      {data && (
-        <>
-          <View style={s.timelineList}>
-            {todayItems.map((item, index) => {
-              const late = Boolean(!item.completedAt && item.dueOn && item.dueOn < data.today);
-              const moodId = item.tags.includes('MOOD') ? liaisonMoodId(item.body) : null;
-              const mood = moodId ? t(`moods.${moodId}`) : null;
-              return (
-                <View key={item.id} style={s.timelineEvent}>
-                  <View style={s.timelineRow}>
-                    <View style={s.timelineAxis}>
-                      <Text style={s.timelineTime}>{time(item.createdAt)}</Text>
-                      <View
-                        style={[
-                          s.timelineDot,
-                          item.kind === 'TASK'
-                            ? s.timelineDotTask
-                            : mood
-                              ? s.timelineDotMood
-                              : null,
-                        ]}
-                      />
-                      {index + 1 < todayItems.length ? <View style={s.timelineConnector} /> : null}
-                    </View>
-                    <View style={[s.timelineCard, compact && s.timelineCardCompact]}>
-                      <View style={s.timelineHeader}>
-                        <Text numberOfLines={1} style={s.timelineAuthor}>
-                          {item.author?.displayName ?? t('mobileLiaisonPanel.aFormerMember')}
-                        </Text>
-                        {item.kind === 'TASK' ? (
-                          <Text
-                            style={[
-                              s.timelineState,
-                              item.completedAt ? s.timelineStateDone : s.timelineStateOpen,
-                            ]}
-                          >
-                            {item.completedAt
-                              ? t('mobileLiaisonPanel.done')
-                              : t('mobileLiaisonPanel.toDo')}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <Text style={s.timelineBody}>
-                        {mood
-                          ? moodResidentName
-                            ? t('mobileLiaisonPanel.residentMood', { name: moodResidentName, mood })
-                            : t('mobileLiaisonPanel.moodLine', {
-                                label: t('mobileLiaisonPanel.mood'),
-                                mood,
-                              })
-                          : item.body}
-                      </Text>
-                      {item.tags.length > 0 && (
-                        <View style={s.timelineTags}>
-                          {item.tags.map((tag) => (
-                            <Text key={tag} style={s.timelineTag}>
-                              {tag === 'MEAL'
-                                ? t('mobileLiaisonPanel.meal')
-                                : tag === 'TREATMENT'
-                                  ? t('mobileLiaisonPanel.treatment')
-                                  : tag === 'MOOD'
-                                    ? t('mobileLiaisonPanel.mood')
-                                    : t('mobileLiaisonPanel.rest')}
-                            </Text>
-                          ))}
-                        </View>
-                      )}
-                      {item.kind === 'TASK' ? (
-                        <>
-                          <Text style={[s.timelineDetail, late && s.timelineDetailLate]}>
-                            {t('mobileLiaisonPanel.assignedTo')}{' '}
-                            {item.assignee?.displayName ?? t('mobileLiaisonPanel.unassigned')}
-                            {item.dueOn
-                              ? ` · ${t('mobileLiaisonPanel.due')} ${new Date(`${item.dueOn}T12:00:00Z`).toLocaleDateString(dateLocale(), { timeZone: 'UTC', day: 'numeric', month: 'short' })}`
-                              : ''}
-                            {late ? t('mobileLiaisonPanel.overdue') : ''}
-                          </Text>
-                          {item.completedAt ? (
-                            <Text style={s.timelineDetail}>
-                              {t('mobileLiaisonPanel.doneBy')}{' '}
-                              {item.completedBy?.displayName ?? '—'} · {date(item.completedAt)}
-                            </Text>
-                          ) : null}
-                          {data.canWrite ? (
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityState={{ disabled: blocked }}
-                              disabled={blocked}
-                              style={[s.timelineTaskAction, blocked && s.disabled]}
-                              onPress={() =>
-                                complete.mutate({ id: item.id, completed: !item.completedAt })
-                              }
-                            >
-                              <Ionicons
-                                name={item.completedAt ? 'refresh-outline' : 'checkmark-outline'}
-                                size={14}
-                                color={colors.blue}
-                              />
-                              <Text style={s.timelineTaskActionText}>
-                                {item.completedAt
-                                  ? t('mobileLiaisonPanel.markAsToDo')
-                                  : t('mobileLiaisonPanel.done2')}
-                              </Text>
-                            </Pressable>
-                          ) : null}
-                        </>
-                      ) : null}
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-          {!todayItems.length && (
-            <View style={[s.card, compact && s.cardCompact]}>
-              <Text style={s.subtitle}>{t('mobileLiaisonPanel.noEventsToday')}</Text>
-              <Text style={s.muted}>
-                {t('mobileLiaisonPanel.informationSharedTodayWillAppear')}
-              </Text>
-            </View>
-          )}
-        </>
-      )}
-    </ScrollView>
+      </BottomSheet>
+    </TabScreen>
   );
 }
 
-function ReminderCard({
-  icon,
-  tone,
-  title,
-  body,
-  detail,
+/** One message or task of the day: when, what, by whom, and what is left to do. */
+function ThreadEntry({
+  item,
+  first,
+  time,
+  text,
+  today,
+  doneAt,
+  onDone,
+  blocked,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  tone: 'blue' | 'green' | 'amber';
-  title: string;
-  body: string;
-  detail: string;
+  item: LiaisonEntry;
+  first: boolean;
+  time: string;
+  text: string;
+  today: string;
+  doneAt: string | null;
+  onDone: (() => void) | undefined;
+  blocked: boolean;
 }) {
-  const compact = useWindowDimensions().width <= 520;
-  const iconColor = tone === 'green' ? colors.ok : tone === 'amber' ? colors.warn : colors.blue;
+  const task = item.kind === 'TASK';
+  const late = Boolean(!item.completedAt && item.dueOn && item.dueOn < today);
+  const DoneIcon = item.completedAt ? RotateCcw : Check;
   return (
-    <View
-      style={[
-        s.reminderCard,
-        compact && s.reminderCardCompact,
-        tone === 'green' ? s.reminderGreen : tone === 'amber' ? s.reminderAmber : s.reminderBlue,
-      ]}
-    >
-      <View
-        style={[
-          s.reminderIcon,
-          compact && s.reminderIconCompact,
-          tone === 'green'
-            ? s.reminderIconGreen
-            : tone === 'amber'
-              ? s.reminderIconAmber
-              : s.reminderIconBlue,
-        ]}
-      >
-        <Ionicons name={icon} size={compact ? 22 : 25} color={iconColor} />
+    <View style={[s.entry, !first && s.entryLine]}>
+      <Text style={s.time}>{time}</Text>
+      <View style={s.entryCopy}>
+        <Text style={s.body}>{text}</Text>
+        <Text style={s.detail}>
+          {[
+            item.author?.displayName ?? t('mobileLiaisonPanel.aFormerMember'),
+            ...item.tags.map(tagLabel),
+          ].join(' · ')}
+        </Text>
+        {task ? (
+          <>
+            <View style={s.state}>
+              <StateText
+                tone={item.completedAt ? 'ok' : late ? 'warn' : 'neutral'}
+                label={
+                  item.completedAt
+                    ? t('mobileLiaisonPanel.done')
+                    : `${t('mobileLiaisonPanel.toDo')}${late ? t('mobileLiaisonPanel.overdue') : ''}`
+                }
+              />
+            </View>
+            <Text style={s.detail}>
+              {t('mobileLiaisonPanel.assignedTo')}{' '}
+              {item.assignee?.displayName ?? t('mobileLiaisonPanel.unassigned')}
+              {item.dueOn ? ` · ${dueDay(item.dueOn, 'short')}` : ''}
+            </Text>
+            {doneAt ? (
+              <Text style={s.detail}>
+                {t('mobileLiaisonPanel.doneBy')} {item.completedBy?.displayName ?? '—'} · {doneAt}
+              </Text>
+            ) : null}
+            {onDone ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: blocked }}
+                disabled={blocked}
+                onPress={onDone}
+                style={({ pressed }) => [s.done, (pressed || blocked) && s.dimmed]}
+              >
+                <DoneIcon size={18} strokeWidth={2} color={colors.blue} />
+                <Text style={s.doneText}>
+                  {item.completedAt
+                    ? t('mobileLiaisonPanel.markAsToDo')
+                    : t('mobileLiaisonPanel.done2')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : null}
       </View>
-      <View style={[s.reminderCopy, compact && s.reminderCopyCompact]}>
-        <Text style={[s.reminderTitle, compact && s.reminderTitleCompact]}>{title}</Text>
-        <Text style={[s.reminderBody, compact && s.reminderBodyCompact]}>{body}</Text>
-        <Text style={[s.muted, compact && s.compactText]}>{detail}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={compact ? 18 : 20} color={colors.blue} />
     </View>
   );
 }
 
-function Action({
-  label,
-  onPress,
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[s.action, disabled && s.disabled]}
-    >
-      <Text style={s.actionText}>{label}</Text>
-    </Pressable>
-  );
-}
 const s = StyleSheet.create({
-  page: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28, gap: 12 },
-  hero: { gap: 5 },
-  heroHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroHeadingCopy: { minWidth: 0, flex: 1 },
-  heroEyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  title: {
-    marginTop: 4,
-    color: colors.ink,
-    fontSize: 28,
-    flexShrink: 1,
-  },
-  heroCopy: { fontSize: 16, lineHeight: 23, color: colors.ink3, flexShrink: 1 },
-  heroNavigation: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  heroNavigationButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    backgroundColor: colors.fill,
-  },
-  heroFooter: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    justifyContent: 'flex-start',
-    gap: 8,
-  },
-  heroAction: {
-    minWidth: 0,
-    maxWidth: 190,
-    height: 48,
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
-    paddingHorizontal: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    borderRadius: 14,
-  },
-  primaryAction: {
-    backgroundColor: colors.navy,
-  },
-  primaryActionText: { color: colors.onDark, fontSize: 13, fontWeight: '600', flexShrink: 1 },
-  secondaryAction: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  secondaryActionText: { color: colors.blue, fontSize: 13, fontWeight: '600', flexShrink: 1 },
-  subtitle: { fontSize: 20, fontWeight: '600', color: colors.ink, flexShrink: 1 },
-  muted: { color: colors.ink3, fontSize: 13, lineHeight: 21, flexShrink: 1 },
-  compactText: { fontSize: 15, lineHeight: 23 },
-  reminderSection: {
-    padding: 17,
-    gap: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.warnLine,
-    backgroundColor: colors.fill,
-  },
-  reminderSectionCompact: { padding: 14, gap: 10 },
-  sectionHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  sectionHeadingCompact: { flexWrap: 'wrap', gap: 8 },
-  headingTitle: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  headingTitleCompact: { flex: 1 },
-  sectionTitle: { color: colors.blue, fontSize: 23, fontWeight: '600', flexShrink: 1 },
-  sectionTitleCompact: { fontSize: 20 },
-  amberDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.amber },
-  greenDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.okMid },
-  reminderCard: {
-    minHeight: 96,
-    padding: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 15,
-    borderWidth: 1,
-  },
-  reminderCardCompact: { minHeight: 84, padding: 12, gap: 8 },
-  reminderBlue: { borderColor: colors.blueLine, backgroundColor: colors.blueSoft },
-  reminderGreen: { borderColor: colors.okLine, backgroundColor: colors.okSoft },
-  reminderAmber: { borderColor: colors.warnLine, backgroundColor: colors.warnSoft },
-  reminderIcon: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 24,
-    flexShrink: 0,
-  },
-  reminderIconCompact: { width: 38, height: 38, borderRadius: 19 },
-  reminderIconBlue: { backgroundColor: colors.blueSoft },
-  reminderIconGreen: { backgroundColor: colors.okSoft },
-  reminderIconAmber: { backgroundColor: colors.warnSoft },
-  reminderCopy: { minWidth: 0, flex: 1, gap: 2 },
-  reminderCopyCompact: { gap: 1 },
-  reminderTitle: { color: colors.blue, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  reminderTitleCompact: { fontSize: 13 },
-  reminderBody: { color: colors.blue, fontSize: 16, lineHeight: 21, flexShrink: 1 },
-  reminderBodyCompact: { fontSize: 15, lineHeight: 20 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 18,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  cardCompact: { padding: 14, gap: 12 },
-  timelineList: { gap: 7 },
-  timelineEvent: { gap: 5 },
-  timelineDay: {
-    marginLeft: 58,
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  action: { flexGrow: 1, flexBasis: 190 },
+  muted: { color: colors.ink3, fontSize: 15, lineHeight: 21 },
+  detail: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  state: { marginTop: 4 },
+  entry: { paddingVertical: 14, flexDirection: 'row', gap: 14 },
+  entryLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  entryCopy: { flex: 1, minWidth: 0, gap: 2 },
+  time: {
+    minWidth: 42,
     color: colors.ink3,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'capitalize',
+    fontSize: 14,
+    lineHeight: 23,
+    fontVariant: ['tabular-nums'],
   },
-  timelineRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
-  timelineAxis: { width: 51, position: 'relative', alignItems: 'flex-end' },
-  timelineTime: {
-    position: 'absolute',
-    top: 2,
-    left: 0,
-    width: 37,
-    color: colors.ink3,
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'right',
-  },
-  timelineDot: {
-    position: 'absolute',
-    top: 4,
-    right: 5,
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    borderWidth: 2,
-    borderColor: colors.okLine,
-    backgroundColor: colors.okMid,
-  },
-  timelineDotTask: { borderColor: colors.line, backgroundColor: colors.blue },
-  timelineDotMood: { borderColor: colors.warnLine, backgroundColor: colors.amber },
-  timelineConnector: {
-    position: 'absolute',
-    top: 15,
-    right: 9,
-    bottom: -11,
-    width: 1,
-    backgroundColor: colors.fill2,
-  },
-  timelineCard: {
-    minWidth: 0,
-    flex: 1,
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 13,
-    backgroundColor: colors.surface,
-  },
-  timelineCardCompact: { gap: 4, paddingHorizontal: 10, paddingVertical: 8 },
-  timelineHeader: {
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 7,
-  },
-  timelineAuthor: { minWidth: 0, flex: 1, color: colors.blue, fontSize: 13, fontWeight: '600' },
-  timelineState: {
-    overflow: 'hidden',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 99,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  timelineStateOpen: { color: colors.warn, backgroundColor: colors.warnSoft },
-  timelineStateDone: { color: colors.ok, backgroundColor: colors.okSoft },
-  timelineBody: { color: colors.blue, fontSize: 13, lineHeight: 19, flexShrink: 1 },
-  timelineTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  timelineTag: {
-    overflow: 'hidden',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 99,
-    color: colors.ink3,
-    backgroundColor: colors.fill,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  timelineDetail: { color: colors.ink3, fontSize: 13, lineHeight: 18, flexShrink: 1 },
-  timelineDetailLate: { color: colors.warn },
-  timelineTaskAction: {
-    minHeight: 30,
+  body: { color: colors.ink, fontSize: 16, lineHeight: 23 },
+  done: {
+    minHeight: 44,
+    paddingRight: 12,
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    borderRadius: 9,
-    backgroundColor: colors.fill,
-  },
-  timelineTaskActionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  noteDialog: {
-    width: '100%',
-    maxWidth: 480,
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    padding: 18,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  noteDialogCompact: { padding: 16, gap: 12 },
-  label: { color: colors.blue, fontWeight: '600', fontSize: 14, flexShrink: 1 },
-  input: {
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 14,
-    minHeight: 48,
-    fontSize: 16,
-    color: colors.ink,
-    borderColor: colors.line,
-    borderWidth: 1,
-  },
-  textarea: { minHeight: 130 },
-  modalError: { color: colors.alert, fontSize: 13, lineHeight: 18 },
-  modalOverlay: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'center',
-    backgroundColor: 'rgba(12, 28, 45, 0.48)',
-  },
-  modalOverlayCompact: { padding: 12 },
-  moodDialog: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    padding: 22,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    gap: 16,
-  },
-  moodDialogCompact: { padding: 16, gap: 14 },
-  moodDialogHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  moodDialogCopy: { flex: 1, gap: 5 },
-  moodEyebrow: { color: colors.ink3, fontSize: 14, fontWeight: '600' },
-  moodDialogTitle: { color: colors.blue, fontSize: 23, fontWeight: '600', flexShrink: 1 },
-  moodDialogTitleCompact: { fontSize: 20 },
-  moodClose: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
-  },
-  moodDialogPrompt: { color: colors.ink3, fontSize: 15 },
-  offlineMoodHint: {
-    padding: 10,
-    borderRadius: 10,
-    color: colors.warn,
-    backgroundColor: colors.warnSoft,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  moodOptions: { flexDirection: 'row', flexWrap: 'nowrap', justifyContent: 'center', gap: 4 },
-  moodOptionsCompact: { gap: 2 },
-  moodOption: {
-    minWidth: 0,
-    minHeight: 92,
-    flex: 1,
-    paddingHorizontal: 2,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: 6,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    backgroundColor: colors.fill,
   },
-  moodOptionCompact: { minHeight: 84, paddingHorizontal: 0, paddingVertical: 5, gap: 4 },
-  moodPictogram: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moodLabel: { color: colors.blue, fontSize: 14, textAlign: 'center', flexShrink: 1 },
-  action: {
-    backgroundColor: colors.fill2,
-    borderRadius: 12,
-    padding: 14,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionText: { color: colors.blue, fontWeight: '600', fontSize: 14, flexShrink: 1 },
-  disabled: { opacity: 0.5 },
-  warning: { backgroundColor: colors.warnSoft, padding: 14, borderRadius: 12, color: colors.warn },
+  doneText: { color: colors.blue, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  dimmed: { opacity: 0.55 },
+  field: { gap: 8 },
+  label: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  textarea: { minHeight: 140, paddingTop: 12, paddingBottom: 12, lineHeight: 23 },
 });

@@ -9,6 +9,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { colors } from '../theme';
 import logo24h from '../../assets/tv-logos/24h.png';
 import logoAlJazeeraEnglish from '../../assets/tv-logos/al-jazeera-english.png';
 import logoArte from '../../assets/tv-logos/arte.png';
@@ -111,8 +112,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#D9E3E8',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   logo: { width: '100%', height: '100%' },
   badgeText: { fontWeight: '900' },

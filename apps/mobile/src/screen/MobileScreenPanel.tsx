@@ -1,8 +1,29 @@
-import { Ionicons } from '@expo/vector-icons';
 import { tvChannelByUrl, type ScreenCommand, type ScreenSnapshot } from '@elise/contracts';
 import { useQuery } from '@tanstack/react-query';
+import {
+  CalendarDays,
+  Camera,
+  Globe,
+  House,
+  Image as ImageIcon,
+  Mic,
+  Minus,
+  Monitor,
+  MonitorCheck,
+  Pause,
+  Play,
+  Plus,
+  Power,
+  Radio,
+  Square,
+  Tv,
+  Users,
+  Volume1,
+  Wifi,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { mobileApi, type ScreenTvStatus } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { MobileScreenTabs } from './MobileScreenTabs';
@@ -10,7 +31,19 @@ import { TvChannelLogo } from './TvChannelLogo';
 import { dateLocale } from '../i18n';
 import { t } from '../i18n';
 import { preloadMobileJitsi } from './jitsi-preload';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors } from '../theme';
+import {
+  BottomSheet,
+  Card,
+  CardTitle,
+  IconButton,
+  PageTitle,
+  Row,
+  StateText,
+  Toggle,
+  type Tone,
+} from '../ui/panel';
 import { Text } from '../ui/Text';
 
 export function MobileScreenPanel({
@@ -124,8 +157,8 @@ export function MobileScreenPanel({
             })
           : t('mobileScreenPanel.networkOnStandby', { value: selectedNetworkTv.name ?? 'TV' });
   const tvReclaimReady = Boolean(cecReady || networkControlReady);
-  const statusTone =
-    snapshot?.online && videoOutputReady ? 'ready' : snapshot?.online ? 'warning' : 'offline';
+  const statusTone: Tone =
+    snapshot?.online && videoOutputReady ? 'ok' : snapshot?.online ? 'warn' : 'alert';
   const statusLabel = !snapshot
     ? t('mobileScreenPanel.screenStatusUnavailable')
     : !snapshot.online
@@ -182,156 +215,174 @@ export function MobileScreenPanel({
     }
   };
 
+  const stopped = playback?.paused || playback?.asleep;
+  const CurrentIcon = !currentMedia
+    ? House
+    : currentMedia.kind === 'photo'
+      ? ImageIcon
+      : currentMedia.kind === 'stream'
+        ? Radio
+        : currentMedia.kind === 'tv'
+          ? Tv
+          : Play;
+  const equipment: { icon: LucideIcon; text: string; ready: boolean }[] = [
+    {
+      icon: Camera,
+      text: snapshot?.capabilities.camera
+        ? t('mobileScreenPanel.equipment.cameraReady')
+        : t('mobileScreenPanel.equipment.cameraNotReady'),
+      ready: Boolean(snapshot?.capabilities.camera),
+    },
+    {
+      icon: Mic,
+      text: snapshot?.capabilities.microphone
+        ? t('mobileScreenPanel.equipment.microphoneReady')
+        : t('mobileScreenPanel.equipment.microphoneNotReady'),
+      ready: Boolean(snapshot?.capabilities.microphone),
+    },
+    {
+      icon: Globe,
+      text: snapshot?.online
+        ? t('mobileScreenPanel.equipment.kioskBrowserReady')
+        : t('mobileScreenPanel.equipment.kioskBrowserNotReady'),
+      ready: Boolean(snapshot?.online),
+    },
+    { icon: Tv, text: videoOutputLabel, ready: videoOutputReady },
+    {
+      icon: MonitorCheck,
+      text: tvReclaimReady
+        ? t('mobileScreenPanel.equipment.tvTakeoverReady')
+        : t('mobileScreenPanel.equipment.tvTakeoverNotReady'),
+      ready: tvReclaimReady,
+    },
+    { icon: Power, text: cecLabel, ready: cecReady },
+    { icon: Wifi, text: networkStatusLabel, ready: networkControlReady },
+  ];
+
   return (
     <View style={s.page}>
-      <View style={s.pageHeader}>
-        <View>
-          <Text style={s.eyebrow}>{t('mobileScreenPanel.householdScreen')}</Text>
-          <Text style={s.title}>{t('mobileScreenPanel.tvDisplay')}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${statusLabel}. ${t('mobileScreenPanel.showTheDetailedTvStatus')}`}
-          accessibilityState={{ expanded: statusOpen }}
-          style={s.statusButton}
-          onPress={() => setStatusOpen(true)}
-        >
-          <View style={[s.statusDot, s[`statusDot_${statusTone}`]]} />
-        </Pressable>
-      </View>
+      <PageTitle
+        over={t('mobileScreenPanel.householdScreen')}
+        title={t('mobileScreenPanel.tvDisplay')}
+        actions={
+          <IconButton
+            icon={Monitor}
+            mark={statusTone}
+            label={`${statusLabel}. ${t('mobileScreenPanel.showTheDetailedTvStatus')}`}
+            onPress={() => setStatusOpen(true)}
+          />
+        }
+      />
 
-      <View style={s.card}>
-        <View style={s.cardHead}>
-          <View style={s.miniIcon}>
-            <Ionicons name="desktop-outline" size={18} color={colors.blue} />
-          </View>
-          <View style={s.flex}>
-            <Text style={s.cardTitle}>{t('mobileScreenPanel.onTheTvNow')}</Text>
-            <Text style={s.detail}>
-              {/* The name of the TV driven over the network, only when one is set up. */}
-              {snapshot?.state.tvControl?.name ? `${snapshot.state.tvControl.name} · ` : ''}
-              {snapshot?.online ? t('mobileScreenPanel.online') : t('mobileScreenPanel.offline')}
-            </Text>
-          </View>
-          {snapshot?.paired ? (
-            <Text style={s.badge}>{t('mobileScreenPanel.paired')}</Text>
-          ) : (
-            <Text style={s.badgeMuted}>{t('mobileScreenPanel.toPrepare')}</Text>
-          )}
-        </View>
+      <Card>
+        <CardTitle
+          title={t('mobileScreenPanel.onTheTvNow')}
+          /* The name of the TV driven over the network, only when one is set up. */
+          detail={[
+            snapshot?.state.tvControl?.name,
+            snapshot?.online ? t('mobileScreenPanel.online') : t('mobileScreenPanel.offline'),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          action={
+            <StateText
+              label={
+                snapshot?.paired ? t('mobileScreenPanel.paired') : t('mobileScreenPanel.toPrepare')
+              }
+              tone={snapshot?.paired ? 'ok' : 'neutral'}
+            />
+          }
+        />
         <View style={s.playback}>
           {currentTvChannel ? (
-            <TvChannelLogo channel={currentTvChannel} style={s.playbackLogo} />
+            <TvChannelLogo channel={currentTvChannel} />
           ) : (
-            <View style={[s.playbackIcon, currentMedia && s.playbackIconLive]}>
-              <Ionicons
-                name={
-                  currentMedia?.kind === 'photo'
-                    ? 'image-outline'
-                    : currentMedia?.kind === 'youtube'
-                      ? 'logo-youtube'
-                      : 'play-outline'
-                }
-                size={19}
-                color={currentMedia ? colors.ok : colors.blue}
-              />
+            <View style={s.playbackIcon}>
+              <CurrentIcon size={24} strokeWidth={1.8} color={colors.ink2} />
             </View>
           )}
           <View style={s.flex}>
-            <Text style={s.eyebrow}>
-              {currentMedia
-                ? playbackLabel.toLocaleUpperCase(dateLocale())
-                : t('mobileScreenPanel.onScreen')}
+            <Text style={s.detail}>
+              {currentMedia ? playbackLabel : t('mobileScreenPanel.onScreen')}
             </Text>
             <Text style={s.contentTitle}>{currentContent}</Text>
           </View>
         </View>
         {snapshot?.grant.control ? (
           <>
-            <View style={s.commandRow}>
-              {currentMedia ? (
-                <Pressable
-                  disabled={busy || !snapshot.online || Boolean(snapshot.state.call)}
-                  style={s.commandButton}
-                  onPress={() =>
-                    void run({ action: playback?.paused || playback?.asleep ? 'resume' : 'pause' })
-                  }
-                >
-                  <Ionicons
-                    name={playback?.paused || playback?.asleep ? 'play' : 'pause'}
-                    size={18}
-                    color={colors.blue}
+            {currentMedia ? (
+              <View style={s.commands}>
+                <View style={s.flex}>
+                  <SecondaryButton
+                    label={stopped ? t('mobileScreenPanel.resume') : t('mobileScreenPanel.pause')}
+                    icon={
+                      stopped ? (
+                        <Play size={20} strokeWidth={1.8} color={colors.ink} />
+                      ) : (
+                        <Pause size={20} strokeWidth={1.8} color={colors.ink} />
+                      )
+                    }
+                    disabled={busy || !snapshot.online || Boolean(snapshot.state.call)}
+                    onPress={() => void run({ action: stopped ? 'resume' : 'pause' })}
                   />
-                  <Text style={s.commandLabel}>
-                    {playback?.paused || playback?.asleep
-                      ? t('mobileScreenPanel.resume')
-                      : t('mobileScreenPanel.pause')}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {currentMedia ? (
-                <Pressable
-                  disabled={busy || !snapshot.online}
-                  style={s.commandButton}
-                  onPress={() => void run({ action: 'stop' })}
-                >
-                  <Ionicons name="stop" size={17} color={colors.blue} />
-                  <Text style={s.commandLabel}>{t('mobileScreenPanel.stop')}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <View style={s.volumeRow}>
-              <Ionicons name="volume-low-outline" size={18} color={colors.blue} />
+                </View>
+                <View style={s.flex}>
+                  <SecondaryButton
+                    label={t('mobileScreenPanel.stop')}
+                    icon={<Square size={18} strokeWidth={1.8} color={colors.ink} />}
+                    disabled={busy || !snapshot.online}
+                    onPress={() => void run({ action: 'stop' })}
+                  />
+                </View>
+              </View>
+            ) : null}
+            <View style={s.volume}>
+              <View style={s.volumeIcon}>
+                <Volume1 size={22} strokeWidth={1.8} color={colors.ink2} />
+              </View>
               <Text style={s.volumeLabel}>{t('mobileScreenPanel.volume')}</Text>
-              <Pressable
-                accessibilityLabel={t('mobileScreenPanel.volumeDown')}
+              <IconButton
+                filled
+                icon={Minus}
+                label={t('mobileScreenPanel.volumeDown')}
                 disabled={busy}
-                style={s.volumeButton}
                 onPress={() =>
                   void run({ action: 'volume', volume: Math.max(0, (playback?.volume ?? 0) - 5) })
                 }
-              >
-                <Ionicons name="remove" size={16} color={colors.blue} />
-              </Pressable>
+              />
               <Text style={s.volumeValue}>{playback?.volume ?? 0}%</Text>
-              <Pressable
-                accessibilityLabel={t('mobileScreenPanel.volumeUp')}
+              <IconButton
+                filled
+                icon={Plus}
+                label={t('mobileScreenPanel.volumeUp')}
                 disabled={busy}
-                style={s.volumeButton}
                 onPress={() =>
                   void run({ action: 'volume', volume: Math.min(100, (playback?.volume ?? 0) + 5) })
                 }
-              >
-                <Ionicons name="add" size={16} color={colors.blue} />
-              </Pressable>
+              />
             </View>
           </>
         ) : (
           <Text style={s.detail}>{t('mobileScreenPanel.tvControlsAreNotEnabled')}</Text>
         )}
-      </View>
+      </Card>
 
       <MobileScreenTabs server={server} token={token} snapshot={snapshot} onChanged={onChanged} />
 
       {snapshot && (snapshot.visit || snapshot.agenda.length > 0) ? (
-        <View style={s.card}>
-          <View style={s.cardHead}>
-            <View style={[s.miniIcon, s.miniIconAmber]}>
-              <Ionicons name="calendar-outline" size={18} color={colors.amber} />
-            </View>
-            <View style={s.flex}>
-              <Text style={s.cardTitle}>
-                {snapshot.visit
-                  ? t('mobileScreenPanel.nextAppointment')
-                  : t('mobileScreenPanel.upcomingSchedule')}
-              </Text>
-              {snapshot.visit ? (
-                <Text style={s.detail}>
-                  {t('mobileScreenPanel.visitFrom', { visitorName: snapshot.visit.visitorName })}
-                </Text>
-              ) : null}
-            </View>
-          </View>
+        <Card rows={snapshot.agenda.length > 0}>
+          <CardTitle
+            title={
+              snapshot.visit
+                ? t('mobileScreenPanel.nextAppointment')
+                : t('mobileScreenPanel.upcomingSchedule')
+            }
+            detail={
+              snapshot.visit
+                ? t('mobileScreenPanel.visitFrom', { visitorName: snapshot.visit.visitorName })
+                : undefined
+            }
+          />
           {snapshot.visit ? (
             <Text style={s.visitTime}>
               {new Date(snapshot.visit.startsAt).toLocaleString(dateLocale(), {
@@ -344,24 +395,20 @@ export function MobileScreenPanel({
               })}
             </Text>
           ) : null}
-          {snapshot.agenda.slice(0, 3).map((item) => (
-            <View key={item.id} style={s.agendaRow}>
-              <Ionicons
-                name={item.type === 'visit' ? 'people-outline' : 'calendar-outline'}
-                size={15}
-                color={colors.blue}
-              />
-              <Text style={s.detail}>
-                {item.title} ·{' '}
-                {new Date(item.startsAt).toLocaleDateString(dateLocale(), {
-                  timeZone: snapshot.timezone,
-                  day: 'numeric',
-                  month: 'short',
-                })}
-              </Text>
-            </View>
+          {snapshot.agenda.slice(0, 3).map((item, index) => (
+            <Row
+              key={item.id}
+              first={index === 0}
+              icon={item.type === 'visit' ? Users : CalendarDays}
+              title={item.title}
+              detail={new Date(item.startsAt).toLocaleDateString(dateLocale(), {
+                timeZone: snapshot.timezone,
+                day: 'numeric',
+                month: 'short',
+              })}
+            />
           ))}
-        </View>
+        </Card>
       ) : null}
 
       {error ? (
@@ -369,334 +416,119 @@ export function MobileScreenPanel({
           {error}
         </Text>
       ) : null}
-      <Modal
+      <BottomSheet
         visible={statusOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setStatusOpen(false)}
+        title={t('mobileScreenPanel.tvStatus')}
+        detail={statusLabel}
+        closeLabel={t('mobileScreenPanel.closeTheTvStatus')}
+        onClose={() => setStatusOpen(false)}
+        footer={
+          snapshot?.grant.control ? (
+            <PrimaryButton
+              label={
+                busy ? t('mobileScreenPanel.takingOver') : t('mobileScreenPanel.takeOverTheTv')
+              }
+              icon={<Power size={20} strokeWidth={1.8} color={colors.onDark} />}
+              busy={busy}
+              onPress={() => void reclaimTv()}
+            />
+          ) : undefined
+        }
       >
-        <View style={s.statusOverlay}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileScreenPanel.closeTheStatusWindow')}
-            style={s.statusBackdrop}
-            onPress={() => setStatusOpen(false)}
-          />
-          <View style={s.statusDialog}>
-            <View style={s.modalHeader}>
-              <Text style={s.statusModalTitle}>{t('mobileScreenPanel.tvStatus')}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('mobileScreenPanel.closeTheTvStatus')}
-                onPress={() => setStatusOpen(false)}
-                style={s.close}
-              >
-                <Ionicons name="close" size={22} color={colors.ink} />
-              </Pressable>
+        <View>
+          {equipment.map(({ icon: Icon, text, ready }, index) => (
+            <View key={index} style={[s.equipment, index > 0 && s.line]}>
+              <Icon size={20} strokeWidth={1.8} color={ready ? colors.ink2 : colors.ink4} />
+              <Text style={s.equipmentText}>{text}</Text>
+              <View style={[s.dot, { backgroundColor: ready ? colors.okMid : colors.amber }]} />
             </View>
-            <View style={s.statusList}>
-              <EquipmentLine
-                icon="camera-outline"
-                text={
-                  snapshot?.capabilities.camera
-                    ? t('mobileScreenPanel.equipment.cameraReady')
-                    : t('mobileScreenPanel.equipment.cameraNotReady')
-                }
-                ready={Boolean(snapshot?.capabilities.camera)}
-              />
-              <EquipmentLine
-                icon="mic-outline"
-                text={
-                  snapshot?.capabilities.microphone
-                    ? t('mobileScreenPanel.equipment.microphoneReady')
-                    : t('mobileScreenPanel.equipment.microphoneNotReady')
-                }
-                ready={Boolean(snapshot?.capabilities.microphone)}
-              />
-              <EquipmentLine
-                icon="globe-outline"
-                text={
-                  snapshot?.online
-                    ? t('mobileScreenPanel.equipment.kioskBrowserReady')
-                    : t('mobileScreenPanel.equipment.kioskBrowserNotReady')
-                }
-                ready={Boolean(snapshot?.online)}
-              />
-              <EquipmentLine
-                icon="tv-outline"
-                text={videoOutputLabel}
-                ready={Boolean(videoOutputReady)}
-              />
-              <EquipmentLine
-                icon={tvReclaimReady ? 'checkmark-circle-outline' : 'close-circle-outline'}
-                text={
-                  tvReclaimReady
-                    ? t('mobileScreenPanel.equipment.tvTakeoverReady')
-                    : t('mobileScreenPanel.equipment.tvTakeoverNotReady')
-                }
-                ready={tvReclaimReady}
-              />
-              <EquipmentLine icon="power-outline" text={cecLabel} ready={Boolean(cecReady)} />
-              <EquipmentLine
-                icon={networkControlReady ? 'wifi-outline' : 'cloud-offline-outline'}
-                text={networkStatusLabel}
-                ready={networkControlReady}
-              />
-            </View>
-            {snapshot?.grant.administer ? (
-              <View style={[s.consentRow, snapshot.state.settings.consent && s.consentRowOn]}>
-                <View style={s.consentText}>
-                  <Text style={s.consentTitle}>{t('mobileScreenPanel.allowVideoCalls')}</Text>
-                  <Text style={s.consentHint}>
-                    {snapshot.state.settings.consent
-                      ? t('mobileScreenPanel.videoCallsAllowedHint')
-                      : t('mobileScreenPanel.videoCallsBlockedHint')}
-                  </Text>
-                </View>
-                <Switch
-                  accessibilityLabel={t('mobileScreenPanel.allowVideoCalls')}
-                  value={snapshot.state.settings.consent}
-                  disabled={busy}
-                  trackColor={{ true: colors.okMid, false: colors.line }}
-                  onValueChange={(value) => void setCallConsent(value)}
-                />
-              </View>
-            ) : null}
-            {error ? (
-              <Text accessibilityRole="alert" style={s.statusError}>
-                {error}
-              </Text>
-            ) : null}
-            {snapshot?.grant.control ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                style={[s.reclaimButton, busy && s.reclaimButtonDisabled]}
-                onPress={() => void reclaimTv()}
-              >
-                <Ionicons name="power-outline" size={18} color={colors.onDark} />
-                <Text style={s.reclaimButtonText}>
-                  {busy ? t('mobileScreenPanel.takingOver') : t('mobileScreenPanel.takeOverTheTv')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
+          ))}
         </View>
-      </Modal>
-    </View>
-  );
-}
-
-function EquipmentLine({
-  icon,
-  text,
-  ready,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  text: string;
-  ready: boolean;
-}) {
-  return (
-    <View style={s.equipmentLine}>
-      <Ionicons name={icon} size={16} color={ready ? colors.ok : colors.amber} />
-      <Text style={[s.equipmentLabel, ready && s.equipmentReady]}>{text}</Text>
+        {snapshot?.grant.administer ? (
+          <View style={s.consent}>
+            <View style={s.flex}>
+              <Text style={s.contentTitle}>{t('mobileScreenPanel.allowVideoCalls')}</Text>
+              <Text style={s.detail}>
+                {snapshot.state.settings.consent
+                  ? t('mobileScreenPanel.videoCallsAllowedHint')
+                  : t('mobileScreenPanel.videoCallsBlockedHint')}
+              </Text>
+            </View>
+            <Toggle
+              label={t('mobileScreenPanel.allowVideoCalls')}
+              value={snapshot.state.settings.consent}
+              disabled={busy}
+              onChange={(value) => void setCallConsent(value)}
+            />
+          </View>
+        ) : null}
+        {error ? (
+          <Text accessibilityRole="alert" style={s.error}>
+            {error}
+          </Text>
+        ) : null}
+      </BottomSheet>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  page: { gap: 11, paddingBottom: 12 },
+  page: { gap: 16 },
   flex: { flex: 1 },
-  pageHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  title: { marginTop: 3, color: colors.ink, fontSize: 28 },
-  statusButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  statusDot: { width: 12, height: 12, borderRadius: 6 },
-  statusDot_ready: { backgroundColor: colors.okMid },
-  statusDot_warning: { backgroundColor: colors.amber },
-  statusDot_offline: { backgroundColor: colors.alert },
-  card: {
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    gap: 9,
-  },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  miniIcon: {
-    width: 35,
-    height: 35,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  miniIconAmber: { backgroundColor: colors.warnSoft },
-  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
-  detail: { marginTop: 3, color: colors.ink3, fontSize: 13, lineHeight: 19 },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    color: colors.ok,
-    backgroundColor: colors.okSoft,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  badgeMuted: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-    color: colors.ink3,
-    backgroundColor: colors.fill2,
-    fontSize: 13,
-    fontWeight: '600',
-  },
+  detail: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
   playback: {
-    minHeight: 54,
-    padding: 9,
-    borderRadius: 12,
+    paddingTop: 6,
+    paddingBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-    backgroundColor: colors.fill,
+    gap: 14,
   },
   playbackIcon: {
-    width: 35,
-    height: 35,
-    borderRadius: 10,
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  playbackIconLive: { backgroundColor: colors.okSoft },
-  playbackLogo: { width: 52, height: 35, borderRadius: 10 },
-  contentTitle: { marginTop: 2, color: colors.ink, fontSize: 14, fontWeight: '600' },
-  commandRow: { flexDirection: 'row', gap: 7 },
-  commandButton: {
-    minHeight: 39,
-    flex: 1,
-    paddingHorizontal: 7,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    backgroundColor: colors.blueSoft,
-  },
-  commandLabel: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  volumeRow: {
-    minHeight: 41,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
     backgroundColor: colors.fill,
   },
-  volumeLabel: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '600' },
-  volumeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  volumeValue: {
-    width: 34,
-    color: colors.ink,
-    textAlign: 'center',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  equipmentLine: {
-    minHeight: 30,
-    paddingHorizontal: 3,
+  contentTitle: { color: colors.ink, fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  commands: { paddingBottom: 14, flexDirection: 'row', gap: 10 },
+  volume: {
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-  },
-  equipmentLabel: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '600' },
-  equipmentReady: { color: colors.ok },
-  visitTime: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  agendaRow: { minHeight: 27, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  message: { color: colors.ink, fontSize: 17, lineHeight: 24 },
-  error: {
-    padding: 10,
-    borderRadius: 10,
-    color: colors.alert,
-    backgroundColor: colors.warnSoft,
-    fontSize: 13,
-  },
-  statusOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  statusBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(8, 27, 46, .42)',
-  },
-  statusDialog: {
-    width: '100%',
-    maxWidth: 380,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: colors.ground,
     gap: 8,
   },
-  statusModalTitle: { color: colors.ink, fontSize: 21 },
-  statusList: { gap: 2 },
-  statusError: { color: colors.alert, fontSize: 13 },
-  consentRow: {
+  volumeIcon: { flexShrink: 0 },
+  volumeLabel: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '600' },
+  volumeValue: {
+    minWidth: 40,
+    color: colors.ink,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  visitTime: { paddingBottom: 6, color: colors.ink, fontSize: 16, lineHeight: 22 },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  equipment: {
+    minHeight: 48,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: colors.warnSoft,
   },
-  consentRowOn: { backgroundColor: colors.okSoft },
-  consentText: { flex: 1, gap: 2 },
-  consentTitle: { color: colors.ink, fontSize: 15, fontWeight: '600' },
-  consentHint: { color: colors.ink3, fontSize: 13 },
-  reclaimButton: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+  line: { borderTopWidth: 1, borderTopColor: colors.line },
+  equipmentText: { flex: 1, color: colors.ink, fontSize: 15, lineHeight: 21 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  consent: {
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.navy,
-  },
-  reclaimButtonDisabled: { opacity: 0.65 },
-  reclaimButtonText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
-  modalHeader: {
-    minHeight: 58,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  close: {
-    width: 39,
-    height: 39,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
+    gap: 12,
   },
 });

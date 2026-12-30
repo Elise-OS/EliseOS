@@ -614,7 +614,6 @@ export function DashboardApp({
               screen={screen.data}
               schedule={schedule.data ?? []}
               activity={activityItems}
-              refreshing={overview.isRefetching || homeSummary.isRefetching}
               connectionAvailable={!offline}
               onStartCall={startMobileCall}
               currentUserId={currentUser.data?.id}

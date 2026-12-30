@@ -1,421 +1,34 @@
-import { Ionicons } from '@expo/vector-icons';
-import { DoorOpen, MoonStar, Refrigerator, ShowerHead, Sunrise, Toilet } from 'lucide-react-native';
-import {
-  type ActivitySequence,
-  type ActivitySummary,
-  type HomeSummary,
-  type ScheduleItem,
-  type ScreenSnapshot,
-} from '@elise/contracts';
+import type { HomeSummary, ScheduleItem, ScreenSnapshot } from '@elise/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { Bell, CalendarHeart, CirclePlay, Phone, TriangleAlert, Tv } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { mobileApi, type ActivityItem, type Overview } from '../api';
 import type { SavedServer } from '../discovery/types';
-import { caregiverPresenceCopy } from './presence-copy';
-import { friendlyValue, relativeTime, roomOf } from './formatters';
-import { dateKeyInZone, shiftDate } from './homeDates';
-import { dateLocale, type Language, t } from '../i18n';
-import { useTabBarPadding } from './tabBarSpace';
+import { t, type Language } from '../i18n';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors } from '../theme';
+import {
+  BottomSheet,
+  Card,
+  CardTitle,
+  IconButton,
+  PageTitle,
+  Row,
+  StateText,
+  TextAction,
+} from '../ui/panel';
 import { Text } from '../ui/Text';
+import { capabilityIcon, clockTime, dayLabel } from './activity-view';
+import { friendlyValue, relativeTime, roomOf } from './formatters';
+import { dayNarrative, landmarks, presenceText, roomLabel, type Landmark } from './home-view';
+import { dateKeyInZone, shiftDate } from './homeDates';
+import { caregiverPresenceCopy } from './presence-copy';
+import { TabScreen } from './TabScreen';
 
 type Page = 'activity' | 'house' | 'alerts' | 'screen' | 'journal';
-type SensorTone = 'entrance' | 'fridge' | 'toilet' | 'shower' | 'bedtime' | 'wakeup';
-type SensorCard = {
-  id: string;
-  title: string;
-  value: string;
-  detail: string;
-  icon: typeof DoorOpen;
-  tone: SensorTone;
-  available: boolean | null;
-  roomId: string | null;
-};
 
-const sensorToneColors: Record<SensorTone, string> = {
-  entrance: colors.warn,
-  fridge: colors.ink3,
-  toilet: colors.ok,
-  shower: colors.blue,
-  bedtime: colors.ink4,
-  wakeup: colors.amber,
-};
-
-// Room names with their article, as they read inside a sentence ("is in the kitchen").
-const ROOM_KINDS_WITH_ARTICLE = [
-  'LIVING_ROOM',
-  'KITCHEN',
-  'BEDROOM',
-  'BATHROOM',
-  'TOILET',
-  'ENTRANCE',
-  'HALLWAY',
-  'DINING_ROOM',
-  'OFFICE',
-  'LAUNDRY',
-  'GARAGE',
-  'GARDEN',
-  'TERRACE',
-] as const;
-
-function roomLabel(room: Pick<HomeSummary['rooms'][number], 'kind' | 'name'>) {
-  const kind = ROOM_KINDS_WITH_ARTICLE.find((candidate) => candidate === room.kind);
-  return kind
-    ? t(`mobileWelcomePanel.roomWithArticle.${kind}`)
-    : t('mobileWelcomePanel.roomWithArticle.named', { name: room.name });
-}
-
-function mobilePresenceText(data: HomeSummary) {
-  const resident = data.residentName || t('mobileWelcomePanel.theResident');
-  if (
-    data.entrance?.state === 'EXIT_LIKELY' &&
-    data.presence.trackingState !== 'AMBIGUOUS' &&
-    !data.presence.trackingDegraded
-  )
-    return t('mobileWelcomePanel.aDepartureFromTheHome');
-  const latest = data.latestPresence
-    ? data.rooms.find(({ id }) => id === data.latestPresence?.roomId)
-    : null;
-  if (latest) return t('mobileWelcomePanel.isIn', { resident, roomLabel: roomLabel(latest) });
-  const currentRoom = data.rooms.find(
-    ({ id }) => id === (data.presence.confirmedRoomId ?? data.presence.roomId),
-  );
-  if (data.presence.trackingState === 'CONFIRMED' && !data.presence.trackingDegraded && currentRoom)
-    return t('mobileWelcomePanel.isIn', { resident, roomLabel: roomLabel(currentRoom) });
-  if (data.presence.trackingState === 'IN_TRANSIT')
-    return t('mobileWelcomePanel.appearsToBeMovingThrough', { resident });
-  if (data.presence.trackingState === 'AMBIGUOUS' || data.presence.trackingDegraded)
-    return t('mobileWelcomePanel.theLatestObservationsDoNot');
-  if (currentRoom && data.presence.lastConfirmedAt) {
-    const at = new Date(data.presence.lastConfirmedAt).toLocaleTimeString(dateLocale(), {
-      timeZone: data.timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    return t('mobileWelcomePanel.probablyInLastDetectedAt', {
-      resident,
-      room: roomLabel(currentRoom),
-      at,
-    });
-  }
-  return t('mobileWelcomePanel.thereIsNotEnoughInformation', { resident });
-}
-
-function duration(seconds: number) {
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest
-    ? t('common.durationHoursMinutes', { hours, minutes: rest })
-    : t('common.durationHours', { hours });
-}
-function roomIn(sequence: ActivitySequence, room: HomeSummary['rooms'][number]) {
-  return sequence.roomIds.includes(room.id) || sequence.roomNames.includes(room.name);
-}
-function dayNarrative(
-  data: HomeSummary,
-  current: ActivitySummary | undefined,
-  previous: ActivitySummary | undefined,
-) {
-  const resident = data.residentName || t('mobileWelcomePanel.theResident');
-  const sequences = [...(current?.sequences ?? [])].sort(
-    (left, right) => Date.parse(left.startedAt) - Date.parse(right.startedAt),
-  );
-  const previousSequences = [...(previous?.sequences ?? [])].sort(
-    (left, right) => Date.parse(left.startedAt) - Date.parse(right.startedAt),
-  );
-  const bedroom = data.rooms.find(({ kind }) => kind === 'BEDROOM');
-  const living = data.rooms.find(({ kind }) => kind === 'LIVING_ROOM');
-  const kitchen = data.rooms.find(
-    ({ kind, name }) =>
-      kind === 'KITCHEN' ||
-      name.toLocaleLowerCase(dateLocale()).includes(t('mobileWelcomePanel.kitchen')),
-  );
-  const hour = (value: string) =>
-    Number(
-      new Intl.DateTimeFormat('en-GB', {
-        hour: '2-digit',
-        hourCycle: 'h23',
-        timeZone: data.timezone,
-      }).format(new Date(value)),
-    );
-  const natural = (value: string) =>
-    new Date(value).toLocaleTimeString(dateLocale(), {
-      timeZone: data.timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  const sentences: string[] = [];
-  const lastPrevious = previousSequences.at(-1);
-  const bedtime =
-    bedroom &&
-    lastPrevious &&
-    roomIn(lastPrevious, bedroom) &&
-    lastPrevious.roomNames.at(-1) === bedroom.name
-      ? lastPrevious.endedAt
-      : null;
-  const wakeUp = sequences.find(
-    ({ startedAt }) => hour(startedAt) >= 4 && hour(startedAt) < 12,
-  )?.startedAt;
-  if (bedtime && hour(bedtime) >= 18 && wakeUp)
-    sentences.push(
-      t('mobileWelcomePanel.bedtimeAndWakeUp', {
-        resident,
-        bedtime: natural(bedtime),
-        wakeUp: natural(wakeUp),
-      }),
-    );
-  else if (wakeUp)
-    sentences.push(t('mobileWelcomePanel.wakeUp', { resident, wakeUp: natural(wakeUp) }));
-  const livingSeconds = living
-    ? (current?.dwellByRoom.find((item) => item.id === living.id || item.name === living.name)
-        ?.totalSeconds ??
-      sequences
-        .filter((item) => roomIn(item, living))
-        .reduce((sum, item) => sum + item.durationSeconds, 0))
-    : 0;
-  if (livingSeconds >= 120)
-    sentences.push(
-      t('mobileWelcomePanel.theySpentAboutInThe', { duration: duration(livingSeconds) }),
-    );
-  const lunch = kitchen
-    ? sequences.find(
-        (sequence) =>
-          hour(sequence.startedAt) >= 11 &&
-          hour(sequence.startedAt) < 14 &&
-          roomIn(sequence, kitchen),
-      )
-    : null;
-  const afternoon = Boolean(
-    living &&
-    sequences.some(
-      (sequence) =>
-        hour(sequence.startedAt) >= 12 && hour(sequence.startedAt) < 20 && roomIn(sequence, living),
-    ),
-  );
-  const fridge = data.cards.find(
-    (card) =>
-      card.kind === 'FRIDGE' &&
-      card.observedToday &&
-      card.lastObservedAt &&
-      hour(card.lastObservedAt) >= 11 &&
-      hour(card.lastObservedAt) < 14,
-  );
-  const lunchAt = lunch?.endedAt ?? fridge?.lastObservedAt;
-  if (lunchAt)
-    sentences.push(
-      afternoon
-        ? t('mobileWelcomePanel.lunchThenAfternoon', { at: natural(lunchAt) })
-        : t('mobileWelcomePanel.lunch', { at: natural(lunchAt) }),
-    );
-  else if (afternoon) sentences.push(t('mobileWelcomePanel.theyThenSpentTheAfternoon'));
-  if (!sentences.length) return t('mobileWelcomePanel.sDayIsStartingQuietly', { resident });
-  return sentences.slice(0, 3).join(' ');
-}
-
-function essentialCards(data: HomeSummary, now: Date): SensorCard[] {
-  const cards: SensorCard[] = [];
-  // The six daily landmarks always show, even before their sensor is set up,
-  // so the caregiver sees what is still to configure.
-  const unconfigured = (
-    id: string,
-    title: string,
-    detail: string,
-    icon: SensorCard['icon'],
-    tone: SensorCard['tone'],
-  ): SensorCard => ({
-    id,
-    title,
-    value: t('mobileWelcomePanel.setupRequired'),
-    detail,
-    icon,
-    tone,
-    available: null,
-    roomId: null,
-  });
-  const entranceRoom = data.roomSummaries.find(
-    (candidate) => candidate.name === data.entrance?.roomName || candidate.kind === 'ENTRANCE',
-  );
-  const entry = entranceRoom?.sensors.find(({ capability }) => capability === 'contact');
-  if (data.entrance)
-    cards.push({
-      id: 'main-entry',
-      title: t('mobileWelcomePanel.frontDoor'),
-      value: !entry?.available
-        ? t('mobileWelcomePanel.unavailable')
-        : entry.state === 'ACTIVE'
-          ? t('mobileWelcomePanel.open')
-          : entry.state === 'INACTIVE'
-            ? t('mobileWelcomePanel.closed')
-            : t('mobileWelcomePanel.unknownState'),
-      detail: t('mobileWelcomePanel.currentState'),
-      icon: DoorOpen,
-      tone: 'entrance',
-      available: Boolean(entry?.available),
-      roomId: entranceRoom?.roomId ?? null,
-    });
-  else
-    cards.push(
-      unconfigured(
-        'main-entry',
-        t('mobileWelcomePanel.frontDoor'),
-        t('mobileWelcomePanel.assignTheEntranceContact'),
-        DoorOpen,
-        'entrance',
-      ),
-    );
-  const fridge = data.cards.find(({ kind }) => kind === 'FRIDGE');
-  if (fridge) {
-    const room = data.roomSummaries.find(({ name }) => name === fridge.label);
-    cards.push({
-      id: fridge.id,
-      title: t('mobileWelcomePanel.refrigerator'),
-      value: !fridge.available
-        ? t('mobileWelcomePanel.unavailable')
-        : fridge.state === 'ACTIVE'
-          ? t('mobileWelcomePanel.open2')
-          : fridge.state === 'INACTIVE'
-            ? t('mobileWelcomePanel.closed2')
-            : t('mobileWelcomePanel.unknownState'),
-      detail: t('mobileWelcomePanel.openingsToday', { count: fridge.countToday }),
-      icon: Refrigerator,
-      tone: 'fridge',
-      available: fridge.available,
-      roomId: room?.roomId ?? null,
-    });
-  } else {
-    cards.push(
-      unconfigured(
-        'fridge',
-        t('mobileWelcomePanel.refrigerator'),
-        t('mobileWelcomePanel.assignTheFridgeContact'),
-        Refrigerator,
-        'fridge',
-      ),
-    );
-  }
-  const toilet = data.cards.find(({ kind }) => kind === 'TOILET');
-  if (toilet) {
-    const room = data.roomSummaries.find(({ name }) => name === toilet.label);
-    cards.push({
-      id: toilet.id,
-      title: t('mobileWelcomePanel.toilet'),
-      value: !toilet.available
-        ? t('mobileWelcomePanel.unavailable')
-        : toilet.countToday
-          ? t('mobileWelcomePanel.visitDetected')
-          : t('mobileWelcomePanel.noVisit'),
-      detail: t('mobileWelcomePanel.visitsToday', { count: toilet.countToday }),
-      icon: Toilet,
-      tone: 'toilet',
-      available: toilet.available,
-      roomId: room?.roomId ?? null,
-    });
-  } else {
-    cards.push(
-      unconfigured(
-        'toilet',
-        t('mobileWelcomePanel.toilet'),
-        t('mobileWelcomePanel.assignAToiletMotionSensor'),
-        Toilet,
-        'toilet',
-      ),
-    );
-  }
-  const bathroom = data.roomSummaries.find(({ kind }) => kind === 'BATHROOM');
-  if (bathroom) {
-    const humidity = bathroom.sensors.find(({ capability }) => capability === 'humidity');
-    const shower = bathroom.shower;
-    const configured = Boolean(humidity);
-    const unavailable = !humidity?.available || shower?.state === 'UNAVAILABLE';
-    const status =
-      shower?.state === 'IN_PROGRESS'
-        ? t('mobileWelcomePanel.showerInProgress')
-        : shower?.state === 'RISING'
-          ? t('mobileWelcomePanel.humidityRising')
-          : shower?.state === 'COMPLETED'
-            ? t('mobileWelcomePanel.showerCompleted')
-            : shower?.state === 'IDLE'
-              ? t('mobileWelcomePanel.noShowerDetected')
-              : t('mobileWelcomePanel.unavailable');
-    const extra =
-      shower?.durationMinutes != null
-        ? `${shower.durationMinutes} min`
-        : shower?.currentHumidity != null
-          ? `${Math.round(shower.currentHumidity)} %`
-          : t('mobileWelcomePanel.noRecentObservation');
-    cards.push({
-      id: `shower:${bathroom.roomId}`,
-      title: t('mobileWelcomePanel.shower'),
-      value: !configured
-        ? t('mobileWelcomePanel.setupRequired')
-        : unavailable
-          ? t('mobileWelcomePanel.unavailable')
-          : status,
-      detail: !configured
-        ? t('mobileWelcomePanel.assignAHumiditySensor')
-        : `${extra}${shower?.updatedAt ? ` · ${new Date(shower.updatedAt).toLocaleTimeString(dateLocale(), { timeZone: data.timezone, hour: '2-digit', minute: '2-digit' })}` : ''}`,
-      icon: ShowerHead,
-      tone: 'shower',
-      available: configured ? !unavailable : null,
-      roomId: bathroom.roomId,
-    });
-  } else {
-    cards.push(
-      unconfigured(
-        'shower',
-        t('mobileWelcomePanel.shower'),
-        t('mobileWelcomePanel.assignAHumiditySensor'),
-        ShowerHead,
-        'shower',
-      ),
-    );
-  }
-  const bedroom = data.rooms.find(({ kind }) => kind === 'BEDROOM');
-  const sleep = data.sleep;
-  const roomId = sleep?.roomId ?? bedroom?.id ?? null;
-  for (const kind of ['bedtime', 'wake-up'] as const) {
-    const configured = Boolean(sleep?.configured);
-    const value = kind === 'bedtime' ? sleep?.bedtimeAt : sleep?.wakeAt;
-    cards.push({
-      id: kind,
-      title:
-        kind === 'bedtime'
-          ? t('mobileWelcomePanel.yesterdaySBedtime')
-          : t('mobileWelcomePanel.todaySWakeUp'),
-      value: !configured
-        ? t('mobileWelcomePanel.setupRequired')
-        : value
-          ? new Date(value).toLocaleTimeString(dateLocale(), {
-              timeZone: data.timezone,
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : t('mobileWelcomePanel.awaitingObservation'),
-      detail: !configured
-        ? t('mobileWelcomePanel.assignTheBedContact')
-        : !sleep?.available
-          ? t('mobileWelcomePanel.sensorUnavailable')
-          : value
-            ? kind === 'bedtime'
-              ? t('mobileWelcomePanel.bedtimeObservedLastNight')
-              : t('mobileWelcomePanel.wakeUpObservedToday')
-            : kind === 'bedtime'
-              ? t('mobileWelcomePanel.noBedtimeNoticedLastNight')
-              : t('mobileWelcomePanel.noWakeUpNoticedToday'),
-      icon: kind === 'bedtime' ? MoonStar : Sunrise,
-      tone: kind === 'bedtime' ? 'bedtime' : 'wakeup',
-      available: configured ? Boolean(sleep?.available) : null,
-      roomId,
-    });
-  }
-  void now;
-  return cards;
-}
-
+/** The first page: how the person is doing now, and what the day looked like. */
 export function MobileWelcomePanel({
   server,
   token,
@@ -426,7 +39,6 @@ export function MobileWelcomePanel({
   screen,
   schedule,
   activity,
-  refreshing,
   connectionAvailable,
   onStartCall,
   currentUserId,
@@ -444,23 +56,23 @@ export function MobileWelcomePanel({
   screen?: ScreenSnapshot;
   schedule: ScheduleItem[];
   activity: ActivityItem[];
-  refreshing: boolean;
   connectionAvailable: boolean;
   onStartCall: () => Promise<void>;
   currentUserId?: string;
   onRejoinCall: () => void;
   onEndOngoingCall: () => Promise<void>;
-  onRefresh: () => void;
+  onRefresh: () => void | Promise<unknown>;
   onNavigate: (page: Page) => void;
 }) {
-  const tabBarPadding = useTabBarPadding(34);
   const [now, setNow] = useState(() => new Date());
-  const [callConfirmOpen, setCallConfirmOpen] = useState(false);
-  const [callPending, setCallPending] = useState(false);
-  const [callError, setCallError] = useState('');
-  const [callBusyOpen, setCallBusyOpen] = useState(false);
-  const [callEnding, setCallEnding] = useState(false);
+  const [callSheet, setCallSheet] = useState<'CONFIRM' | 'ONGOING' | null>(null);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
   const timezone = homeSummary?.timezone ?? screen?.timezone ?? 'Europe/Paris';
+  const time = (value: string) => clockTime(value, timezone);
   const today = dateKeyInZone(now, timezone);
   const previousDate = shiftDate(today, -1);
   const previousSummary = useQuery({
@@ -473,68 +85,23 @@ export function MobileWelcomePanel({
     queryFn: () => mobileApi.activitySummary(server, token, today),
     enabled: Boolean(homeSummary),
   });
-  const time = (value: string | Date | number) =>
-    new Date(value).toLocaleTimeString(dateLocale(), {
-      timeZone: timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+
   const resident =
     homeSummary?.residentName || overview?.home?.resident || screen?.resident || 'Élise';
   const firstName = userName.trim().split(/\s+/)[0] || userName;
-  const playback = screen?.state.playback;
-  const playingMedia =
-    screen?.online &&
-    !screen?.state.call &&
-    playback?.mediaId &&
-    !playback.paused &&
-    !playback.asleep
-      ? (screen?.state.media.find((media) => media.id === playback.mediaId) ?? null)
-      : null;
-  const tomorrow = shiftDate(today, 1);
-  const nextAppointment = schedule
-    .filter((item) => {
-      if (item.type !== 'APPOINTMENT') return false;
-      const startsAt = Date.parse(item.startsAt);
-      if (!Number.isFinite(startsAt)) return false;
-      const endsAt = item.endsAt ? Date.parse(item.endsAt) : startsAt;
-      const day = dateKeyInZone(new Date(startsAt), timezone);
-      return endsAt >= now.getTime() && (day === today || day === tomorrow);
-    })
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
-  const playingTitle =
-    playingMedia?.title.trim() ||
-    (playingMedia?.kind === 'photo'
-      ? t('mobileWelcomePanel.photoSlideshow')
-      : t('mobileWelcomePanel.nowPlaying'));
-  const appointmentDay = nextAppointment
-    ? dateKeyInZone(new Date(nextAppointment.startsAt), timezone) === today
+  const playing = playingOnTv(screen);
+  const appointment = nextAppointment(schedule, now, timezone);
+  const appointmentDay =
+    appointment && dateKeyInZone(new Date(appointment.startsAt), timezone) === today
       ? t('mobileWelcomePanel.today')
-      : t('mobileWelcomePanel.tomorrow')
-    : '';
-  const essentials = useMemo(
-    () => (homeSummary ? essentialCards(homeSummary, now) : []),
-    // locale: the cards are texts in the chosen language.
-    [homeSummary, locale, now],
-  );
+      : t('mobileWelcomePanel.tomorrow');
+  // locale: these are texts in the chosen language.
+  const marks = useMemo(() => (homeSummary ? landmarks(homeSummary) : []), [homeSummary, locale]);
   const recentEvents = [...activity]
     .filter(({ capability }) => capability !== 'illuminance')
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
     .slice(0, 5);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15_000);
-    return () => clearInterval(timer);
-  }, []);
-  const greetingDate = new Intl.DateTimeFormat(dateLocale(), {
-    timeZone: timezone,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(now);
-  const connectionLabel = connectionAvailable
-    ? t('mobileWelcomePanel.online')
-    : t('mobileWelcomePanel.offline');
+
   const canStartCall = Boolean(
     connectionAvailable &&
     screen?.grant.call &&
@@ -544,474 +111,404 @@ export function MobileWelcomePanel({
   );
   // A call already running keeps the button usable: it explains the call instead of greying out.
   const ongoingCall = connectionAvailable && screen?.grant.call ? screen.state.call : null;
-  const ongoingCallIsMine = Boolean(ongoingCall && ongoingCall.userId === currentUserId);
-  const endOngoingCall = async () => {
-    if (callEnding) return;
-    setCallEnding(true);
-    setCallError('');
-    try {
-      await onEndOngoingCall();
-      setCallBusyOpen(false);
-    } catch (cause) {
-      setCallError(
-        cause instanceof Error ? cause.message : t('mobileWelcomePanel.theCallCouldNotBeEnded'),
-      );
-    } finally {
-      setCallEnding(false);
-    }
-  };
-  const presence = homeSummary
-    ? mobilePresenceText(homeSummary)
-    : caregiverPresenceCopy(null).detail;
-  const lastPresence = homeSummary?.latestPresence
-    ? (() => {
-        const room = homeSummary.rooms.find(({ id }) => id === homeSummary.latestPresence?.roomId);
-        return room
-          ? t('mobileWelcomePanel.lastDetectedInAt', {
-              roomLabel: roomLabel(room),
-              time: time(homeSummary.latestPresence.occurredAt),
-            })
-          : '';
-      })()
-    : '';
-  const narrative = homeSummary
-    ? dayNarrative(homeSummary, todaySummary.data, previousSummary.data)
-    : t('mobileWelcomePanel.theDaySSummaryIs');
-  const appointmentTime = nextAppointment ? time(nextAppointment.startsAt) : '';
-  const launchCall = async () => {
-    if (!canStartCall || callPending) return;
-    setCallPending(true);
-    setCallError('');
-    try {
-      await onStartCall();
-      setCallConfirmOpen(false);
-    } catch (cause) {
-      setCallError(
-        cause instanceof Error ? cause.message : t('mobileWelcomePanel.theCallCouldNotBe'),
-      );
-    } finally {
-      setCallPending(false);
-    }
-  };
+  const latest = homeSummary?.latestPresence;
+  const latestRoom = homeSummary?.rooms.find(({ id }) => id === latest?.roomId);
 
   return (
     <>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.scroll, tabBarPadding]}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.blue} />
-        }
-      >
-        <View style={s.header}>
-          <View style={s.headerCopy}>
-            <Text style={s.eyebrow}>{greetingDate}</Text>
-            <View style={s.greetingRow}>
-              <Text style={s.greeting}>
-                {t('mobileWelcomePanel.hello')} {firstName},
-              </Text>
-              <View style={s.headerActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
+      <TabScreen onRefresh={onRefresh}>
+        <View style={styles.head}>
+          <PageTitle
+            over={dayLabel(today, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+            title={`${t('mobileWelcomePanel.hello')} ${firstName},`}
+            actions={
+              <>
+                <IconButton
+                  icon={Bell}
+                  label={
                     homeSummary?.alert
                       ? t('mobileWelcomePanel.alertsAnItemNeedsAttention')
                       : t('mobileWelcomePanel.alerts')
                   }
-                  accessibilityHint={t('mobileWelcomePanel.opensTheAlertsPage')}
-                  style={s.headerIconButton}
+                  hint={t('mobileWelcomePanel.opensTheAlertsPage')}
+                  mark={homeSummary?.alert ? 'warn' : undefined}
                   onPress={() => onNavigate('alerts')}
-                >
-                  <Ionicons
-                    name="notifications-outline"
-                    size={21}
-                    color={homeSummary?.alert ? colors.amber : colors.blue}
-                  />
-                  {homeSummary?.alert ? <View style={s.notificationDot} /> : null}
-                </Pressable>
+                />
                 {screen?.grant.call ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('mobileWelcomePanel.call', { resident })}
-                    accessibilityHint={t('mobileWelcomePanel.opensAConfirmationBeforeStarting')}
-                    disabled={(!canStartCall && !ongoingCall) || callPending}
-                    style={[
-                      s.headerIconButton,
-                      ongoingCall && s.callIconButtonBusy,
-                      !canStartCall && !ongoingCall && s.callIconButtonDisabled,
-                      callPending && s.callIconButtonDisabled,
-                    ]}
-                    onPress={() => {
-                      setCallError('');
-                      if (ongoingCall) setCallBusyOpen(true);
-                      else setCallConfirmOpen(true);
-                    }}
-                  >
-                    <Ionicons
-                      name="call-outline"
-                      size={21}
-                      color={ongoingCall ? colors.amber : canStartCall ? colors.ok : colors.ink3}
-                    />
-                  </Pressable>
-                ) : null}
-                <View
-                  accessible
-                  accessibilityRole="text"
-                  accessibilityLabel={connectionLabel}
-                  style={[
-                    s.connectionBadge,
-                    connectionAvailable ? s.connectedBadge : s.disconnectedBadge,
-                  ]}
-                >
-                  <View
-                    style={[
-                      s.connectionDot,
-                      connectionAvailable ? s.connectedDot : s.disconnectedDot,
-                    ]}
+                  <IconButton
+                    icon={Phone}
+                    label={t('mobileWelcomePanel.call', { resident })}
+                    hint={t('mobileWelcomePanel.opensAConfirmationBeforeStarting')}
+                    mark={ongoingCall ? 'ok' : undefined}
+                    disabled={!canStartCall && !ongoingCall}
+                    onPress={() => setCallSheet(ongoingCall ? 'ONGOING' : 'CONFIRM')}
                   />
-                  <Text
-                    style={[
-                      s.connectionBadgeText,
-                      connectionAvailable ? s.connectedBadgeText : s.disconnectedBadgeText,
-                    ]}
-                  >
-                    {connectionLabel}
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <Text style={s.subtitle}>
+                ) : null}
+              </>
+            }
+          />
+          <View style={styles.watch}>
+            <Text style={styles.watchText}>
               {t('mobileWelcomePanel.eliseIsWatchingOver', { resident })}
             </Text>
+            <StateText
+              tone={connectionAvailable ? 'ok' : 'alert'}
+              label={
+                connectionAvailable
+                  ? t('mobileWelcomePanel.online')
+                  : t('mobileWelcomePanel.offline')
+              }
+            />
           </View>
         </View>
 
-        {playingMedia ? (
-          <View style={s.infoLine}>
-            <View style={[s.infoIcon, s.tvInfoIcon]}>
-              <Ionicons name="tv-outline" size={18} color={colors.blue} />
-            </View>
-            <View style={s.infoCopy}>
-              <Text style={s.infoHeading}>{t('mobileWelcomePanel.nowPlayingOnTv')}</Text>
-              <Text style={s.infoTitle} numberOfLines={1}>
-                {playingTitle}
-              </Text>
-            </View>
-            <Ionicons name="play-circle" size={19} color={colors.blue} />
-          </View>
-        ) : null}
-        {nextAppointment ? (
-          <View style={s.infoLine}>
-            <View style={[s.infoIcon, s.appointmentInfoIcon]}>
-              <Ionicons name="medical-outline" size={18} color={colors.ok} />
-            </View>
-            <View style={s.infoCopy}>
-              <Text style={s.infoHeading}>
-                {t('mobileWelcomePanel.appointment', {
-                  appointmentDay,
-                })}
-              </Text>
-              <Text style={s.infoTitle} numberOfLines={1}>
-                {nextAppointment.title}
-              </Text>
-            </View>
-            <Text style={s.infoTime}>{appointmentTime}</Text>
-          </View>
-        ) : null}
-
-        {homeSummary ? (
-          <View style={s.card}>
-            <View style={s.cardHeader}>
-              <View style={[s.statusDot, homeSummary.alert && s.statusDotWarning]} />
-              <Text style={s.cardTitle}>{t('mobileWelcomePanel.rightNow')}</Text>
-              <Text style={s.timePill}>{time(homeSummary.to)}</Text>
-            </View>
-            <Text style={s.presenceText}>{presence}</Text>
-            {lastPresence ? <Text style={s.body}>{lastPresence}</Text> : null}
-            {homeSummary.alert ? (
-              <Pressable style={s.alertBanner} onPress={() => onNavigate('alerts')}>
-                <Ionicons name="alert-circle-outline" size={17} color={colors.amber} />
-                <Text style={s.alertBannerText}>
-                  {homeSummary.alert.title}
-                  {homeSummary.alert.roomName ? ` · ${homeSummary.alert.roomName}` : ''}
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.blue} />
-              </Pressable>
+        {playing || appointment ? (
+          <Card style={styles.lines}>
+            {playing ? (
+              <Row
+                first
+                icon={Tv}
+                title={playing}
+                detail={t('mobileWelcomePanel.nowPlayingOnTv')}
+                trailing={<CirclePlay size={22} strokeWidth={1.8} color={colors.ink3} />}
+              />
             ) : null}
-          </View>
-        ) : (
-          <View style={s.card}>
-            <Text style={s.cardTitle}>{t('mobileWelcomePanel.rightNow')}</Text>
-            <Text style={s.body}>{t('mobileWelcomePanel.homeInformationIsUnavailable')}</Text>
-          </View>
-        )}
+            {appointment ? (
+              <Row
+                first={!playing}
+                icon={CalendarHeart}
+                title={appointment.title}
+                detail={t('mobileWelcomePanel.appointment', { appointmentDay })}
+                trailing={<Text style={styles.time}>{time(appointment.startsAt)}</Text>}
+              />
+            ) : null}
+          </Card>
+        ) : null}
 
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <View style={s.statusDot} />
-            <Text style={s.cardTitle}>
-              {t('mobileWelcomePanel.sDay', { split: resident.split(/\s+/)[0] })}
-            </Text>
-          </View>
-          <Text style={s.bodyLarge}>{narrative}</Text>
-          <Pressable style={s.linkRow} onPress={() => onNavigate('activity')}>
-            <Text style={s.link}>{t('mobileWelcomePanel.viewAllActivity')}</Text>
-            <Ionicons name="chevron-forward" size={17} color={colors.blue} />
-          </Pressable>
-        </View>
-
-        <View style={[s.card, s.essentialsCard]}>
-          <Svg
-            pointerEvents="none"
-            width="100%"
-            height="100%"
-            style={StyleSheet.absoluteFill}
-            preserveAspectRatio="none"
-          >
-            <Defs>
-              <LinearGradient id="dailyEssentialsBackground" x1="0%" y1="100%" x2="100%" y2="0%">
-                <Stop offset="0%" stopColor={colors.surface} />
-                <Stop offset="100%" stopColor={colors.fill} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100%" height="100%" fill="url(#dailyEssentialsBackground)" />
-          </Svg>
-          <View style={s.cardHeader}>
-            <View style={[s.statusDot, s.essentialsDot]} />
-            <Text style={[s.cardTitle, s.essentialsTitle]}>
-              {t('mobileWelcomePanel.dailyEssentials')}
-            </Text>
-          </View>
-          {essentials.length ? (
-            <View style={s.sensorGrid}>
-              {essentials.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Pressable
-                    key={item.id}
-                    style={s.sensorCard}
-                    onPress={() => (item.roomId ? onNavigate('house') : onNavigate('house'))}
+        <Card rows={Boolean(homeSummary?.alert)}>
+          <CardTitle
+            title={t('mobileWelcomePanel.rightNow')}
+            action={homeSummary ? <Text style={styles.time}>{time(homeSummary.to)}</Text> : null}
+          />
+          {homeSummary ? (
+            <>
+              <Text style={styles.presence}>{presenceText(homeSummary)}</Text>
+              {latest && latestRoom ? (
+                <Text style={styles.detail}>
+                  {t('mobileWelcomePanel.lastDetectedInAt', {
+                    roomLabel: roomLabel(latestRoom),
+                    time: time(latest.occurredAt),
+                  })}
+                </Text>
+              ) : null}
+              {homeSummary.alert ? (
+                <View style={styles.alert}>
+                  <Row
+                    icon={TriangleAlert}
+                    title={homeSummary.alert.title}
+                    accessibilityLabel={[homeSummary.alert.title, homeSummary.alert.roomName]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    onPress={() => onNavigate('alerts')}
                   >
-                    <Icon size={30} strokeWidth={1.9} color={sensorToneColors[item.tone]} />
-                    <View style={s.sensorCopy}>
-                      <Text style={s.sensorTitle}>{item.title}</Text>
-                      <Text style={s.sensorValue}>{item.value}</Text>
-                      <Text style={s.sensorDetail}>{item.detail}</Text>
-                    </View>
-                    {item.available !== null ? (
-                      <View
-                        style={[
-                          s.healthDot,
-                          s.sensorHealthDot,
-                          { backgroundColor: item.available ? colors.okMid : colors.lineStrong },
-                        ]}
-                      />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
+                    <StateText
+                      tone="warn"
+                      label={homeSummary.alert.roomName || t('mobileWelcomePanel.alerts')}
+                    />
+                  </Row>
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <Text style={styles.text}>{t('mobileWelcomePanel.homeInformationIsUnavailable')}</Text>
+          )}
+          {homeSummary ? null : (
+            <Text style={styles.detail}>{caregiverPresenceCopy(null).detail}</Text>
+          )}
+        </Card>
+
+        <Card rows>
+          <CardTitle title={t('mobileWelcomePanel.sDay', { split: resident.split(/\s+/)[0] })} />
+          <Text style={[styles.text, styles.narrative]}>
+            {homeSummary
+              ? dayNarrative(homeSummary, todaySummary.data, previousSummary.data)
+              : t('mobileWelcomePanel.theDaySSummaryIs')}
+          </Text>
+          <Row
+            title={t('mobileWelcomePanel.viewAllActivity')}
+            onPress={() => onNavigate('activity')}
+          />
+        </Card>
+
+        <Card rows={marks.length > 0}>
+          <CardTitle title={t('mobileWelcomePanel.dailyEssentials')} />
+          {marks.length ? (
+            <View style={styles.marks}>
+              {marks.map((mark, index) => (
+                <Mark
+                  key={mark.id}
+                  mark={mark}
+                  line={index > 1}
+                  onPress={() => onNavigate('house')}
+                />
+              ))}
             </View>
           ) : (
-            <Text style={s.body}>{t('mobileWelcomePanel.dailyEssentialsWillAppearHere')}</Text>
+            <Text style={styles.text}>{t('mobileWelcomePanel.dailyEssentialsWillAppearHere')}</Text>
           )}
-        </View>
+        </Card>
 
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <Ionicons name="time-outline" size={18} color={colors.blue} />
-            <Text style={s.cardTitle}>{t('mobileWelcomePanel.latestEvents')}</Text>
-            <Pressable onPress={() => onNavigate('activity')}>
-              <Text style={s.link}>{t('mobileWelcomePanel.viewAll')}</Text>
-            </Pressable>
-          </View>
-          {recentEvents.map((item) => (
-            <EventRow key={item.id} item={item} timezone={timezone} />
+        <Card rows={recentEvents.length > 0}>
+          <CardTitle
+            title={t('mobileWelcomePanel.latestEvents')}
+            action={
+              <TextAction
+                label={t('mobileWelcomePanel.viewAll')}
+                onPress={() => onNavigate('activity')}
+              />
+            }
+          />
+          {recentEvents.map((item, index) => (
+            <Row
+              key={item.id}
+              first={index === 0}
+              icon={capabilityIcon(item.capability)}
+              title={`${capabilityLabel(item.capability)} · ${roomOf(item)}`}
+              detail={friendlyValue(item.payload) ?? relativeTime(item.occurredAt)}
+              trailing={<Text style={styles.time}>{time(item.occurredAt)}</Text>}
+            />
           ))}
-          {!recentEvents.length ? (
-            <Text style={s.body}>{t('mobileWelcomePanel.noRecentEvents')}</Text>
-          ) : null}
-        </View>
-      </ScrollView>
-      <Modal
-        visible={callConfirmOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCallConfirmOpen(false)}
-      >
-        <View style={s.callModalRoot}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileWelcomePanel.closeCallConfirmation')}
-            style={s.callModalScrim}
-            onPress={() => setCallConfirmOpen(false)}
-          />
-          <View style={s.callModalCard}>
-            <View style={s.callModalIcon}>
-              <Ionicons name="videocam-outline" size={22} color={colors.blue} />
-            </View>
-            <Text style={s.callModalTitle}>{`${t('mobileWelcomePanel.call2')} ${resident} ?`}</Text>
-            <Text style={s.callModalBody}>
-              {t('mobileWelcomePanel.theCallWillStartFrom', { resident })}
-            </Text>
-            {callError ? (
-              <Text accessibilityRole="alert" style={s.callModalError}>
-                {callError}
-              </Text>
-            ) : null}
-            <View style={s.callModalActions}>
-              <Pressable
-                disabled={callPending}
-                style={[
-                  s.callModalButton,
-                  s.callModalCancel,
-                  callPending && s.callModalButtonDisabled,
-                ]}
-                onPress={() => setCallConfirmOpen(false)}
-              >
-                <Text style={s.callModalCancelText}>{t('mobileWelcomePanel.cancel')}</Text>
-              </Pressable>
-              <Pressable
-                disabled={!canStartCall || callPending}
-                style={[
-                  s.callModalButton,
-                  s.callModalConfirm,
-                  (!canStartCall || callPending) && s.callModalButtonDisabled,
-                ]}
-                onPress={() => void launchCall()}
-              >
-                <Text style={s.callModalConfirmText}>
-                  {callPending ? t('mobileWelcomePanel.starting') : t('mobileWelcomePanel.confirm')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-      <Modal
-        visible={callBusyOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCallBusyOpen(false)}
-      >
-        <View style={s.callModalRoot}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileWelcomePanel.close')}
-            style={s.callModalScrim}
-            onPress={() => setCallBusyOpen(false)}
-          />
-          <View style={s.callModalCard}>
-            <View style={[s.callModalIcon, s.callModalIconBusy]}>
-              <Ionicons name="call-outline" size={22} color={colors.amber} />
-            </View>
-            <Text style={s.callModalTitle}>{t('mobileWelcomePanel.aCallIsInProgress')}</Text>
-            <Text style={s.callModalBody}>
-              {ongoingCall
-                ? ongoingCallIsMine
-                  ? t('mobileWelcomePanel.yourCallIsStillOpen', {
-                      resident,
-                      time: time(ongoingCall.createdAt),
-                    })
-                  : t('mobileWelcomePanel.someoneIsCalling', {
-                      name: ongoingCall.name,
-                      resident,
-                      time: time(ongoingCall.createdAt),
-                    })
-                : t('mobileWelcomePanel.theCallHasEnded')}
-            </Text>
-            {callError ? (
-              <Text accessibilityRole="alert" style={s.callModalError}>
-                {callError}
-              </Text>
-            ) : null}
-            <View style={s.callModalActions}>
-              {ongoingCall && ongoingCallIsMine ? (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={callEnding}
-                    style={[
-                      s.callModalButton,
-                      s.callModalCancel,
-                      callEnding && s.callModalButtonDisabled,
-                    ]}
-                    onPress={() => void endOngoingCall()}
-                  >
-                    <Text style={s.callModalCancelText}>
-                      {callEnding
-                        ? t('mobileWelcomePanel.endingTheCall')
-                        : t('mobileWelcomePanel.endTheCall')}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={callEnding}
-                    style={[
-                      s.callModalButton,
-                      s.callModalConfirm,
-                      callEnding && s.callModalButtonDisabled,
-                    ]}
-                    onPress={() => {
-                      setCallBusyOpen(false);
-                      onRejoinCall();
-                    }}
-                  >
-                    <Text style={s.callModalConfirmText}>{t('mobileWelcomePanel.rejoin')}</Text>
-                  </Pressable>
-                </>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  style={[s.callModalButton, s.callModalConfirm]}
-                  onPress={() => setCallBusyOpen(false)}
-                >
-                  <Text style={s.callModalConfirmText}>{t('mobileWelcomePanel.close')}</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        </View>
-      </Modal>
+          {recentEvents.length ? null : (
+            <Text style={styles.text}>{t('mobileWelcomePanel.noRecentEvents')}</Text>
+          )}
+        </Card>
+      </TabScreen>
+      {callSheet === 'CONFIRM' ? (
+        <CallConfirmSheet
+          resident={resident}
+          ready={canStartCall}
+          onStart={onStartCall}
+          onClose={() => setCallSheet(null)}
+        />
+      ) : null}
+      {callSheet === 'ONGOING' ? (
+        <OngoingCallSheet
+          text={
+            ongoingCall
+              ? ongoingCall.userId === currentUserId
+                ? t('mobileWelcomePanel.yourCallIsStillOpen', {
+                    resident,
+                    time: time(new Date(ongoingCall.createdAt).toISOString()),
+                  })
+                : t('mobileWelcomePanel.someoneIsCalling', {
+                    name: ongoingCall.name,
+                    resident,
+                    time: time(new Date(ongoingCall.createdAt).toISOString()),
+                  })
+              : t('mobileWelcomePanel.theCallHasEnded')
+          }
+          mine={Boolean(ongoingCall && ongoingCall.userId === currentUserId)}
+          onEnd={onEndOngoingCall}
+          onRejoin={onRejoinCall}
+          onClose={() => setCallSheet(null)}
+        />
+      ) : null}
     </>
   );
 }
 
-function EventRow({ item, timezone }: { item: ActivityItem; timezone: string }) {
-  const icon =
-    item.capability === 'contact'
-      ? 'enter-outline'
-      : item.capability === 'temperature'
-        ? 'thermometer-outline'
-        : item.capability === 'humidity'
-          ? 'water-outline'
-          : item.capability === 'button'
-            ? 'radio-button-on-outline'
-            : ['motion', 'occupancy', 'person_presence'].includes(item.capability)
-              ? 'walk-outline'
-              : 'pulse-outline';
+/** What the television shows now, if it plays something. */
+function playingOnTv(screen: ScreenSnapshot | undefined) {
+  const playback = screen?.state.playback;
+  if (!screen?.online || screen.state.call || !playback?.mediaId) return null;
+  if (playback.paused || playback.asleep) return null;
+  const media = screen.state.media.find(({ id }) => id === playback.mediaId);
+  if (!media) return null;
   return (
-    <View style={s.eventRow}>
-      <View style={s.eventIcon}>
-        <Ionicons name={icon} size={17} color={colors.blue} />
-      </View>
-      <View style={s.flex}>
-        <Text style={s.eventTitle}>
-          {capabilityLabel(item.capability)} · {roomOf(item)}
-        </Text>
-        <Text style={s.caption}>
-          {friendlyValue(item.payload) ?? relativeTime(item.occurredAt)}
-        </Text>
-      </View>
-      <Text style={s.caption}>
-        {new Date(item.occurredAt).toLocaleTimeString(dateLocale(), {
-          timeZone: timezone,
-          hour: '2-digit',
-          minute: '2-digit',
-        })}
-      </Text>
-    </View>
+    media.title.trim() ||
+    (media.kind === 'photo'
+      ? t('mobileWelcomePanel.photoSlideshow')
+      : t('mobileWelcomePanel.nowPlaying'))
   );
 }
+
+/** The next appointment of today or tomorrow. */
+function nextAppointment(schedule: ScheduleItem[], now: Date, timezone: string) {
+  const today = dateKeyInZone(now, timezone);
+  const tomorrow = shiftDate(today, 1);
+  return schedule
+    .filter((item) => {
+      if (item.type !== 'APPOINTMENT') return false;
+      const startsAt = Date.parse(item.startsAt);
+      if (!Number.isFinite(startsAt)) return false;
+      const endsAt = item.endsAt ? Date.parse(item.endsAt) : startsAt;
+      const day = dateKeyInZone(new Date(startsAt), timezone);
+      return endsAt >= now.getTime() && (day === today || day === tomorrow);
+    })
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+}
+
+function Mark({ mark, line, onPress }: { mark: Landmark; line: boolean; onPress: () => void }) {
+  const Icon = mark.icon;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${mark.title}. ${mark.value}. ${mark.detail}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.mark, line && styles.markLine, pressed && styles.pressed]}
+    >
+      <View style={styles.markHead}>
+        <Icon size={22} strokeWidth={1.8} color={colors.ink2} />
+        {mark.available === null ? null : (
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: mark.available ? colors.okMid : colors.lineStrong },
+            ]}
+          />
+        )}
+      </View>
+      <Text style={styles.markTitle}>{mark.title}</Text>
+      <Text style={[styles.markValue, mark.available === null && styles.markWaiting]}>
+        {mark.value}
+      </Text>
+      <Text style={styles.markDetail}>{mark.detail}</Text>
+    </Pressable>
+  );
+}
+
+function CallConfirmSheet({
+  resident,
+  ready,
+  onStart,
+  onClose,
+}: {
+  resident: string;
+  ready: boolean;
+  onStart: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const start = async () => {
+    if (!ready || pending) return;
+    setPending(true);
+    setError('');
+    try {
+      await onStart();
+      onClose();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('mobileWelcomePanel.theCallCouldNotBe'));
+      setPending(false);
+    }
+  };
+  return (
+    <BottomSheet
+      title={`${t('mobileWelcomePanel.call2')} ${resident} ?`}
+      closeLabel={t('mobileWelcomePanel.closeCallConfirmation')}
+      locked={pending}
+      onClose={onClose}
+      footer={
+        <>
+          <PrimaryButton
+            label={pending ? t('mobileWelcomePanel.starting') : t('mobileWelcomePanel.confirm')}
+            disabled={!ready || pending}
+            onPress={() => void start()}
+          />
+          <SecondaryButton
+            label={t('mobileWelcomePanel.cancel')}
+            disabled={pending}
+            onPress={onClose}
+          />
+        </>
+      }
+    >
+      <Text style={styles.text}>{t('mobileWelcomePanel.theCallWillStartFrom', { resident })}</Text>
+      <SheetError text={error} />
+    </BottomSheet>
+  );
+}
+
+/** A call is already running: rejoin it or end it when it is ours, else know who is calling. */
+function OngoingCallSheet({
+  text,
+  mine,
+  onEnd,
+  onRejoin,
+  onClose,
+}: {
+  text: string;
+  mine: boolean;
+  onEnd: () => Promise<void>;
+  onRejoin: () => void;
+  onClose: () => void;
+}) {
+  const [ending, setEnding] = useState(false);
+  const [error, setError] = useState('');
+  const end = async () => {
+    if (ending) return;
+    setEnding(true);
+    setError('');
+    try {
+      await onEnd();
+      onClose();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : t('mobileWelcomePanel.theCallCouldNotBeEnded'),
+      );
+      setEnding(false);
+    }
+  };
+  return (
+    <BottomSheet
+      title={t('mobileWelcomePanel.aCallIsInProgress')}
+      closeLabel={t('mobileWelcomePanel.close')}
+      locked={ending}
+      onClose={onClose}
+      footer={
+        mine ? (
+          <>
+            <PrimaryButton
+              label={t('mobileWelcomePanel.rejoin')}
+              disabled={ending}
+              onPress={() => {
+                onClose();
+                onRejoin();
+              }}
+            />
+            <SecondaryButton
+              label={
+                ending ? t('mobileWelcomePanel.endingTheCall') : t('mobileWelcomePanel.endTheCall')
+              }
+              disabled={ending}
+              onPress={() => void end()}
+            />
+          </>
+        ) : (
+          <PrimaryButton label={t('mobileWelcomePanel.close')} onPress={onClose} />
+        )
+      }
+    >
+      <Text style={styles.text}>{text}</Text>
+      <SheetError text={error} />
+    </BottomSheet>
+  );
+}
+
+function SheetError({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <Text accessibilityRole="alert" style={styles.error}>
+      {text}
+    </Text>
+  );
+}
+
 function capabilityLabel(capability: string) {
   return (
     (
@@ -1029,224 +526,27 @@ function capabilityLabel(capability: string) {
     )[capability] ?? capability
   );
 }
-const s = StyleSheet.create({
-  scroll: { padding: 18, paddingBottom: 34, gap: 12, backgroundColor: colors.ground },
-  infoLine: {
-    minHeight: 58,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    backgroundColor: colors.surface,
-  },
-  infoIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tvInfoIcon: { backgroundColor: colors.blueSoft },
-  appointmentInfoIcon: { backgroundColor: colors.okSoft },
-  infoCopy: { flex: 1, gap: 2 },
-  infoHeading: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  infoTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  infoTime: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  header: { gap: 10 },
-  headerCopy: { gap: 3 },
-  greetingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  flex: { flex: 1 },
-  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  greeting: { color: colors.ink, flexShrink: 1, fontSize: 29 },
-  connectionBadge: {
-    alignItems: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    flexShrink: 0,
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  connectedBadge: { backgroundColor: colors.okSoft, borderColor: colors.okLine },
-  disconnectedBadge: { backgroundColor: colors.alertSoft, borderColor: colors.alertLine },
-  connectionBadgeText: { fontSize: 13, fontWeight: '600' },
-  connectedBadgeText: { color: colors.ok },
-  disconnectedBadgeText: { color: colors.alert },
-  connectionDot: { width: 8, height: 8, borderRadius: 4 },
-  connectedDot: { backgroundColor: colors.okMid },
-  disconnectedDot: { backgroundColor: colors.alert },
-  headerIconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1,
-    borderColor: colors.okLine,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  notificationDot: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.surface,
-    backgroundColor: colors.alert,
-  },
-  callIconButtonDisabled: { opacity: 0.5 },
-  callIconButtonBusy: { borderColor: colors.amber, backgroundColor: colors.warnSoft },
-  callModalRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22 },
-  callModalScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(8, 27, 46, 0.48)',
-  },
-  callModalCard: {
-    width: '100%',
-    maxWidth: 370,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 20,
-    alignItems: 'center',
-    gap: 11,
-    backgroundColor: colors.surface,
-  },
-  callModalIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  callModalIconBusy: { backgroundColor: colors.warnSoft },
-  callModalTitle: { color: colors.ink, textAlign: 'center', fontSize: 22 },
-  callModalBody: { color: colors.ink3, textAlign: 'center', fontSize: 14, lineHeight: 22 },
-  callModalError: {
-    width: '100%',
-    padding: 9,
-    borderRadius: 10,
-    color: colors.alert,
-    backgroundColor: colors.alertSoft,
-    fontSize: 13,
-  },
-  callModalActions: { width: '100%', flexDirection: 'row', gap: 8, marginTop: 2 },
-  callModalButton: {
-    minHeight: 44,
-    flex: 1,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  callModalButtonDisabled: { opacity: 0.5 },
-  callModalCancel: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.ground },
-  callModalConfirm: { backgroundColor: colors.navy },
-  callModalCancelText: { color: colors.ink, fontSize: 14, fontWeight: '600' },
-  callModalConfirmText: { color: colors.onDark, fontSize: 14, fontWeight: '600' },
-  subtitle: { color: colors.ink3, fontSize: 14 },
-  caption: { color: colors.ink3, fontSize: 13, lineHeight: 18 },
-  card: {
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    gap: 11,
-  },
-  essentialsCard: {
-    overflow: 'hidden',
-    borderColor: colors.line,
-    backgroundColor: colors.fill,
-  },
-  essentialsTitle: { color: colors.blue },
-  essentialsDot: {
-    backgroundColor: colors.okMid,
-    shadowColor: colors.ink,
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  cardHeader: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '600' },
-  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.okMid },
-  statusDotWarning: { backgroundColor: colors.amber },
-  timePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 11,
-    color: colors.blue,
-    backgroundColor: colors.blueSoft,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  presenceText: { color: colors.ink, fontSize: 22, lineHeight: 30 },
-  body: { color: colors.ink3, fontSize: 13, lineHeight: 21 },
-  bodyLarge: { color: colors.ink3, fontSize: 14, lineHeight: 23 },
-  alertBanner: {
-    minHeight: 41,
-    paddingHorizontal: 10,
-    borderRadius: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: colors.warnSoft,
-  },
-  alertBannerText: { flex: 1, color: colors.warn, fontSize: 13, fontWeight: '600' },
-  linkRow: {
-    minHeight: 33,
-    marginTop: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  link: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  sensorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  sensorCard: {
-    width: '48%',
-    minHeight: 89,
-    padding: 11,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  sensorCopy: { alignSelf: 'stretch', minWidth: 0 },
-  sensorTitle: { color: colors.ink2, fontSize: 14, fontWeight: '600', lineHeight: 19 },
-  sensorValue: { marginTop: 3, color: colors.ink3, fontSize: 13, lineHeight: 18 },
-  sensorDetail: { marginTop: 2, color: colors.ink3, fontSize: 13, lineHeight: 16 },
-  healthDot: { width: 7, height: 7, borderRadius: 4 },
-  sensorHealthDot: { position: 'absolute', right: 11, top: 12 },
-  eventRow: {
-    minHeight: 53,
-    paddingVertical: 7,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  eventIcon: {
-    width: 33,
-    height: 33,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  eventTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+
+const styles = StyleSheet.create({
+  head: { gap: 6 },
+  watch: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  watchText: { flex: 1, color: colors.ink3, fontSize: 16, lineHeight: 23 },
+  lines: { paddingVertical: 4 },
+  time: { color: colors.ink3, fontSize: 15, lineHeight: 24, fontVariant: ['tabular-nums'] },
+  presence: { color: colors.ink, fontSize: 24, lineHeight: 31, fontWeight: '600' },
+  detail: { marginTop: 4, color: colors.ink3, fontSize: 15, lineHeight: 21 },
+  text: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
+  narrative: { marginBottom: 12 },
+  alert: { marginTop: 14 },
+  marks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 },
+  mark: { flexBasis: '45%', flexGrow: 1, paddingTop: 12, paddingBottom: 14 },
+  markLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  markHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  markTitle: { marginTop: 8, color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  markValue: { color: colors.ink, fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  markWaiting: { color: colors.ink3, fontWeight: '500' },
+  markDetail: { color: colors.ink3, fontSize: 14, lineHeight: 19 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  pressed: { opacity: 0.55 },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
 });

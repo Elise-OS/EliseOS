@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import type {
   AlertRuleSettings,
   MembershipRole,
@@ -7,7 +6,23 @@ import type {
 } from '@elise/contracts';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Activity,
+  BellRing,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  FileText,
+  Info,
+  KeyRound,
+  LogOut,
+  Settings2,
+  ShieldCheck,
+  Smartphone,
+  Users,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 import {
   Alert,
   Linking as NativeLinking,
@@ -15,7 +30,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
 } from 'react-native';
 import { mobileApi, type SimulationScenario } from '../api';
@@ -33,7 +47,11 @@ import { canManageBox } from './box-health-view';
 import { dateLocale, type Language, t } from '../i18n';
 import { LanguageList } from '../i18n/LanguagePicker';
 import { useTabBarPadding } from './tabBarSpace';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors } from '../theme';
+import { PickerButton, useDateTimePicker } from '../ui/date-time';
+import { fieldInput } from '../ui/Field';
+import { Card, CardTitle, PageTitle, Row, StateText, Toggle, type Tone } from '../ui/panel';
 import { Text, TextInput } from '../ui/Text';
 
 type SettingsSection =
@@ -57,9 +75,10 @@ const HEALTH_PLACES: BoxHealthPlace[] = ['zigbee', 'sensors', 'remote-access'];
 
 const timeText = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-const timeMinute = (value: string) => {
-  const [hours = 0, minutes = 0] = value.split(':').map(Number);
-  return Math.max(0, Math.min(1439, hours * 60 + minutes));
+const minuteDate = (minute: number) => {
+  const date = new Date();
+  date.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+  return date;
 };
 
 export function MobileSettingsPanel({
@@ -124,6 +143,7 @@ export function MobileSettingsPanel({
   const [pushStatus, setPushStatus] = useState<PushRegistrationStatus | null>(null);
   const [healthRefreshSignal, setHealthRefreshSignal] = useState(0);
   const [healthRefreshing, setHealthRefreshing] = useState(false);
+  const picker = useDateTimePicker();
 
   const sectionTitle =
     section === 'heatwave'
@@ -327,6 +347,19 @@ export function MobileSettingsPanel({
     }
   };
 
+  const remoteState: { label: string; tone: Tone } = !remoteStatus
+    ? { label: t('mobileSettingsPanel.checking'), tone: 'neutral' }
+    : remoteStatus.state === 'READY'
+      ? { label: t('mobileSettingsPanel.activeAndPrivate'), tone: 'ok' }
+      : remoteStatus.state === 'SIGNED_OUT'
+        ? { label: t('mobileSettingsPanel.notConnected'), tone: 'neutral' }
+        : remoteStatus.state === 'UNAVAILABLE'
+          ? { label: t('mobileSettingsPanel.unavailable'), tone: 'neutral' }
+          : { label: t('mobileSettingsPanel.needsAttention'), tone: 'warn' };
+  const signOutLabel = demoMode
+    ? t('mobileSettingsPanel.exitDemo')
+    : t('mobileSettingsPanel.signOut');
+
   return (
     <>
       <ScrollView
@@ -344,381 +377,254 @@ export function MobileSettingsPanel({
           ) : undefined
         }
       >
-        <View style={s.hero}>
-          <View style={s.heroHeadingRow}>
-            <View style={s.heroHeadingCopy}>
-              <Text style={s.heroEyebrow}>ÉLISE OS</Text>
-              <Text style={s.heroTitle}>{sectionTitle}</Text>
-            </View>
-          </View>
-          <Text style={s.heroSubtitle}>{sectionSubtitle}</Text>
-        </View>
+        <PageTitle
+          title={sectionTitle}
+          detail={sectionSubtitle}
+          onBack={
+            section === 'general'
+              ? undefined
+              : () => setSection(section === 'legal' ? 'about' : 'general')
+          }
+          backLabel={
+            section === 'legal'
+              ? t('mobileSettingsPanel.backToAbout')
+              : t('mobileSettingsPanel.backToSettings')
+          }
+        />
+
         {section === 'general' ? (
           <>
-            <View style={s.settingsDisclosure}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: generalExpanded }}
-                style={s.settingsDisclosureHeader}
-                onPress={() => setGeneralExpanded((expanded) => !expanded)}
+            <Card style={s.list}>
+              <Disclosure
+                first
+                icon={Settings2}
+                title={t('mobileSettingsPanel.general')}
+                detail={t('mobileSettingsPanel.applicationPreferences')}
+                expanded={generalExpanded}
+                onToggle={() => setGeneralExpanded((expanded) => !expanded)}
               >
-                <View style={s.cardIcon}>
-                  <Ionicons name="settings-outline" size={19} color={colors.blue} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={s.eyebrow}>{t('mobileSettingsPanel.applicationPreferences')}</Text>
-                  <Text style={s.cardTitle}>{t('mobileSettingsPanel.general')}</Text>
-                </View>
-                <Ionicons
-                  name={generalExpanded ? 'chevron-down' : 'chevron-forward'}
-                  size={19}
-                  color={colors.ink3}
-                />
-              </Pressable>
-              {generalExpanded ? (
-                <View style={s.settingsDisclosureBody}>
-                  <View style={s.languageSetting}>
-                    <Text style={s.cardTitle}>{t('mobileSettingsPanel.interfaceLanguage')}</Text>
-                    <Text style={s.body}>
-                      {t('mobileSettingsPanel.chooseTheLanguageEliseUses')}
-                    </Text>
+                <View style={s.group}>
+                  <Text style={s.label}>{t('mobileSettingsPanel.interfaceLanguage')}</Text>
+                  <Text style={s.body}>{t('mobileSettingsPanel.chooseTheLanguageEliseUses')}</Text>
+                  <View style={s.languages}>
                     <LanguageList
                       value={locale}
                       onChange={onLocaleChange}
                       label={t('mobileSettingsPanel.interfaceLanguage')}
                     />
                   </View>
-                  <MobileWeatherCard
-                    server={server}
-                    token={token}
-                    locale={locale}
-                    snapshot={screen}
-                    onChanged={onScreenUpdated}
-                  />
                 </View>
+                <MobileWeatherCard
+                  server={server}
+                  token={token}
+                  locale={locale}
+                  snapshot={screen}
+                  onChanged={onScreenUpdated}
+                />
+              </Disclosure>
+              <HeatwaveSettingsRow
+                server={server}
+                token={token}
+                onPress={() => setSection('heatwave')}
+              />
+              {canManage ? (
+                <Row
+                  icon={KeyRound}
+                  title={t('zigbeeKey.tab')}
+                  detail={t('zigbeeKey.intro')}
+                  onPress={() => setSection('zigbee')}
+                />
               ) : null}
-            </View>
-            <HeatwaveSettingsRow
-              server={server}
-              token={token}
-              onPress={() => setSection('heatwave')}
-            />
-            {canManage ? (
-              <Pressable
-                accessibilityRole="button"
-                style={s.settingsNavRow}
-                onPress={() => setSection('zigbee')}
-              >
-                <View style={[s.cardIcon, s.homeLandmarksIcon]}>
-                  <Ionicons name="key-outline" size={19} color={colors.blue} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={s.eyebrow}>{t('zigbeeKey.eyebrow')}</Text>
-                  <Text style={s.cardTitle}>{t('zigbeeKey.tab')}</Text>
-                  <Text style={s.body}>{t('zigbeeKey.intro')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-              </Pressable>
-            ) : null}
-            {canManage ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('boxHealth.settingsRow.title')}
-                accessibilityHint={t('boxHealth.settingsRow.body')}
-                style={s.settingsNavRow}
-                onPress={() => setSection('health')}
-              >
-                <View style={[s.cardIcon, s.healthSettingsIcon]}>
-                  <Ionicons name="pulse-outline" size={19} color={colors.ok} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={s.eyebrow}>{t('boxHealth.settingsRow.eyebrow')}</Text>
-                  <Text style={s.cardTitle}>{t('boxHealth.settingsRow.title')}</Text>
-                  <Text style={s.body}>{t('boxHealth.settingsRow.body')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsNavRow}
-              onPress={() => onOpenPage('people')}
-            >
-              <View style={[s.cardIcon, s.peopleSettingsIcon]}>
-                <Ionicons name="people-outline" size={19} color={colors.blue} />
-              </View>
-              <View style={s.flex}>
-                <Text style={s.cardTitle}>{t('mobileSettingsPanel.people')}</Text>
-                <Text style={s.body}>{t('mobileSettingsPanel.manageTrustedPeopleAndTheir')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsNavRow}
-              onPress={() => setSection('rules')}
-            >
-              <View style={[s.cardIcon, s.homeLandmarksIcon]}>
-                <Ionicons name="notifications-outline" size={19} color={colors.blue} />
-              </View>
-              <View style={s.flex}>
-                <Text style={s.eyebrow}>{t('mobileSettingsPanel.homeLandmarks')}</Text>
-                <Text style={s.cardTitle}>{t('mobileSettingsPanel.situationsToFlag')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsNavRow}
-              onPress={() => setSection('notifications')}
-            >
-              <View style={[s.cardIcon, s.notificationSettingsIcon]}>
-                <Ionicons name="phone-portrait-outline" size={19} color={colors.blue} />
-              </View>
-              <View style={s.flex}>
-                <Text style={s.eyebrow}>{t('mobileSettingsPanel.accountNotifications')}</Text>
-                <Text style={s.cardTitle}>{t('mobileSettingsPanel.pushNotifications')}</Text>
-                <Text style={s.body}>{t('mobileSettingsPanel.fallsSmokeWaterLeaksAnd')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-            </Pressable>
-            {canManage ? (
-              <Card
-                title={t('mobileSettingsPanel.remoteAccess')}
-                icon="shield-checkmark-outline"
-                collapsible
-                expanded={remoteExpanded}
-                onToggle={() => setRemoteExpanded((expanded) => !expanded)}
-                badge={
-                  remoteStatus
-                    ? remoteStatus.state === 'READY'
-                      ? t('mobileSettingsPanel.activeAndPrivate')
-                      : remoteStatus.state === 'SIGNED_OUT'
-                        ? t('mobileSettingsPanel.notConnected')
-                        : remoteStatus.state === 'UNAVAILABLE'
-                          ? t('mobileSettingsPanel.unavailable')
-                          : t('mobileSettingsPanel.needsAttention')
-                    : t('mobileSettingsPanel.checking')
-                }
-              >
-                <Text style={s.body}>{t('mobileSettingsPanel.useEliseAwayFromHome')}</Text>
-                {remoteStatus?.state === 'UNAVAILABLE' ? (
-                  <Text style={s.notice}>
-                    {t('mobileSettingsPanel.privateAccessIsNotAvailable')}
-                  </Text>
-                ) : null}
-                {remoteStatus?.state === 'SIGNED_OUT' ? (
-                  <Text style={s.body}>{t('mobileSettingsPanel.linkEliseToYourFamily')}</Text>
-                ) : null}
-                {remoteStatus?.state === 'AUTHORIZING' ? (
-                  <Text style={s.body}>
-                    {t('mobileSettingsPanel.approveTheTailscaleConnectionApproval')}
-                  </Text>
-                ) : null}
-                {remoteStatus?.state === 'CONFIGURING' ? (
-                  <Text style={s.body}>{t('mobileSettingsPanel.openThePrivateLinkTo')}</Text>
-                ) : null}
-                {remoteStatus?.remoteUrl ? (
-                  <>
-                    <View style={s.linkBox}>
-                      <Text style={s.caption}>{t('mobileSettingsPanel.privateAddress')}</Text>
-                      <Text selectable style={s.linkText}>
-                        {remoteStatus.remoteUrl}
-                      </Text>
-                    </View>
-                    {remoteStatus.keyExpiresAt ? (
-                      <Text style={s.caption}>
-                        {t('mobileSettingsPanel.keyValidUntil')}{' '}
-                        {new Date(remoteStatus.keyExpiresAt).toLocaleDateString(dateLocale())}
-                      </Text>
-                    ) : null}
-                    <Pressable
-                      disabled={pingBusy}
-                      style={[s.smallButton, pingBusy && s.disabled]}
-                      onPress={() => void pingRemote()}
-                    >
-                      <Text style={s.smallButtonText}>
-                        {pingBusy
-                          ? t('mobileSettingsPanel.testing')
-                          : t('mobileSettingsPanel.testConnection')}
-                      </Text>
-                    </Pressable>
-                  </>
-                ) : null}
-                {localGateway && remoteStatus?.state === 'SIGNED_OUT' ? (
-                  <ActionButton
-                    label={t('mobileSettingsPanel.enablePrivateAccess')}
-                    disabled={remoteBusy}
-                    onPress={() => void runRemoteAction('connect')}
-                  />
-                ) : null}
-                {localGateway && remoteStatus?.state === 'CONFIGURING' ? (
-                  <ActionButton
-                    label={t('mobileSettingsPanel.finishSetup')}
-                    disabled={remoteBusy}
-                    onPress={() => void runRemoteAction('enable')}
-                  />
-                ) : null}
-                {localGateway && remoteStatus?.remoteUrl ? (
-                  <ActionButton
-                    label={t('mobileSettingsPanel.disableEliseAccess')}
-                    outline
-                    disabled={remoteBusy}
-                    onPress={() =>
-                      Alert.alert(t('mobileSettingsPanel.disableRemoteAccess'), undefined, [
-                        { text: t('mobileSettingsPanel.cancel'), style: 'cancel' },
-                        {
-                          text: t('mobileSettingsPanel.disable'),
-                          style: 'destructive',
-                          onPress: () => void runRemoteAction('disable'),
-                        },
-                      ])
-                    }
-                  />
-                ) : null}
-                {remoteStatus?.authUrl ? (
-                  <ActionButton
-                    label={t('mobileSettingsPanel.openTailscale')}
-                    outline
-                    onPress={() => void Linking.openURL(remoteStatus.authUrl!)}
-                  />
-                ) : null}
-                {remoteNotice ? <Text style={s.notice}>{remoteNotice}</Text> : null}
-                <Text style={s.caption}>{t('mobileSettingsPanel.toInviteSomeoneCreateTheir')}</Text>
-              </Card>
-            ) : null}
+              {canManage ? (
+                <Row
+                  icon={Activity}
+                  title={t('boxHealth.settingsRow.title')}
+                  detail={t('boxHealth.settingsRow.body')}
+                  onPress={() => setSection('health')}
+                />
+              ) : null}
+              <Row
+                icon={Users}
+                title={t('mobileSettingsPanel.people')}
+                detail={t('mobileSettingsPanel.manageTrustedPeopleAndTheir')}
+                onPress={() => onOpenPage('people')}
+              />
+              <Row
+                icon={BellRing}
+                title={t('mobileSettingsPanel.situationsToFlag')}
+                detail={t('mobileSettingsPanel.homeLandmarks')}
+                onPress={() => setSection('rules')}
+              />
+              <Row
+                icon={Smartphone}
+                title={t('mobileSettingsPanel.pushNotifications')}
+                detail={t('mobileSettingsPanel.fallsSmokeWaterLeaksAnd')}
+                onPress={() => setSection('notifications')}
+              />
+              {canManage ? (
+                <Disclosure
+                  icon={ShieldCheck}
+                  title={t('mobileSettingsPanel.remoteAccess')}
+                  state={remoteState}
+                  expanded={remoteExpanded}
+                  onToggle={() => setRemoteExpanded((expanded) => !expanded)}
+                >
+                  <Text style={s.body}>{t('mobileSettingsPanel.useEliseAwayFromHome')}</Text>
+                  {remoteStatus?.state === 'UNAVAILABLE' ? (
+                    <Text style={s.notice}>
+                      {t('mobileSettingsPanel.privateAccessIsNotAvailable')}
+                    </Text>
+                  ) : null}
+                  {remoteStatus?.state === 'SIGNED_OUT' ? (
+                    <Text style={s.body}>{t('mobileSettingsPanel.linkEliseToYourFamily')}</Text>
+                  ) : null}
+                  {remoteStatus?.state === 'AUTHORIZING' ? (
+                    <Text style={s.body}>
+                      {t('mobileSettingsPanel.approveTheTailscaleConnectionApproval')}
+                    </Text>
+                  ) : null}
+                  {remoteStatus?.state === 'CONFIGURING' ? (
+                    <Text style={s.body}>{t('mobileSettingsPanel.openThePrivateLinkTo')}</Text>
+                  ) : null}
+                  {remoteStatus?.remoteUrl ? (
+                    <>
+                      <View>
+                        <Text style={s.body}>{t('mobileSettingsPanel.privateAddress')}</Text>
+                        <Text selectable style={s.address}>
+                          {remoteStatus.remoteUrl}
+                        </Text>
+                        {remoteStatus.keyExpiresAt ? (
+                          <Text style={s.body}>
+                            {t('mobileSettingsPanel.keyValidUntil')}{' '}
+                            {new Date(remoteStatus.keyExpiresAt).toLocaleDateString(dateLocale())}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <SecondaryButton
+                        label={
+                          pingBusy
+                            ? t('mobileSettingsPanel.testing')
+                            : t('mobileSettingsPanel.testConnection')
+                        }
+                        disabled={pingBusy}
+                        onPress={() => void pingRemote()}
+                      />
+                    </>
+                  ) : null}
+                  {localGateway && remoteStatus?.state === 'SIGNED_OUT' ? (
+                    <PrimaryButton
+                      label={t('mobileSettingsPanel.enablePrivateAccess')}
+                      disabled={remoteBusy}
+                      onPress={() => void runRemoteAction('connect')}
+                    />
+                  ) : null}
+                  {localGateway && remoteStatus?.state === 'CONFIGURING' ? (
+                    <PrimaryButton
+                      label={t('mobileSettingsPanel.finishSetup')}
+                      disabled={remoteBusy}
+                      onPress={() => void runRemoteAction('enable')}
+                    />
+                  ) : null}
+                  {localGateway && remoteStatus?.remoteUrl ? (
+                    <SecondaryButton
+                      label={t('mobileSettingsPanel.disableEliseAccess')}
+                      disabled={remoteBusy}
+                      onPress={() =>
+                        Alert.alert(t('mobileSettingsPanel.disableRemoteAccess'), undefined, [
+                          { text: t('mobileSettingsPanel.cancel'), style: 'cancel' },
+                          {
+                            text: t('mobileSettingsPanel.disable'),
+                            style: 'destructive',
+                            onPress: () => void runRemoteAction('disable'),
+                          },
+                        ])
+                      }
+                    />
+                  ) : null}
+                  {remoteStatus?.authUrl ? (
+                    <SecondaryButton
+                      label={t('mobileSettingsPanel.openTailscale')}
+                      onPress={() => void Linking.openURL(remoteStatus.authUrl!)}
+                    />
+                  ) : null}
+                  {remoteNotice ? <Notice>{remoteNotice}</Notice> : null}
+                  <Text style={s.body}>{t('mobileSettingsPanel.toInviteSomeoneCreateTheir')}</Text>
+                </Disclosure>
+              ) : null}
+            </Card>
 
             {scenarios.length ? (
-              <Card
-                eyebrow={t('mobileSettingsPanel.demoMode')}
-                title={t('mobileSettingsPanel.testASituation')}
-                icon="pulse-outline"
-              >
-                <Text style={s.body}>{t('mobileSettingsPanel.theseScenariosFollowTheSame')}</Text>
-                {scenarios.map((scenario) => (
-                  <Pressable
+              <Card rows>
+                <CardTitle
+                  title={t('mobileSettingsPanel.testASituation')}
+                  detail={t('mobileSettingsPanel.theseScenariosFollowTheSame')}
+                />
+                {scenarios.map((scenario, index) => (
+                  <Row
                     key={scenario.id}
-                    style={s.scenario}
+                    first={index === 0}
+                    title={scenario.title}
+                    detail={scenario.description}
                     disabled={Boolean(runningScenario)}
                     onPress={() => void runScenario(scenario)}
-                  >
-                    <View style={s.flex}>
-                      <Text style={s.cardTitle}>{scenario.title}</Text>
-                      <Text style={s.body}>{scenario.description}</Text>
-                    </View>
-                    <Text style={s.smallButtonText}>
-                      {runningScenario === scenario.id
-                        ? t('mobileSettingsPanel.simulating')
-                        : t('mobileSettingsPanel.run')}
-                    </Text>
-                  </Pressable>
+                    trailing={
+                      <Text style={s.link}>
+                        {runningScenario === scenario.id
+                          ? t('mobileSettingsPanel.simulating')
+                          : t('mobileSettingsPanel.run')}
+                      </Text>
+                    }
+                  />
                 ))}
-                {simulationNotice ? <Text style={s.notice}>{simulationNotice}</Text> : null}
+                {simulationNotice ? <Notice>{simulationNotice}</Notice> : null}
               </Card>
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsNavRow}
-              onPress={() => setSection('about')}
-            >
-              <View style={s.cardIcon}>
-                <Ionicons name="information-circle-outline" size={19} color={colors.blue} />
-              </View>
-              <View style={s.flex}>
-                <Text style={s.cardTitle}>{t('mobileSettingsPanel.about')}</Text>
-                <Text style={s.body}>{t('mobileSettingsPanel.learnAboutEliseOsAnd')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-            </Pressable>
+            <Card style={s.list}>
+              <Row
+                first
+                icon={Info}
+                title={t('mobileSettingsPanel.about')}
+                detail={t('mobileSettingsPanel.learnAboutEliseOsAnd')}
+                onPress={() => setSection('about')}
+              />
+            </Card>
           </>
         ) : null}
 
-        {section === 'heatwave' ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('general')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
-            </Pressable>
-            <HeatwavePanel server={server} token={token} />
-          </>
-        ) : null}
+        {section === 'heatwave' ? <HeatwavePanel server={server} token={token} /> : null}
 
-        {section === 'zigbee' ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('general')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
-            </Pressable>
-            <MobileZigbeeKeyPanel server={server} token={token} />
-          </>
-        ) : null}
+        {section === 'zigbee' ? <MobileZigbeeKeyPanel server={server} token={token} /> : null}
 
         {section === 'health' && canManage ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('general')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
-            </Pressable>
-            <MobileBoxHealthPanel
-              server={server}
-              token={token}
-              refreshSignal={healthRefreshSignal}
-              onRefreshingChange={setHealthRefreshing}
-              places={HEALTH_PLACES}
-              onOpenPlace={openHealthPlace}
-            />
-          </>
+          <MobileBoxHealthPanel
+            server={server}
+            token={token}
+            refreshSignal={healthRefreshSignal}
+            onRefreshingChange={setHealthRefreshing}
+            places={HEALTH_PLACES}
+            onOpenPlace={openHealthPlace}
+          />
         ) : null}
 
         {section === 'rules' ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('general')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
-            </Pressable>
-            {!canManage ? (
-              <Card
-                eyebrow={t('mobileSettingsPanel.homeLandmarks')}
+          !canManage || !rules ? (
+            <Card>
+              <CardTitle
                 title={t('mobileSettingsPanel.situationsToFlag')}
-                icon="notifications-outline"
-              >
-                <Text style={s.notice}>
-                  {t('mobileSettingsPanel.onlyAnAdministratorCanChange')}
-                </Text>
-              </Card>
-            ) : !rules ? (
-              <Card
-                eyebrow={t('mobileSettingsPanel.homeLandmarks')}
-                title={t('mobileSettingsPanel.situationsToFlag')}
-                icon="notifications-outline"
-              >
-                <Text style={s.body}>{t('mobileSettingsPanel.loadingAlertRules')}</Text>
-              </Card>
-            ) : (
-              <Card
-                eyebrow={t('mobileSettingsPanel.homeLandmarks')}
-                title={t('mobileSettingsPanel.situationsToFlag')}
-                icon="notifications-outline"
-              >
-                <Text style={s.body}>
-                  {t('mobileSettingsPanel.chooseSimpleThresholdsEliseExplains')}
-                </Text>
+                detail={
+                  canManage
+                    ? t('mobileSettingsPanel.loadingAlertRules')
+                    : t('mobileSettingsPanel.onlyAnAdministratorCanChange')
+                }
+              />
+            </Card>
+          ) : (
+            <>
+              <Card rows>
+                <CardTitle
+                  title={t('mobileSettingsPanel.situationsToFlag')}
+                  detail={t('mobileSettingsPanel.chooseSimpleThresholdsEliseExplains')}
+                />
                 <RuleToggle
                   title={t('mobileSettingsPanel.changesFromLearnedRoutines')}
                   detail={t('mobileSettingsPanel.availableAfter14ReliableDays')}
@@ -819,27 +725,40 @@ export function MobileSettingsPanel({
                     })
                   }
                 />
-                <View style={s.timeRow}>
-                  <Field
-                    label={t('mobileSettingsPanel.nightBegins')}
-                    value={timeText(rules.nightActivity.startMinute)}
-                    onChange={(value) =>
-                      setRules({
-                        ...rules,
-                        nightActivity: { ...rules.nightActivity, startMinute: timeMinute(value) },
-                      })
-                    }
-                  />
-                  <Field
-                    label={t('mobileSettingsPanel.nightEnds')}
-                    value={timeText(rules.nightActivity.endMinute)}
-                    onChange={(value) =>
-                      setRules({
-                        ...rules,
-                        nightActivity: { ...rules.nightActivity, endMinute: timeMinute(value) },
-                      })
-                    }
-                  />
+                <View style={s.times}>
+                  {(['startMinute', 'endMinute'] as const).map((edge) => {
+                    const label =
+                      edge === 'startMinute'
+                        ? t('mobileSettingsPanel.nightBegins')
+                        : t('mobileSettingsPanel.nightEnds');
+                    return (
+                      <View key={edge} style={s.time}>
+                        <Text style={s.body}>{label}</Text>
+                        <View style={s.timeField}>
+                          <PickerButton
+                            label={label}
+                            value={timeText(rules.nightActivity[edge])}
+                            icon={Clock}
+                            onPress={() =>
+                              picker.ask({
+                                value: minuteDate(rules.nightActivity[edge]),
+                                mode: 'time',
+                                title: label,
+                                onPick: (date) =>
+                                  setRules({
+                                    ...rules,
+                                    nightActivity: {
+                                      ...rules.nightActivity,
+                                      [edge]: date.getHours() * 60 + date.getMinutes(),
+                                    },
+                                  }),
+                              })
+                            }
+                          />
+                        </View>
+                      </View>
+                    );
+                  })}
                 </View>
                 <NumberField
                   label={t('mobileSettingsPanel.minimumMovements')}
@@ -893,42 +812,33 @@ export function MobileSettingsPanel({
                     setRules({ ...rules, lowBattery: { ...rules.lowBattery, percent: value } })
                   }
                 />
-                {rulesNotice ? <Text style={s.notice}>{rulesNotice}</Text> : null}
-                <ActionButton
-                  label={
-                    rulesBusy
-                      ? t('mobileSettingsPanel.saving')
-                      : t('mobileSettingsPanel.saveAlertRules')
-                  }
-                  disabled={rulesBusy}
-                  onPress={() => void saveRules()}
-                />
               </Card>
-            )}
-          </>
+              {rulesNotice ? <Notice>{rulesNotice}</Notice> : null}
+              <PrimaryButton
+                label={
+                  rulesBusy
+                    ? t('mobileSettingsPanel.saving')
+                    : t('mobileSettingsPanel.saveAlertRules')
+                }
+                disabled={rulesBusy}
+                onPress={() => void saveRules()}
+              />
+            </>
+          )
         ) : null}
 
         {section === 'notifications' ? (
           <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('general')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
-            </Pressable>
-            <Card
-              eyebrow={t('mobileSettingsPanel.devicePermission')}
-              title={t('mobileSettingsPanel.receivePushNotifications')}
-              icon="phone-portrait-outline"
-            >
-              <Text style={s.body}>{t('mobileSettingsPanel.alertsAndNewJournalEntries')}</Text>
+            <Card style={s.block}>
+              <CardTitle
+                title={t('mobileSettingsPanel.receivePushNotifications')}
+                detail={t('mobileSettingsPanel.alertsAndNewJournalEntries')}
+              />
               {demoMode ? (
                 <Text style={s.notice}>{t('mobileSettingsPanel.theDemoCannotSendReal')}</Text>
               ) : (
                 <>
-                  <ActionButton
+                  <PrimaryButton
                     label={
                       pushBusy
                         ? t('mobileSettingsPanel.checking')
@@ -938,45 +848,41 @@ export function MobileSettingsPanel({
                     onPress={() => void enablePushOnDevice()}
                   />
                   {pushStatus === 'permission-denied' ? (
-                    <ActionButton
+                    <SecondaryButton
                       label={t('mobileSettingsPanel.openPhoneSettings')}
-                      outline
                       onPress={() => void NativeLinking.openSettings()}
                     />
                   ) : null}
                 </>
               )}
-              {pushNotice ? <Text style={s.notice}>{pushNotice}</Text> : null}
-              {notificationNotice ? <Text style={s.notice}>{notificationNotice}</Text> : null}
+              {pushNotice ? <Notice>{pushNotice}</Notice> : null}
+              {notificationNotice ? <Notice>{notificationNotice}</Notice> : null}
             </Card>
             {notificationPreferencesLoading ? (
-              <Card
-                title={t('mobileSettingsPanel.notificationPreferences')}
-                icon="notifications-outline"
-              >
-                <Text style={s.body}>{t('mobileSettingsPanel.loading')}</Text>
+              <Card>
+                <CardTitle
+                  title={t('mobileSettingsPanel.notificationPreferences')}
+                  detail={t('mobileSettingsPanel.loading')}
+                />
               </Card>
             ) : notificationPreferencesError || !notificationPreferences ? (
-              <Card
-                title={t('mobileSettingsPanel.notificationPreferences')}
-                icon="notifications-outline"
-              >
-                <Text style={s.notice}>
-                  {t('mobileSettingsPanel.notificationPreferencesCouldNotBe')}
-                </Text>
-                <ActionButton
+              <Card style={s.block}>
+                <CardTitle
+                  title={t('mobileSettingsPanel.notificationPreferences')}
+                  detail={t('mobileSettingsPanel.notificationPreferencesCouldNotBe')}
+                />
+                <SecondaryButton
                   label={t('mobileSettingsPanel.tryAgain')}
                   onPress={() => void loadNotificationPreferences()}
                 />
               </Card>
             ) : (
               <>
-                <Card
-                  eyebrow={t('mobileSettingsPanel.homeAlerts')}
-                  title={t('mobileSettingsPanel.safety')}
-                  icon="shield-checkmark-outline"
-                >
-                  <Text style={s.body}>{t('mobileSettingsPanel.chooseWhichSafetyAlertsTo')}</Text>
+                <Card rows>
+                  <CardTitle
+                    title={t('mobileSettingsPanel.safety')}
+                    detail={t('mobileSettingsPanel.chooseWhichSafetyAlertsTo')}
+                  />
                   <RuleToggle
                     title={t('mobileSettingsPanel.fallDetection')}
                     detail={t('mobileSettingsPanel.whenAFallIsDetected')}
@@ -999,12 +905,11 @@ export function MobileSettingsPanel({
                     onChange={(value) => void updateNotificationPreference('waterLeak', value)}
                   />
                 </Card>
-                <Card
-                  eyebrow={t('mobileSettingsPanel.liaisonJournal')}
-                  title={t('mobileSettingsPanel.newEntries')}
-                  icon="book-outline"
-                >
-                  <Text style={s.body}>{t('mobileSettingsPanel.aNotificationIsSentFor')}</Text>
+                <Card rows>
+                  <CardTitle
+                    title={t('mobileSettingsPanel.newEntries')}
+                    detail={t('mobileSettingsPanel.aNotificationIsSentFor')}
+                  />
                   <RuleToggle
                     title={t('mobileSettingsPanel.newMessage')}
                     detail={t('mobileSettingsPanel.messagesAddedToTheLiaison')}
@@ -1029,67 +934,46 @@ export function MobileSettingsPanel({
 
         {section === 'about' ? (
           <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('general')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToSettings')}</Text>
-            </Pressable>
-            <View style={s.aboutActions}>
-              <Pressable
-                accessibilityRole="button"
-                style={s.settingsNavRow}
+            <Card style={s.list}>
+              <Row
+                first
+                icon={ShieldCheck}
+                title={t('mobileSettingsPanel.privacyPolicy')}
+                detail={t('mobileSettingsPanel.dataProcessingAndRetention')}
                 onPress={() => void Linking.openURL(privacyPolicyUrl)}
-              >
-                <View style={s.cardIcon}>
-                  <Ionicons name="shield-checkmark-outline" size={19} color={colors.blue} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={s.cardTitle}>{t('mobileSettingsPanel.privacyPolicy')}</Text>
-                  <Text style={s.body}>{t('mobileSettingsPanel.dataProcessingAndRetention')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                style={s.settingsNavRow}
+              />
+              <Row
+                icon={FileText}
+                title={t('mobileSettingsPanel.legalInformation')}
+                detail={t('mobileSettingsPanel.publisherLicenceAndAppleEula')}
                 onPress={() => setSection('legal')}
-              >
-                <View style={s.cardIcon}>
-                  <Ionicons name="document-text-outline" size={19} color={colors.blue} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={s.cardTitle}>{t('mobileSettingsPanel.legalInformation')}</Text>
-                  <Text style={s.body}>
-                    {t('mobileSettingsPanel.publisherLicenceAndAppleEula')}
+              />
+            </Card>
+            <Card>
+              <CardTitle
+                title="Élise OS"
+                detail={t('mobileSettingsPanel.eliseBringsTogetherCuesFrom')}
+                action={
+                  <Text
+                    accessibilityLabel={`${t('mobileSettingsPanel.appVersion')} ${appVersion}`}
+                    style={s.version}
+                  >
+                    v{appVersion}
                   </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={19} color={colors.ink3} />
-              </Pressable>
-            </View>
-            <Card
-              eyebrow={t('mobileSettingsPanel.appVersion')}
-              title="Élise OS"
-              icon="heart-outline"
-              badge={`v${appVersion}`}
-            >
-              <Text style={s.body}>{t('mobileSettingsPanel.eliseBringsTogetherCuesFrom')}</Text>
+                }
+              />
             </Card>
-            <Card
-              eyebrow={t('mobileSettingsPanel.privacy')}
-              title={t('mobileSettingsPanel.localProcessing')}
-              icon="home-outline"
-            >
-              <Text style={s.body}>{t('mobileSettingsPanel.householdEventsAreProcessedOn')}</Text>
+            <Card>
+              <CardTitle
+                title={t('mobileSettingsPanel.localProcessing')}
+                detail={t('mobileSettingsPanel.householdEventsAreProcessedOn')}
+              />
             </Card>
-            <Card
-              eyebrow={t('mobileSettingsPanel.pleaseNote')}
-              title={t('mobileSettingsPanel.inAnEmergencyCall112')}
-              icon="information-circle-outline"
-            >
-              <Text style={s.notice}>{t('mobileSettingsPanel.eliseIsNeitherAMedical')}</Text>
+            <Card>
+              <CardTitle
+                title={t('mobileSettingsPanel.inAnEmergencyCall112')}
+                detail={t('mobileSettingsPanel.eliseIsNeitherAMedical')}
+              />
             </Card>
             <MobilePartnerRibbon locale={locale} />
           </>
@@ -1097,43 +981,30 @@ export function MobileSettingsPanel({
 
         {section === 'legal' ? (
           <>
-            <Pressable
-              accessibilityRole="button"
-              style={s.settingsBack}
-              onPress={() => setSection('about')}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.blue} />
-              <Text style={s.settingsBackLabel}>{t('mobileSettingsPanel.backToAbout')}</Text>
-            </Pressable>
-            <Card
-              eyebrow={t('mobileSettingsPanel.projectPublisher')}
-              title="Élise OS"
-              icon="person-circle-outline"
-            >
-              <Text style={s.body}>{t('mobileSettingsPanel.eliseOsIsAnIndependently')}</Text>
-              <Text style={s.body}>contact@paulbreton.dev</Text>
-              <ActionButton
+            <Card style={s.block}>
+              <CardTitle
+                title="Élise OS"
+                detail={t('mobileSettingsPanel.eliseOsIsAnIndependently')}
+              />
+              <Text style={s.label}>contact@paulbreton.dev</Text>
+              <SecondaryButton
                 label={t('mobileSettingsPanel.contactTheProjectLead')}
-                outline
                 onPress={() => void Linking.openURL('mailto:contact@paulbreton.dev')}
               />
             </Card>
-            <Card
-              eyebrow={t('mobileSettingsPanel.softwareLicence')}
-              title="AGPL-3.0-only"
-              icon="code-slash-outline"
-            >
-              <Text style={s.body}>{t('mobileSettingsPanel.eliseOsIsOpenSource')}</Text>
+            <Card>
+              <CardTitle
+                title="AGPL-3.0-only"
+                detail={t('mobileSettingsPanel.eliseOsIsOpenSource')}
+              />
             </Card>
-            <Card
-              eyebrow={t('mobileSettingsPanel.appStoreTerms')}
-              title={t('mobileSettingsPanel.appleStandardEula')}
-              icon="document-text-outline"
-            >
-              <Text style={s.body}>{t('mobileSettingsPanel.forAppsDistributedThroughThe')}</Text>
-              <ActionButton
+            <Card style={s.block}>
+              <CardTitle
+                title={t('mobileSettingsPanel.appleStandardEula')}
+                detail={t('mobileSettingsPanel.forAppsDistributedThroughThe')}
+              />
+              <SecondaryButton
                 label={t('mobileSettingsPanel.readAppleSStandardEula')}
-                outline
                 onPress={() =>
                   void Linking.openURL(
                     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
@@ -1141,134 +1012,79 @@ export function MobileSettingsPanel({
                 }
               />
             </Card>
-            <Text style={s.caption}>© Élise OS · Paul Breton</Text>
+            <Text style={s.body}>© Élise OS · Paul Breton</Text>
           </>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            demoMode ? t('mobileSettingsPanel.exitDemo') : t('mobileSettingsPanel.signOut')
-          }
-          style={[s.settingsNavRow, s.logoutSettingsRow]}
-          onPress={onLogout}
-        >
-          <View style={[s.cardIcon, s.logoutSettingsIcon]}>
-            <Ionicons name="log-out-outline" size={19} color={colors.alert} />
-          </View>
-          <View style={s.flex}>
-            <Text style={[s.cardTitle, s.logoutSettingsTitle]}>
-              {demoMode ? t('mobileSettingsPanel.exitDemo') : t('mobileSettingsPanel.signOut')}
-            </Text>
-            <Text style={s.body}>{t('mobileSettingsPanel.signOutOnThisDevice')}</Text>
-          </View>
-        </Pressable>
+        <Card style={s.list}>
+          <Row
+            first
+            danger
+            icon={LogOut}
+            title={signOutLabel}
+            detail={t('mobileSettingsPanel.signOutOnThisDevice')}
+            accessibilityLabel={signOutLabel}
+            trailing={null}
+            onPress={onLogout}
+          />
+        </Card>
       </ScrollView>
+      {picker.sheet}
     </>
   );
 }
 
-function Card({
-  eyebrow,
+/** A row that opens its content just below it, in the same card. */
+function Disclosure({
+  icon: Icon,
   title,
-  icon,
-  badge,
-  collapsible = false,
-  expanded = false,
+  detail,
+  state,
+  expanded,
+  first = false,
   onToggle,
   children,
-}: React.PropsWithChildren<{
-  eyebrow?: string;
+}: PropsWithChildren<{
+  icon: LucideIcon;
   title: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  badge?: string;
-  collapsible?: boolean;
-  expanded?: boolean;
-  onToggle?: () => void;
+  detail?: string;
+  state?: { label: string; tone: Tone };
+  expanded: boolean;
+  first?: boolean;
+  onToggle: () => void;
 }>) {
-  const headerContent = (
-    <>
-      <View style={s.cardIcon}>
-        <Ionicons name={icon} size={19} color={colors.blue} />
-      </View>
-      <View style={s.flex}>
-        {eyebrow ? <Text style={s.eyebrow}>{eyebrow}</Text> : null}
-        <Text style={s.cardTitle}>{title}</Text>
-      </View>
-      {badge ? <Text style={s.badge}>{badge}</Text> : null}
-    </>
+  const Chevron = expanded ? ChevronDown : ChevronRight;
+  return (
+    <View style={!first && s.rule}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[title, detail ?? state?.label].filter(Boolean).join('. ')}
+        accessibilityState={{ expanded }}
+        style={({ pressed }) => [s.disclosure, pressed && s.dimmed]}
+        onPress={onToggle}
+      >
+        <Icon size={22} strokeWidth={1.8} color={colors.ink2} />
+        <View style={s.flex}>
+          <Text style={s.label}>{title}</Text>
+          {detail ? <Text style={s.body}>{detail}</Text> : null}
+          {state ? <StateText {...state} /> : null}
+        </View>
+        <Chevron size={18} color={colors.ink4} />
+      </Pressable>
+      {expanded ? <View style={s.disclosed}>{children}</View> : null}
+    </View>
   );
+}
 
+/** What just happened, said to a screen reader too. */
+function Notice({ children }: PropsWithChildren) {
   return (
-    <View style={s.card}>
-      {collapsible ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          style={s.cardHeader}
-          onPress={onToggle}
-        >
-          {headerContent}
-          <Ionicons
-            name={expanded ? 'chevron-down' : 'chevron-forward'}
-            size={19}
-            color={colors.ink3}
-          />
-        </Pressable>
-      ) : (
-        <View style={s.cardHeader}>{headerContent}</View>
-      )}
-      {!collapsible || expanded ? <View style={s.cardBody}>{children}</View> : null}
-    </View>
+    <Text accessibilityLiveRegion="polite" style={s.notice}>
+      {children}
+    </Text>
   );
 }
-function ActionButton({
-  label,
-  onPress,
-  disabled = false,
-  outline = false,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  outline?: boolean;
-}) {
-  return (
-    <Pressable
-      disabled={disabled}
-      style={[s.action, outline && s.actionOutline, disabled && s.disabled]}
-      onPress={onPress}
-    >
-      <Text style={[s.actionLabel, outline && s.actionLabelOutline]}>{label}</Text>
-    </Pressable>
-  );
-}
-function Field({
-  label,
-  value,
-  onChange,
-  secure = false,
-  autoCapitalize = 'sentences',
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  secure?: boolean;
-  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
-}) {
-  return (
-    <View style={s.field}>
-      <Text style={s.fieldLabel}>{label}</Text>
-      <TextInput
-        style={s.input}
-        value={value}
-        onChangeText={onChange}
-        secureTextEntry={secure}
-        autoCapitalize={autoCapitalize}
-      />
-    </View>
-  );
-}
+
 function RuleToggle({
   title,
   detail,
@@ -1283,24 +1099,14 @@ function RuleToggle({
   disabled?: boolean;
 }) {
   return (
-    <View style={s.ruleRow}>
-      <View style={s.flex}>
-        <Text style={s.cardTitle}>{title}</Text>
-        <Text style={s.body}>{detail}</Text>
-      </View>
-      <Switch
-        disabled={disabled}
-        accessibilityLabel={title}
-        accessibilityHint={detail}
-        value={value}
-        onValueChange={onChange}
-        style={disabled ? s.disabled : undefined}
-        trackColor={{ false: colors.fill2, true: colors.okMid }}
-        thumbColor={colors.surface}
-      />
-    </View>
+    <Row
+      title={title}
+      detail={detail}
+      trailing={<Toggle label={title} value={value} disabled={disabled} onChange={onChange} />}
+    />
   );
 }
+
 function NumberField({
   label,
   value,
@@ -1328,9 +1134,10 @@ function NumberField({
   };
   return (
     <View style={s.numberRow}>
-      <Text style={s.body}>{label}</Text>
+      <Text style={[s.body, s.flex]}>{label}</Text>
       <TextInput
-        style={s.numberInput}
+        accessibilityLabel={label}
+        style={[fieldInput, s.numberInput]}
         value={draft}
         keyboardType="number-pad"
         onChangeText={setDraft}
@@ -1339,190 +1146,39 @@ function NumberField({
     </View>
   );
 }
+
 const s = StyleSheet.create({
-  scroll: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 28,
-    gap: 12,
-    backgroundColor: colors.ground,
+  flex: { flex: 1, minWidth: 0 },
+  scroll: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  list: { paddingVertical: 6 },
+  block: { gap: 12 },
+  group: { gap: 4 },
+  label: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  body: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  notice: { paddingVertical: 6, color: colors.ink2, fontSize: 15, lineHeight: 21 },
+  link: { color: colors.blue, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  version: {
+    color: colors.ink3,
+    fontSize: 15,
+    lineHeight: 24,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
-  hero: { gap: 5 },
-  heroHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroHeadingCopy: { minWidth: 0, flex: 1 },
-  heroEyebrow: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  heroTitle: {
-    marginTop: 4,
-    color: colors.ink,
-    fontSize: 28,
-    flexShrink: 1,
-  },
-  heroSubtitle: { fontSize: 16, lineHeight: 23, color: colors.ink3, flexShrink: 1 },
-  eyebrow: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  card: {
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  settingsDisclosure: {
-    overflow: 'hidden',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  settingsDisclosureHeader: {
-    minHeight: 76,
-    padding: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  settingsDisclosureBody: {
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    gap: 12,
-  },
-  languageSetting: {
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    gap: 8,
-  },
-  settingsNavRow: {
-    minHeight: 76,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.surface,
-  },
-  logoutSettingsRow: { borderColor: colors.alertLine },
-  logoutSettingsIcon: { backgroundColor: colors.alertSoft },
-  logoutSettingsTitle: { color: colors.alert },
-  aboutActions: { gap: 9 },
-  peopleSettingsIcon: { backgroundColor: colors.okSoft },
-  homeLandmarksIcon: { backgroundColor: colors.warnSoft },
-  notificationSettingsIcon: { backgroundColor: colors.fill2 },
-  healthSettingsIcon: { backgroundColor: colors.okSoft },
-  settingsBack: {
-    alignSelf: 'flex-start',
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  settingsBackLabel: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cardIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.fill2,
-  },
-  flex: { flex: 1 },
-  cardTitle: { marginTop: 4, color: colors.ink, fontSize: 16, fontWeight: '600' },
-  badge: {
-    maxWidth: 100,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    overflow: 'hidden',
-    borderRadius: 12,
-    color: colors.ok,
-    backgroundColor: colors.okSoft,
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  cardBody: { marginTop: 14, gap: 11 },
-  body: { color: colors.ink3, fontSize: 13, lineHeight: 21 },
-  caption: { color: colors.ink3, fontSize: 13, lineHeight: 18 },
-  notice: {
-    padding: 10,
-    borderRadius: 10,
-    color: colors.alert,
-    backgroundColor: colors.warnSoft,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  smallButton: {
-    minHeight: 35,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.fill2,
-  },
-  smallButtonText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  linkBox: { padding: 11, borderRadius: 11, backgroundColor: colors.fill, gap: 4 },
-  linkText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  action: {
-    minHeight: 43,
-    paddingHorizontal: 13,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.navy,
-  },
-  actionOutline: { borderWidth: 1, borderColor: colors.navy, backgroundColor: colors.surface },
-  actionLabel: { color: colors.onDark, fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  actionLabelOutline: { color: colors.blue },
-  disabled: { opacity: 0.45 },
-  field: { gap: 5 },
-  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  input: {
-    minHeight: 42,
-    paddingHorizontal: 11,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    color: colors.ink,
-    fontSize: 13,
-  },
-  ruleRow: {
-    minHeight: 62,
-    paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  numberRow: {
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  numberInput: {
-    width: 85,
-    minHeight: 38,
-    paddingHorizontal: 8,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: colors.line,
-    color: colors.ink,
-    textAlign: 'center',
-    backgroundColor: colors.surface,
-    fontSize: 14,
-  },
-  timeRow: { flexDirection: 'row', gap: 10 },
-  scenario: {
+  address: { color: colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  rule: { borderTopWidth: 1, borderTopColor: colors.line },
+  dimmed: { opacity: 0.55 },
+  disclosure: {
     minHeight: 60,
-    paddingVertical: 9,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 14,
   },
+  disclosed: { paddingTop: 4, paddingBottom: 18, gap: 14 },
+  languages: { marginHorizontal: -18 },
+  numberRow: { paddingBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  numberInput: { width: 84, textAlign: 'center' },
+  times: { paddingBottom: 14, flexDirection: 'row', gap: 10 },
+  time: { flex: 1, gap: 6 },
+  timeField: { flexDirection: 'row' },
 });

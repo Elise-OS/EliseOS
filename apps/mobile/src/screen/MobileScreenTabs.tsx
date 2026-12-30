@@ -9,21 +9,53 @@ import type {
   TvChannel,
   TvChannelId,
 } from '@elise/contracts';
-import { Ionicons } from '@expo/vector-icons';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  AlarmClock,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CircleMinus,
+  CirclePlay,
+  Clock,
+  Headphones,
+  ImagePlus,
+  Images,
+  MessageSquareText,
+  Minus,
+  Play,
+  Plus,
+  Radio,
+  Search,
+  Trash2,
+  Tv,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { mobileApi, type ScreenRadioStation } from '../api';
 import type { SavedServer } from '../discovery/types';
-import { MobileDateTimePicker } from '../MobileDateTimePicker';
 import { activeServerUrl } from '../discovery/helpers';
 import { dateLocale } from '../locale';
 import { t } from '../i18n';
 import { MobileScreenPrograms } from './MobileScreenPrograms';
 import { TvChannelLogo } from './TvChannelLogo';
-import { colors } from '../theme';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
+import { colors, radius } from '../theme';
+import { PickerButton, useDateTimePicker } from '../ui/date-time';
+import { fieldInput } from '../ui/Field';
+import { Card, CardTitle, Chips, EmptyText, IconButton, TextAction } from '../ui/panel';
 import { Text, TextInput } from '../ui/Text';
 
 const messageEmojis = ['❤️', '😊', '🥰', '😘', '🌸', '☀️', '🎂', '👏', '💐', '👋', '✨', '☕'];
@@ -70,11 +102,7 @@ export function MobileScreenTabs({
   const [photoCaption, setPhotoCaption] = useState('');
   const [photoScheduleAt, setPhotoScheduleAt] = useState<Date | null>(null);
   const [messageScheduleAt, setMessageScheduleAt] = useState<Date | null>(null);
-  const [activePicker, setActivePicker] = useState<{
-    target: ScheduleTarget;
-    mode: ScheduleMode;
-  } | null>(null);
-  const [pickerDraft, setPickerDraft] = useState(() => new Date(Date.now() + 60 * 60 * 1000));
+  const picker = useDateTimePicker();
   const [slideshowDraft, setSlideshowDraft] = useState<number | null>(null);
   const [messages, setMessages] = useState<string[]>(['']);
   const [messageIndex, setMessageIndex] = useState(0);
@@ -98,25 +126,25 @@ export function MobileScreenTabs({
     {
       id: 'album' as const,
       title: t('mobileScreenTabs.albumTab'),
-      icon: 'images-outline' as const,
+      icon: Images,
       allowed: canControl,
     },
     {
       id: 'messages' as const,
       title: t('mobileScreenTabs.messages'),
-      icon: 'chatbubble-ellipses-outline' as const,
+      icon: MessageSquareText,
       allowed: canMessage,
     },
     {
       id: 'medias' as const,
       title: t('mobileScreenTabs.media'),
-      icon: 'play-circle-outline' as const,
+      icon: CirclePlay,
       allowed: canControl,
     },
     {
       id: 'programs' as const,
       title: t('mobileScreenPrograms.tab'),
-      icon: 'alarm-outline' as const,
+      icon: AlarmClock,
       allowed: canControl,
     },
   ].filter((tab) => tab.allowed);
@@ -143,29 +171,12 @@ export function MobileScreenTabs({
     }
     setScheduledValue(target, next);
   };
-  const openSchedulePicker = (target: ScheduleTarget, mode: ScheduleMode) => {
-    const value = scheduledValue(target) ?? new Date(Date.now() + 60 * 60 * 1000);
-    const onChange = (_event: unknown, selected?: Date) => {
-      if (selected) applyPickerValue(target, mode, selected);
-    };
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value,
-        mode,
-        display: mode === 'date' ? 'calendar' : 'clock',
-        is24Hour: true,
-        onChange,
-      });
-      return;
-    }
-    setPickerDraft(value);
-    setActivePicker({ target, mode });
-  };
-  const confirmPicker = () => {
-    if (!activePicker) return;
-    applyPickerValue(activePicker.target, activePicker.mode, pickerDraft);
-    setActivePicker(null);
-  };
+  const openSchedulePicker = (target: ScheduleTarget, mode: ScheduleMode) =>
+    picker.ask({
+      value: scheduledValue(target) ?? new Date(Date.now() + 60 * 60 * 1000),
+      mode,
+      onPick: (value) => applyPickerValue(target, mode, value),
+    });
 
   const incomingMessages = screenState?.messages?.length
     ? screenState.messages
@@ -455,32 +466,91 @@ export function MobileScreenTabs({
     : [];
   const youtubeIsValid = Boolean(youtubeVideoId(youtubeUrl.trim()));
 
+  const canPlay = !busy && Boolean(snapshot?.online);
+  const followed = (podcast: ScreenPodcastSearchResult) =>
+    (screenState?.podcasts ?? []).some((item) => item.id === podcast.id);
+  const stepSlideshow = (step: 1 | -1) => {
+    const index = slideshowOptions.indexOf(currentSpeed) + step;
+    setSlideshowDraft(slideshowOptions[Math.min(slideshowOptions.length - 1, Math.max(0, index))]);
+  };
+  /** Play and remove, at the end of the line of something already saved. */
+  const savedActions = (media: ScreenMedia, playLabel: string, removeLabel: string) => (
+    <>
+      <IconButton
+        plain
+        icon={Play}
+        label={playLabel}
+        disabled={!canPlay}
+        onPress={() => void playMedia(media)}
+      />
+      <IconButton
+        plain
+        icon={Trash2}
+        label={removeLabel}
+        disabled={busy}
+        onPress={() => void removeMedia(media)}
+      />
+    </>
+  );
+  const podcastLine = (
+    podcast: ScreenPodcastSearchResult,
+    detail: string,
+    first: boolean,
+    follow?: ReactNode,
+  ) => {
+    const open = selectedPodcast?.id === podcast.id;
+    return (
+      <MediaLine
+        key={podcast.id}
+        first={first}
+        icon={Headphones}
+        artworkUrl={podcast.artworkUrl}
+        title={podcast.title}
+        detail={detail}
+        onPress={() => togglePodcast(podcast)}
+      >
+        <IconButton
+          plain
+          icon={open ? ChevronUp : ChevronDown}
+          label={t(
+            open ? 'mobileScreenTabs.hidePodcastEpisodes' : 'mobileScreenTabs.showPodcastEpisodes',
+            { title: podcast.title },
+          )}
+          onPress={() => togglePodcast(podcast)}
+        />
+        {follow}
+      </MediaLine>
+    );
+  };
+
+  const narrow = useWindowDimensions().width < NARROW;
+
   return (
-    <View style={s.container}>
-      <View style={s.mainTabs} accessibilityRole="tablist">
-        {tabs.map((tab) => (
-          <Pressable
-            key={tab.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: activeTab === tab.id }}
-            style={[s.mainTab, activeTab === tab.id && s.mainTabActive]}
-            onPress={() => setSelectedTab(tab.id)}
-          >
-            <Ionicons
-              name={tab.icon}
-              size={19}
-              color={activeTab === tab.id ? colors.onDark : colors.ink3}
-            />
-            <Text
-              numberOfLines={2}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              style={[s.mainTabText, activeTab === tab.id && s.mainTabTextActive]}
+    <>
+      <View style={[s.tabs, narrow && s.tabsNarrow]} accessibilityRole="tablist">
+        {tabs.map((tab) => {
+          const selected = activeTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.title}
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [s.tab, selected && s.tabOn, pressed && s.dimmed]}
+              onPress={() => setSelectedTab(tab.id)}
             >
-              {tab.title}
-            </Text>
-          </Pressable>
-        ))}
+              <tab.icon size={22} strokeWidth={1.8} color={selected ? colors.ink : colors.ink3} />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[s.tabText, selected && s.tabTextOn]}
+              >
+                {tab.title}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {error ? (
@@ -490,278 +560,250 @@ export function MobileScreenTabs({
       ) : null}
 
       {activeTab === 'album' ? (
-        <View style={s.card}>
-          <View style={s.heading}>
-            <View style={s.headingIcon}>
-              <Ionicons name="images-outline" size={19} color={colors.blue} />
-            </View>
-            <View style={s.flex}>
-              <Text style={s.title}>{t('mobileScreenTabs.photoAlbum')}</Text>
-              <Text style={s.detail}>{t('mobileScreenTabs.eachPhotoIsShownIn')}</Text>
-            </View>
-          </View>
-          <Pressable disabled={busy} style={s.pickButton} onPress={() => void pickPhoto()}>
-            <Ionicons name="image-outline" size={19} color={colors.blue} />
-            <View style={s.flex}>
-              <Text style={s.pickTitle}>
-                {photo?.fileName ?? t('mobileScreenTabs.chooseFromThePhotoLibrary')}
-              </Text>
-              <Text style={s.pickDetail}>{t('mobileScreenTabs.jpgPngOrWebp100')}</Text>
-            </View>
-            <Ionicons name="add-circle-outline" size={21} color={colors.blue} />
-          </Pressable>
-          {photo ? (
-            <>
-              <View style={s.photoDraft}>
-                <Image source={{ uri: photo.uri }} style={s.photoPreview} />
-                <View style={s.flex}>
-                  <TextInput
-                    value={photoCaption}
-                    maxLength={120}
-                    onChangeText={setPhotoCaption}
-                    placeholder={t('mobileScreenTabs.captionUnderThePhotoOptional')}
-                    placeholderTextColor={colors.ink3}
-                    style={s.input}
-                  />
-                  <Text style={s.counter}>{photoCaption.length}/120</Text>
-                </View>
-                <Pressable
-                  accessibilityLabel={t('mobileScreenTabs.removeTheSelectedPhoto')}
-                  onPress={() => setPhoto(undefined)}
-                >
-                  <Ionicons name="close-circle" size={22} color={colors.ink3} />
-                </Pressable>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={s.chipRow}
-              >
-                {messageEmojis.map((emoji) => (
-                  <Pressable
-                    key={emoji}
-                    accessibilityLabel={t('mobileScreenTabs.addToTheCaption', { emoji })}
-                    style={s.emojiButton}
-                    onPress={() =>
-                      setPhotoCaption(
-                        (current) =>
-                          `${current}${current && !current.endsWith(' ') ? ' ' : ''}${emoji}`,
-                      )
-                    }
-                  >
-                    <Text style={s.emojiText}>{emoji}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <ScheduleControls
-                value={photoScheduleAt}
-                onDate={() => openSchedulePicker('photo', 'date')}
-                onTime={() => openSchedulePicker('photo', 'time')}
-                onClear={() => setPhotoScheduleAt(null)}
-                disabled={busy}
-              />
-            </>
-          ) : null}
-          <Pressable
-            disabled={!photo || busy}
-            style={[s.primaryButton, (!photo || busy) && s.disabledButton]}
-            onPress={() => void uploadPhoto()}
-          >
-            <Ionicons name="cloud-upload-outline" size={18} color={colors.onDark} />
-            <Text style={s.primaryButtonText}>
-              {busy
-                ? t('mobileScreenTabs.adding')
-                : photoScheduleAt
-                  ? t('mobileScreenTabs.scheduleThePhoto')
-                  : t('mobileScreenTabs.addToTheAlbum')}
-            </Text>
-          </Pressable>
-
-          <View style={s.subheadingRow}>
-            <View style={s.flex}>
-              <Text style={s.subheading}>{t('mobileScreenTabs.sAlbum', { residentName })}</Text>
-              <Text style={s.detail}>
-                {t('mobileScreenTabs.photoCount', { count: photos.length })}
-              </Text>
-            </View>
-            <View style={s.speedControl}>
-              <Pressable
-                accessibilityLabel={t('mobileScreenTabs.shortenTheTimePerPhoto')}
-                disabled={busy}
-                style={s.roundButton}
-                onPress={() => {
-                  const index = slideshowOptions.indexOf(currentSpeed);
-                  setSlideshowDraft(slideshowOptions[Math.max(0, index - 1)] ?? 5);
-                }}
-              >
-                <Ionicons name="remove" size={16} color={colors.blue} />
-              </Pressable>
-              <Text style={s.speedValue}>
-                {currentSpeed >= 60 ? `${currentSpeed / 60} min` : `${currentSpeed} s`}
-              </Text>
-              <Pressable
-                accessibilityLabel={t('mobileScreenTabs.lengthenTheTimePerPhoto')}
-                disabled={busy}
-                style={s.roundButton}
-                onPress={() => {
-                  const index = slideshowOptions.indexOf(currentSpeed);
-                  setSlideshowDraft(
-                    slideshowOptions[Math.min(slideshowOptions.length - 1, index + 1)] ?? 120,
-                  );
-                }}
-              >
-                <Ionicons name="add" size={16} color={colors.blue} />
-              </Pressable>
-            </View>
-          </View>
-          {slideshowDraft !== null && slideshowDraft !== screenState?.settings.slideshowSeconds ? (
+        <>
+          <Card style={s.card}>
+            <CardTitle
+              title={t('mobileScreenTabs.photoAlbum')}
+              detail={t('mobileScreenTabs.eachPhotoIsShownIn')}
+            />
             <Pressable
+              accessibilityRole="button"
               disabled={busy}
-              style={s.secondaryButton}
-              onPress={() => void saveSlideshowSpeed()}
+              style={({ pressed }) => [s.pick, (pressed || busy) && s.dimmed]}
+              onPress={() => void pickPhoto()}
             >
-              <Text style={s.secondaryButtonText}>
-                {t('mobileScreenTabs.saveTheSlideshowPace')}
-              </Text>
+              <ImagePlus size={24} strokeWidth={1.8} color={colors.ink2} />
+              <View style={s.flex}>
+                <Text style={s.itemTitle}>
+                  {photo?.fileName ?? t('mobileScreenTabs.chooseFromThePhotoLibrary')}
+                </Text>
+                <Text style={s.detail}>{t('mobileScreenTabs.jpgPngOrWebp100')}</Text>
+              </View>
+              <Plus size={22} strokeWidth={1.8} color={colors.ink2} />
             </Pressable>
-          ) : null}
-          {photos.length ? (
-            <View style={s.photoGrid}>
-              {photos.map((media) => (
-                <View key={media.id} style={s.photoCard}>
-                  <ScreenMediaImage
-                    url={media.url}
-                    base={base}
-                    token={token}
-                    style={s.libraryPhoto}
-                    resizeMode="cover"
-                  />
-                  <Text numberOfLines={2} style={s.photoTitle}>
-                    {media.title || t('mobileScreenTabs.albumPhoto')}
-                  </Text>
-                  <View style={s.photoActions}>
-                    <Pressable
-                      accessibilityLabel={
-                        media.title
-                          ? t('mobileScreenTabs.removePhotoFromAlbum', { title: media.title })
-                          : t('mobileScreenTabs.removePhotoFromAlbumUntitled')
-                      }
-                      disabled={busy}
-                      style={s.iconAction}
-                      onPress={() => void removeMedia(media)}
-                    >
-                      <Ionicons name="trash-outline" size={16} color={colors.alert} />
-                    </Pressable>
+            {photo ? (
+              <>
+                <View style={s.photoDraft}>
+                  <Image source={{ uri: photo.uri }} style={s.photoPreview} />
+                  <View style={s.flex}>
+                    <TextInput
+                      accessibilityLabel={t('mobileScreenTabs.captionUnderThePhotoOptional')}
+                      value={photoCaption}
+                      maxLength={120}
+                      onChangeText={setPhotoCaption}
+                      placeholder={t('mobileScreenTabs.captionUnderThePhotoOptional')}
+                      placeholderTextColor={colors.ink4}
+                      style={fieldInput}
+                    />
+                    <Text style={s.counter}>{photoCaption.length}/120</Text>
                   </View>
+                  <IconButton
+                    plain
+                    icon={X}
+                    label={t('mobileScreenTabs.removeTheSelectedPhoto')}
+                    onPress={() => setPhoto(undefined)}
+                  />
                 </View>
-              ))}
+                <EmojiLine
+                  label={(emoji) => t('mobileScreenTabs.addToTheCaption', { emoji })}
+                  onPick={(emoji) => setPhotoCaption((current) => withEmoji(current, emoji))}
+                />
+                <ScheduleControls
+                  value={photoScheduleAt}
+                  onDate={() => openSchedulePicker('photo', 'date')}
+                  onTime={() => openSchedulePicker('photo', 'time')}
+                  onClear={() => setPhotoScheduleAt(null)}
+                  disabled={busy}
+                />
+              </>
+            ) : null}
+            <PrimaryButton
+              label={
+                busy
+                  ? t('mobileScreenTabs.adding')
+                  : photoScheduleAt
+                    ? t('mobileScreenTabs.scheduleThePhoto')
+                    : t('mobileScreenTabs.addToTheAlbum')
+              }
+              disabled={!photo || busy}
+              onPress={() => void uploadPhoto()}
+            />
+          </Card>
+
+          <Card>
+            <View style={s.albumHead}>
+              <View style={s.flex}>
+                <CardTitle
+                  title={t('mobileScreenTabs.sAlbum', { residentName })}
+                  detail={t('mobileScreenTabs.photoCount', { count: photos.length })}
+                />
+              </View>
+              <View style={s.pace}>
+                <IconButton
+                  filled
+                  icon={Minus}
+                  label={t('mobileScreenTabs.shortenTheTimePerPhoto')}
+                  disabled={busy}
+                  onPress={() => stepSlideshow(-1)}
+                />
+                <Text style={s.paceValue}>
+                  {currentSpeed >= 60 ? `${currentSpeed / 60} min` : `${currentSpeed} s`}
+                </Text>
+                <IconButton
+                  filled
+                  icon={Plus}
+                  label={t('mobileScreenTabs.lengthenTheTimePerPhoto')}
+                  disabled={busy}
+                  onPress={() => stepSlideshow(1)}
+                />
+              </View>
             </View>
-          ) : (
-            <Text style={s.emptyText}>{t('mobileScreenTabs.noPhotosAddedYet')}</Text>
-          )}
-        </View>
+            {slideshowDraft !== null &&
+            slideshowDraft !== screenState?.settings.slideshowSeconds ? (
+              <View style={s.paceSave}>
+                <SecondaryButton
+                  label={t('mobileScreenTabs.saveTheSlideshowPace')}
+                  disabled={busy}
+                  onPress={() => void saveSlideshowSpeed()}
+                />
+              </View>
+            ) : null}
+            {photos.length ? (
+              <View style={s.photoGrid}>
+                {photos.map((media) => (
+                  <View key={media.id} style={s.photoCard}>
+                    <ScreenMediaImage
+                      url={media.url}
+                      base={base}
+                      token={token}
+                      style={s.photo}
+                      resizeMode="cover"
+                    />
+                    <View style={s.photoFoot}>
+                      <Text numberOfLines={2} style={s.photoTitle}>
+                        {media.title || t('mobileScreenTabs.albumPhoto')}
+                      </Text>
+                      <IconButton
+                        plain
+                        icon={Trash2}
+                        label={
+                          media.title
+                            ? t('mobileScreenTabs.removePhotoFromAlbum', { title: media.title })
+                            : t('mobileScreenTabs.removePhotoFromAlbumUntitled')
+                        }
+                        disabled={busy}
+                        onPress={() => void removeMedia(media)}
+                      />
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <EmptyText title={t('mobileScreenTabs.noPhotosAddedYet')} />
+            )}
+          </Card>
+        </>
       ) : null}
 
       {activeTab === 'messages' ? (
-        <View style={s.card}>
-          <View style={s.heading}>
-            <View style={[s.headingIcon, s.headingGreen]}>
-              <Ionicons name="chatbubble-ellipses-outline" size={19} color={colors.ok} />
-            </View>
-            <View style={s.flex}>
-              <Text style={s.title}>{t('mobileScreenTabs.messageOnTheTv')}</Text>
-              <Text style={s.detail}>{t('mobileScreenTabs.messagesStayVisibleAndTake')}</Text>
-            </View>
+        <Card style={s.card}>
+          <CardTitle
+            title={t('mobileScreenTabs.messageOnTheTv')}
+            detail={t('mobileScreenTabs.messagesStayVisibleAndTake')}
+          />
+          <View style={s.group}>
+            <Text style={s.label}>{t('mobileScreenTabs.favouriteMessages')}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={s.bleed}
+              contentContainerStyle={s.bleedLine}
+            >
+              {favoriteMessages().map((favorite) => (
+                <Pressable
+                  key={favorite.label}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [s.quick, pressed && s.dimmed]}
+                  onPress={() => addTextToMessage(favorite.message)}
+                >
+                  <Text style={s.quickText}>
+                    {favorite.emoji} {favorite.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
-          <Text style={s.fieldLabel}>{t('mobileScreenTabs.favouriteMessages')}</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.chipRow}
-          >
-            {favoriteMessages().map((favorite) => (
+          <View style={s.group}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={s.bleed}
+              contentContainerStyle={s.bleedLine}
+            >
+              {messages.map((message, index) => {
+                const selected = index === messageIndex;
+                return (
+                  <Pressable
+                    key={`message-${index}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={({ pressed }) => [
+                      s.messageChip,
+                      selected && s.messageChipOn,
+                      pressed && s.dimmed,
+                    ]}
+                    onPress={() => setMessageIndex(index)}
+                  >
+                    <Text style={[s.quickText, selected && s.messageChipTextOn]}>
+                      {t(
+                        message.trim()
+                          ? 'mobileScreenTabs.messageNumber'
+                          : 'mobileScreenTabs.messageNumberEmpty',
+                        { number: index + 1 },
+                      )}
+                    </Text>
+                  </Pressable>
+                );
+              })}
               <Pressable
-                key={favorite.label}
-                style={s.favoriteChip}
+                accessibilityRole="button"
+                disabled={messages.length >= 20}
+                style={({ pressed }) => [s.messageChip, pressed && s.dimmed]}
                 onPress={() => {
-                  setMessages((current) =>
-                    current.map((value, index) =>
-                      index === messageIndex ? favorite.message : value,
-                    ),
-                  );
+                  setMessages((current) => [...current, '']);
+                  setMessageIndex(messages.length);
                   setMessageDirty(true);
                 }}
               >
-                <Text style={s.favoriteEmoji}>{favorite.emoji}</Text>
-                <Text style={s.favoriteText}>{favorite.label}</Text>
+                <Plus size={18} strokeWidth={2} color={colors.ink2} />
+                <Text style={s.quickText}>{t('mobileScreenTabs.add')}</Text>
               </Pressable>
-            ))}
-          </ScrollView>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.chipRow}
-          >
-            {messages.map((message, index) => (
-              <Pressable
-                key={`message-${index}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: index === messageIndex }}
-                style={[s.messageChip, index === messageIndex && s.messageChipActive]}
-                onPress={() => setMessageIndex(index)}
-              >
-                <Text
-                  style={[s.messageChipText, index === messageIndex && s.messageChipTextActive]}
-                >
-                  Message {index + 1}
-                  {message.trim() ? '' : ' · vide'}
-                </Text>
-              </Pressable>
-            ))}
-            <Pressable
-              disabled={messages.length >= 20}
-              style={s.addMessageChip}
-              onPress={() => {
-                setMessages((current) => [...current, '']);
-                setMessageIndex(messages.length);
-                setMessageDirty(true);
-              }}
-            >
-              <Ionicons name="add" size={16} color={colors.blue} />
-              <Text style={s.messageChipText}>{t('mobileScreenTabs.add')}</Text>
-            </Pressable>
-          </ScrollView>
-          <View style={s.emojiRow}>
-            {messageEmojis.map((emoji) => (
-              <Pressable
-                key={emoji}
-                accessibilityLabel={t('mobileScreenTabs.add2', { emoji })}
-                style={s.emojiButton}
-                onPress={() => {
-                  const next = `${currentMessage}${currentMessage && !currentMessage.endsWith(' ') ? ' ' : ''}${emoji}`;
-                  addTextToMessage(next);
-                }}
-              >
-                <Text style={s.emojiText}>{emoji}</Text>
-              </Pressable>
-            ))}
+            </ScrollView>
+            <TextInput
+              multiline
+              accessibilityLabel={t('mobileScreenTabs.messageOnTheTv')}
+              maxLength={1000}
+              value={currentMessage}
+              onChangeText={addTextToMessage}
+              placeholder={t('mobileScreenTabs.haveALovelyDayThinking2', { residentName })}
+              placeholderTextColor={colors.ink4}
+              style={[fieldInput, s.messageInput]}
+              textAlignVertical="top"
+            />
+            <Text style={s.counter}>
+              {t('mobileScreenTabs.messageLimits', {
+                length: currentMessage.length,
+                count: messages.length,
+              })}
+            </Text>
+            <EmojiLine
+              label={(emoji) => t('mobileScreenTabs.add2', { emoji })}
+              onPick={(emoji) => addTextToMessage(withEmoji(currentMessage, emoji))}
+            />
           </View>
-          <TextInput
-            multiline
-            maxLength={1000}
-            value={currentMessage}
-            onChangeText={addTextToMessage}
-            placeholder={t('mobileScreenTabs.haveALovelyDayThinking2', { residentName })}
-            placeholderTextColor={colors.ink3}
-            style={[s.input, s.messageInput]}
-            textAlignVertical="top"
-          />
-          <Text style={s.counter}>
-            {currentMessage.length}/1000 · {messages.length}/20 messages
-          </Text>
-          <View style={s.messageTiming}>
+          <View style={s.duration}>
             <View style={s.flex}>
-              <Text style={s.fieldLabel}>{t('mobileScreenTabs.durationOfEachMessage')}</Text>
+              <Text style={s.label}>{t('mobileScreenTabs.durationOfEachMessage')}</Text>
               <Text style={s.detail}>{t('mobileScreenTabs.messagesRotateInThisOrder')}</Text>
             </View>
             <TextInput
@@ -772,7 +814,7 @@ export function MobileScreenTabs({
                 setMessageInterval(Number(value));
                 setMessageDirty(true);
               }}
-              style={s.secondsInput}
+              style={[fieldInput, s.seconds]}
             />
             <Text style={s.detail}>s</Text>
           </View>
@@ -783,52 +825,46 @@ export function MobileScreenTabs({
             onClear={() => setMessageScheduleAt(null)}
             disabled={busy}
           />
-          <View style={s.actionRow}>
-            {messages.length > 1 ? (
-              <Pressable
-                disabled={busy}
-                style={s.secondaryButton}
-                onPress={() => {
-                  setMessages((current) => current.filter((_, index) => index !== messageIndex));
-                  setMessageIndex(Math.max(0, messageIndex - 1));
-                  setMessageDirty(true);
-                }}
-              >
-                <Ionicons name="remove-circle-outline" size={16} color={colors.ink3} />
-                <Text style={s.secondaryButtonText}>{t('mobileScreenTabs.remove')}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              disabled={busy}
-              style={s.secondaryButton}
-              onPress={() => void clearMessages()}
-            >
-              <Ionicons name="trash-outline" size={16} color={colors.ink3} />
-              <Text style={s.secondaryButtonText}>{t('mobileScreenTabs.clear')}</Text>
-            </Pressable>
-            <Pressable
-              disabled={busy || (!messageDirty && !messageScheduleAt)}
-              style={[
-                s.primaryButton,
-                (busy || (!messageDirty && !messageScheduleAt)) && s.disabledButton,
-              ]}
-              onPress={() => void saveMessages()}
-            >
-              <Ionicons
-                name={messageScheduleAt ? 'calendar-outline' : 'heart-outline'}
-                size={17}
-                color={colors.onDark}
-              />
-              <Text style={s.primaryButtonText}>
-                {busy
-                  ? 'Enregistrement…'
+          <View style={s.group}>
+            <PrimaryButton
+              label={
+                busy
+                  ? t('mobileScreenTabs.saving')
                   : messageScheduleAt
                     ? t('mobileScreenTabs.scheduleTheMessage')
-                    : t('mobileScreenTabs.showOnTheTv')}
-              </Text>
-            </Pressable>
+                    : t('mobileScreenTabs.showOnTheTv')
+              }
+              disabled={busy || (!messageDirty && !messageScheduleAt)}
+              onPress={() => void saveMessages()}
+            />
+            <View style={s.pair}>
+              {messages.length > 1 ? (
+                <View style={s.flex}>
+                  <SecondaryButton
+                    label={t('mobileScreenTabs.remove')}
+                    icon={<CircleMinus size={20} strokeWidth={1.8} color={colors.ink} />}
+                    disabled={busy}
+                    onPress={() => {
+                      setMessages((current) =>
+                        current.filter((_, index) => index !== messageIndex),
+                      );
+                      setMessageIndex(Math.max(0, messageIndex - 1));
+                      setMessageDirty(true);
+                    }}
+                  />
+                </View>
+              ) : null}
+              <View style={s.flex}>
+                <SecondaryButton
+                  label={t('mobileScreenTabs.clear')}
+                  icon={<Trash2 size={20} strokeWidth={1.8} color={colors.ink} />}
+                  disabled={busy}
+                  onPress={() => void clearMessages()}
+                />
+              </View>
+            </View>
           </View>
-        </View>
+        </Card>
       ) : null}
 
       {activeTab === 'programs' && snapshot ? (
@@ -844,74 +880,50 @@ export function MobileScreenTabs({
       ) : null}
 
       {activeTab === 'medias' ? (
-        <View style={s.card}>
-          <View style={s.heading}>
-            <View style={[s.headingIcon, s.headingAmber]}>
-              <Ionicons name="play-circle-outline" size={20} color={colors.amber} />
-            </View>
-            <View style={s.flex}>
-              <Text style={s.title}>{t('mobileScreenTabs.media')}</Text>
-              <Text style={s.detail}>
-                {t('mobileScreenTabs.chooseWhatWatchesOrListens', { residentName })}
-              </Text>
-            </View>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.sourceTabs}
-          >
-            {(
-              [
-                ['youtube', 'YouTube', 'logo-youtube'],
-                ['tv', t('mobileScreenTabs.liveTv'), 'tv-outline'],
-                ['radio', 'Radio', 'radio-outline'],
-                ['podcasts', 'Podcasts', 'headset-outline'],
-              ] as const
-            ).map(([id, title, icon]) => (
-              <Pressable
-                key={id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: mediaSource === id }}
-                style={[s.sourceTab, mediaSource === id && s.sourceTabActive]}
-                onPress={() => setMediaSource(id)}
-              >
-                <Ionicons
-                  name={icon}
-                  size={15}
-                  color={mediaSource === id ? colors.blue : colors.ink3}
-                />
-                <Text style={[s.sourceTabText, mediaSource === id && s.sourceTabTextActive]}>
-                  {title}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+        <Card style={s.media}>
+          <CardTitle
+            title={t('mobileScreenTabs.media')}
+            detail={t('mobileScreenTabs.chooseWhatWatchesOrListens', { residentName })}
+          />
+          <Chips
+            scroll
+            label={t('mobileScreenTabs.media')}
+            options={[
+              { value: 'youtube', label: 'YouTube', icon: Play },
+              { value: 'tv', label: t('mobileScreenTabs.liveTv'), icon: Tv },
+              { value: 'radio', label: t('mobileScreenTabs.radio'), icon: Radio },
+              { value: 'podcasts', label: t('mobileScreenTabs.podcasts'), icon: Headphones },
+            ]}
+            value={mediaSource}
+            onChange={setMediaSource}
+          />
 
           {mediaSource === 'tv' ? (
-            <View style={s.mediaList}>
-              {liveChannels.map((channel) => (
-                <View key={channel.id} style={s.sourceCard}>
-                  <TvChannelLogo channel={channel} />
-                  <View style={s.flex}>
-                    <Text style={s.mediaTitle}>{channel.name}</Text>
-                    <Text style={s.mediaSubtitle}>
-                      {t(`mobileScreenTabs.channelNote.${channel.id as TvChannelId}`)}
-                    </Text>
-                    {channel.geoRestriction ? (
-                      <Text style={s.mediaSubtitle}>{t('mobileScreenTabs.channelSpainOnly')}</Text>
-                    ) : null}
-                  </View>
+            <View>
+              {liveChannels.map((channel, index) => (
+                <MediaLine
+                  key={channel.id}
+                  first={index === 0}
+                  wideAction
+                  picture={<TvChannelLogo channel={channel} />}
+                  title={channel.name}
+                  detail={[
+                    t(`mobileScreenTabs.channelNote.${channel.id as TvChannelId}`),
+                    channel.geoRestriction ? t('mobileScreenTabs.channelSpainOnly') : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n')}
+                >
                   <Pressable
+                    accessibilityRole="button"
                     accessibilityLabel={t('mobileScreenTabs.playChannel', { title: channel.name })}
-                    disabled={busy || !snapshot?.online}
-                    style={s.playButton}
+                    disabled={!canPlay}
+                    style={({ pressed }) => [s.watch, (pressed || !canPlay) && s.dimmed]}
                     onPress={() => void playLiveChannel(channel)}
                   >
-                    <Ionicons name="play" size={15} color={colors.onDark} />
-                    <Text style={s.playButtonText}>{t('mobileScreenTabs.watch')}</Text>
+                    <Text style={s.watchText}>{t('mobileScreenTabs.watch')}</Text>
                   </Pressable>
-                </View>
+                </MediaLine>
               ))}
               {screenState?.media
                 .filter(
@@ -920,295 +932,172 @@ export function MobileScreenTabs({
                     !liveChannels.some((channel) => channel.url === media.url),
                 )
                 .map((media) => (
-                  <View key={media.id} style={s.mediaRow}>
-                    <View style={s.mediaPlaceholder}>
-                      <Ionicons name="tv-outline" size={18} color={colors.blue} />
-                    </View>
-                    <View style={s.flex}>
-                      <Text numberOfLines={1} style={s.mediaTitle}>
-                        {media.title || t('mobileScreenTabs.tvChannel')}
-                      </Text>
-                      <Text style={s.mediaSubtitle}>{t('mobileScreenTabs.savedChannel')}</Text>
-                    </View>
-                    <Pressable
-                      accessibilityLabel={
-                        media.title
-                          ? t('mobileScreenTabs.playChannel', { title: media.title })
-                          : t('mobileScreenTabs.playChannelUntitled')
-                      }
-                      disabled={busy || !snapshot?.online}
-                      style={s.iconAction}
-                      onPress={() => void playMedia(media)}
-                    >
-                      <Ionicons name="play" size={17} color={colors.blue} />
-                    </Pressable>
-                    <Pressable
-                      accessibilityLabel={
-                        media.title
-                          ? t('mobileScreenTabs.removeChannel', { title: media.title })
-                          : t('mobileScreenTabs.removeChannelUntitled')
-                      }
-                      disabled={busy}
-                      style={s.iconAction}
-                      onPress={() => void removeMedia(media)}
-                    >
-                      <Ionicons name="trash-outline" size={16} color={colors.alert} />
-                    </Pressable>
-                  </View>
+                  <MediaLine
+                    key={media.id}
+                    icon={Tv}
+                    title={media.title || t('mobileScreenTabs.tvChannel')}
+                    detail={t('mobileScreenTabs.savedChannel')}
+                  >
+                    {savedActions(
+                      media,
+                      media.title
+                        ? t('mobileScreenTabs.playChannel', { title: media.title })
+                        : t('mobileScreenTabs.playChannelUntitled'),
+                      media.title
+                        ? t('mobileScreenTabs.removeChannel', { title: media.title })
+                        : t('mobileScreenTabs.removeChannelUntitled'),
+                    )}
+                  </MediaLine>
                 ))}
-              <Text style={s.footnote}>{t('mobileScreenTabs.liveViewingMayBeLimited')}</Text>
+              <Text style={[s.detail, s.foot]}>
+                {t('mobileScreenTabs.liveViewingMayBeLimited')}
+              </Text>
             </View>
           ) : null}
 
           {mediaSource === 'radio' ? (
-            <View style={s.mediaList}>
+            <View style={s.source}>
               <Text style={s.detail}>{t('mobileScreenTabs.searchForAStationThen')}</Text>
-              <View style={s.searchRow}>
-                <TextInput
-                  value={radioQuery}
-                  onChangeText={setRadioQuery}
-                  onSubmitEditing={searchRadio}
-                  returnKeyType="search"
-                  maxLength={60}
-                  placeholder="France Inter, RTL, Radio Classique…"
-                  placeholderTextColor={colors.ink3}
-                  style={[s.input, s.flex]}
-                />
-                <Pressable
-                  disabled={busy || radioQuery.trim().length < 2}
-                  style={s.searchButton}
-                  onPress={searchRadio}
-                >
-                  <Ionicons name="search" size={18} color={colors.onDark} />
-                </Pressable>
-              </View>
+              <SearchField
+                value={radioQuery}
+                onChange={setRadioQuery}
+                onSearch={searchRadio}
+                placeholder={t('mobileScreenTabs.stationExamples')}
+                maxLength={60}
+                disabled={busy}
+              />
               {savedRadio.length ? (
-                <>
-                  <Text style={s.fieldLabel}>{t('mobileScreenTabs.savedStations')}</Text>
-                  {savedRadio.map((media) => (
-                    <View key={media.id} style={s.mediaRow}>
-                      {media.artworkUrl ? (
-                        <Image source={{ uri: media.artworkUrl }} style={s.mediaThumb} />
-                      ) : (
-                        <View style={s.mediaPlaceholder}>
-                          <Ionicons name="radio-outline" size={18} color={colors.blue} />
-                        </View>
+                <View>
+                  <Text style={s.label}>{t('mobileScreenTabs.savedStations')}</Text>
+                  {savedRadio.map((media, index) => (
+                    <MediaLine
+                      key={media.id}
+                      first={index === 0}
+                      icon={Radio}
+                      artworkUrl={media.artworkUrl}
+                      title={media.title}
+                      detail={t('mobileScreenTabs.radio')}
+                    >
+                      {savedActions(
+                        media,
+                        t('mobileScreenTabs.playChannel', { title: media.title }),
+                        t('mobileScreenTabs.remove2', { title: media.title }),
                       )}
-                      <View style={s.flex}>
-                        <Text numberOfLines={1} style={s.mediaTitle}>
-                          {media.title}
-                        </Text>
-                        <Text style={s.mediaSubtitle}>Radio</Text>
-                      </View>
-                      <Pressable
-                        accessibilityLabel={`Lire ${media.title}`}
-                        disabled={busy || !snapshot?.online}
-                        style={s.iconAction}
-                        onPress={() => void playMedia(media)}
-                      >
-                        <Ionicons name="play" size={17} color={colors.blue} />
-                      </Pressable>
-                      <Pressable
-                        accessibilityLabel={t('mobileScreenTabs.remove2', { title: media.title })}
-                        disabled={busy}
-                        style={s.iconAction}
-                        onPress={() => void removeMedia(media)}
-                      >
-                        <Ionicons name="trash-outline" size={16} color={colors.alert} />
-                      </Pressable>
-                    </View>
+                    </MediaLine>
                   ))}
-                </>
+                </View>
               ) : null}
               {radioResults.length ? (
-                radioResults.map((station) => (
-                  <View key={`${station.id}-${station.url}`} style={s.mediaRow}>
-                    {station.artworkUrl ? (
-                      <Image source={{ uri: station.artworkUrl }} style={s.mediaThumb} />
-                    ) : (
-                      <View style={s.mediaPlaceholder}>
-                        <Ionicons name="radio-outline" size={18} color={colors.blue} />
-                      </View>
-                    )}
-                    <View style={s.flex}>
-                      <Text numberOfLines={1} style={s.mediaTitle}>
-                        {station.name}
-                      </Text>
-                      <Text style={s.mediaSubtitle}>
-                        {station.country || 'France'}
-                        {station.bitrate ? ` · ${station.bitrate} kb/s` : ''}
-                      </Text>
-                    </View>
-                    <Pressable
-                      disabled={busy || !snapshot?.online}
-                      style={s.iconAction}
-                      onPress={() => void playRadio(station)}
+                <View>
+                  {radioResults.map((station, index) => (
+                    <MediaLine
+                      key={`${station.id}-${station.url}`}
+                      first={index === 0 && !savedRadio.length}
+                      icon={Radio}
+                      artworkUrl={station.artworkUrl}
+                      title={station.name}
+                      detail={[
+                        station.country || 'France',
+                        station.bitrate ? `${station.bitrate} kb/s` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     >
-                      <Ionicons name="play" size={17} color={colors.blue} />
-                    </Pressable>
-                  </View>
-                ))
+                      <IconButton
+                        plain
+                        icon={Play}
+                        label={t('mobileScreenTabs.playChannel', { title: station.name })}
+                        disabled={!canPlay}
+                        onPress={() => void playRadio(station)}
+                      />
+                    </MediaLine>
+                  ))}
+                </View>
               ) : !savedRadio.length ? (
-                <Text style={s.emptyText}>{t('mobileScreenTabs.searchForAStationTo')}</Text>
+                <EmptyText title={t('mobileScreenTabs.searchForAStationTo')} />
               ) : null}
             </View>
           ) : null}
 
           {mediaSource === 'podcasts' ? (
-            <View style={s.mediaList}>
+            <View style={s.source}>
               <Text style={s.detail}>{t('mobileScreenTabs.searchForAShowAnd')}</Text>
-              <View style={s.searchRow}>
-                <TextInput
-                  value={podcastQuery}
-                  onChangeText={setPodcastQuery}
-                  onSubmitEditing={searchPodcasts}
-                  returnKeyType="search"
-                  placeholder={t('mobileScreenTabs.nameOfAShowOr')}
-                  placeholderTextColor={colors.ink3}
-                  style={[s.input, s.flex]}
-                />
-                <Pressable
-                  disabled={busy || podcastQuery.trim().length < 2}
-                  style={s.searchButton}
-                  onPress={searchPodcasts}
-                >
-                  <Ionicons name="search" size={18} color={colors.onDark} />
-                </Pressable>
-              </View>
-              {(screenState?.podcasts ?? []).length ? (
-                <Text style={s.fieldLabel}>{t('mobileScreenTabs.followedShows')}</Text>
+              <SearchField
+                value={podcastQuery}
+                onChange={setPodcastQuery}
+                onSearch={searchPodcasts}
+                placeholder={t('mobileScreenTabs.nameOfAShowOr')}
+                disabled={busy}
+              />
+              {screenState?.podcasts?.length ? (
+                <View>
+                  <Text style={s.label}>{t('mobileScreenTabs.followedShows')}</Text>
+                  {screenState.podcasts.map((podcast, index) =>
+                    podcastLine(
+                      podcast,
+                      podcast.author || t('mobileScreenTabs.followedPodcast'),
+                      index === 0,
+                    ),
+                  )}
+                </View>
               ) : null}
-              {(screenState?.podcasts ?? []).map((podcast) => (
-                <View key={podcast.id} style={s.mediaRow}>
-                  {podcast.artworkUrl ? (
-                    <Image source={{ uri: podcast.artworkUrl }} style={s.mediaThumb} />
-                  ) : (
-                    <View style={s.mediaPlaceholder}>
-                      <Ionicons name="headset-outline" size={18} color={colors.blue} />
-                    </View>
+              {podcastResults.length ? (
+                <View>
+                  {podcastResults.map((podcast, index) =>
+                    podcastLine(
+                      podcast,
+                      `${podcast.author || 'Podcast'} · ${podcast.episodeCount} ${t('mobileScreenTabs.episodes')}`,
+                      index === 0 && !screenState?.podcasts?.length,
+                      <IconButton
+                        plain
+                        icon={followed(podcast) ? Check : Plus}
+                        label={t('mobileScreenTabs.follow', { title: podcast.title })}
+                        disabled={busy || followed(podcast)}
+                        onPress={() =>
+                          void run(
+                            () =>
+                              mobileApi
+                                .followScreenPodcast(server, token, podcast.id)
+                                .then(() => undefined),
+                            true,
+                          )
+                        }
+                      />,
+                    ),
                   )}
-                  <Pressable style={s.flex} onPress={() => togglePodcast(podcast)}>
-                    <Text numberOfLines={1} style={s.mediaTitle}>
-                      {podcast.title}
-                    </Text>
-                    <Text style={s.mediaSubtitle}>
-                      {podcast.author || t('mobileScreenTabs.followedPodcast')}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      selectedPodcast?.id === podcast.id
-                        ? t('mobileScreenTabs.hidePodcastEpisodes', { title: podcast.title })
-                        : t('mobileScreenTabs.showPodcastEpisodes', { title: podcast.title })
-                    }
-                    accessibilityState={{ expanded: selectedPodcast?.id === podcast.id }}
-                    style={s.iconAction}
-                    onPress={() => togglePodcast(podcast)}
-                  >
-                    <Ionicons
-                      name={selectedPodcast?.id === podcast.id ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color={colors.ink3}
-                    />
-                  </Pressable>
                 </View>
-              ))}
-              {podcastResults.map((podcast) => (
-                <View key={podcast.id} style={s.mediaRow}>
-                  {podcast.artworkUrl ? (
-                    <Image source={{ uri: podcast.artworkUrl }} style={s.mediaThumb} />
-                  ) : (
-                    <View style={s.mediaPlaceholder}>
-                      <Ionicons name="headset-outline" size={18} color={colors.blue} />
-                    </View>
-                  )}
-                  <Pressable style={s.flex} onPress={() => togglePodcast(podcast)}>
-                    <Text numberOfLines={1} style={s.mediaTitle}>
-                      {podcast.title}
-                    </Text>
-                    <Text style={s.mediaSubtitle}>
-                      {podcast.author || 'Podcast'} · {podcast.episodeCount}{' '}
-                      {t('mobileScreenTabs.episodes')}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      selectedPodcast?.id === podcast.id
-                        ? t('mobileScreenTabs.hidePodcastEpisodes', { title: podcast.title })
-                        : t('mobileScreenTabs.showPodcastEpisodes', { title: podcast.title })
-                    }
-                    accessibilityState={{ expanded: selectedPodcast?.id === podcast.id }}
-                    style={s.iconAction}
-                    onPress={() => togglePodcast(podcast)}
-                  >
-                    <Ionicons
-                      name={selectedPodcast?.id === podcast.id ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color={colors.ink3}
-                    />
-                  </Pressable>
-                  <Pressable
-                    accessibilityLabel={`Suivre ${podcast.title}`}
-                    disabled={
-                      busy || (screenState?.podcasts ?? []).some((item) => item.id === podcast.id)
-                    }
-                    style={s.iconAction}
-                    onPress={() =>
-                      void run(
-                        () =>
-                          mobileApi
-                            .followScreenPodcast(server, token, podcast.id)
-                            .then(() => undefined),
-                        true,
-                      )
-                    }
-                  >
-                    <Ionicons
-                      name={
-                        (screenState?.podcasts ?? []).some((item) => item.id === podcast.id)
-                          ? 'checkmark'
-                          : 'add'
-                      }
-                      size={18}
-                      color={colors.blue}
-                    />
-                  </Pressable>
-                </View>
-              ))}
+              ) : null}
               {selectedPodcast ? (
-                <View style={s.episodeCard}>
-                  <Text style={s.subheading}>
+                <View>
+                  <Text style={s.label}>
                     {t('mobileScreenTabs.episodes2')} · {selectedPodcast.title}
                   </Text>
                   {podcastEpisodes.length ? (
-                    podcastEpisodes.map((episode) => (
-                      <View key={episode.id} style={s.episodeRow}>
-                        <View style={s.flex}>
-                          <Text numberOfLines={2} style={s.mediaTitle}>
-                            {episode.title}
-                          </Text>
-                          <Text style={s.mediaSubtitle}>
-                            {episode.publishedAt
-                              ? new Date(episode.publishedAt).toLocaleDateString(dateLocale())
-                              : t('mobileScreenTabs.recentEpisode')}
-                            {episode.durationSeconds
-                              ? ` · ${formatDuration(episode.durationSeconds)}`
-                              : ''}
-                          </Text>
-                        </View>
-                        <Pressable
-                          disabled={busy || !snapshot?.online}
-                          style={s.iconAction}
+                    podcastEpisodes.map((episode, index) => (
+                      <MediaLine
+                        key={episode.id}
+                        first={index === 0}
+                        title={episode.title}
+                        detail={[
+                          episode.publishedAt
+                            ? new Date(episode.publishedAt).toLocaleDateString(dateLocale())
+                            : t('mobileScreenTabs.recentEpisode'),
+                          episode.durationSeconds ? formatDuration(episode.durationSeconds) : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      >
+                        <IconButton
+                          plain
+                          icon={Play}
+                          label={t('mobileScreenTabs.playChannel', { title: episode.title })}
+                          disabled={!canPlay}
                           onPress={() => void playPodcastEpisode(selectedPodcast, episode)}
-                        >
-                          <Ionicons name="play" size={17} color={colors.blue} />
-                        </Pressable>
-                      </View>
+                        />
+                      </MediaLine>
                     ))
                   ) : (
-                    <Text style={s.emptyText}>{t('mobileScreenTabs.noEpisodesAvailableYet')}</Text>
+                    <EmptyText title={t('mobileScreenTabs.noEpisodesAvailableYet')} />
                   )}
                 </View>
               ) : null}
@@ -1216,103 +1105,82 @@ export function MobileScreenTabs({
           ) : null}
 
           {mediaSource === 'youtube' ? (
-            <View style={s.mediaList}>
+            <View style={s.source}>
               <Text style={s.detail}>{t('mobileScreenTabs.addAYoutubeVideoLink')}</Text>
               <TextInput
+                accessibilityLabel={t('mobileScreenTabs.optionalTitle')}
                 value={youtubeTitle}
                 onChangeText={setYoutubeTitle}
                 maxLength={120}
-                placeholder="Titre (facultatif)"
-                placeholderTextColor={colors.ink3}
-                style={s.input}
+                placeholder={t('mobileScreenTabs.optionalTitle')}
+                placeholderTextColor={colors.ink4}
+                style={fieldInput}
               />
               <TextInput
+                accessibilityLabel="YouTube"
                 value={youtubeUrl}
                 onChangeText={setYoutubeUrl}
                 autoCapitalize="none"
+                autoCorrect={false}
                 keyboardType="url"
                 placeholder="https://youtu.be/…"
-                placeholderTextColor={colors.ink3}
-                style={s.input}
+                placeholderTextColor={colors.ink4}
+                style={fieldInput}
               />
-              <Pressable
-                disabled={busy || !youtubeIsValid}
-                style={[s.primaryButton, (busy || !youtubeIsValid) && s.disabledButton]}
-                onPress={addYoutube}
-              >
-                <Ionicons name="logo-youtube" size={18} color={colors.onDark} />
-                <Text style={s.primaryButtonText}>
-                  {snapshot?.online
+              <PrimaryButton
+                label={
+                  snapshot?.online
                     ? t('mobileScreenTabs.addAndPlay')
-                    : t('mobileScreenTabs.addToMyMedia')}
-                </Text>
-              </Pressable>
+                    : t('mobileScreenTabs.addToMyMedia')
+                }
+                disabled={busy || !youtubeIsValid}
+                onPress={addYoutube}
+              />
               {savedYoutube.length ? (
-                <>
-                  <Text style={s.fieldLabel}>{t('mobileScreenTabs.savedVideos')}</Text>
-                  {savedYoutube.map((media) => (
-                    <View key={media.id} style={s.mediaRow}>
-                      <View style={s.mediaPlaceholder}>
-                        <Ionicons name="logo-youtube" size={18} color={colors.alert} />
-                      </View>
-                      <View style={s.flex}>
-                        <Text numberOfLines={1} style={s.mediaTitle}>
-                          {media.title}
-                        </Text>
-                        <Text style={s.mediaSubtitle}>YouTube</Text>
-                      </View>
-                      <Pressable
-                        accessibilityLabel={`Lire ${media.title}`}
-                        disabled={busy || !snapshot?.online}
-                        style={s.iconAction}
-                        onPress={() => void playMedia(media)}
-                      >
-                        <Ionicons name="play" size={17} color={colors.blue} />
-                      </Pressable>
-                      <Pressable
-                        accessibilityLabel={t('mobileScreenTabs.remove2', { title: media.title })}
-                        disabled={busy}
-                        style={s.iconAction}
-                        onPress={() => void removeMedia(media)}
-                      >
-                        <Ionicons name="trash-outline" size={16} color={colors.alert} />
-                      </Pressable>
-                    </View>
+                <View>
+                  <Text style={s.label}>{t('mobileScreenTabs.savedVideos')}</Text>
+                  {savedYoutube.map((media, index) => (
+                    <MediaLine
+                      key={media.id}
+                      first={index === 0}
+                      icon={Play}
+                      title={media.title}
+                      detail="YouTube"
+                    >
+                      {savedActions(
+                        media,
+                        t('mobileScreenTabs.playChannel', { title: media.title }),
+                        t('mobileScreenTabs.remove2', { title: media.title }),
+                      )}
+                    </MediaLine>
                   ))}
-                </>
+                </View>
               ) : null}
             </View>
           ) : null}
-        </View>
+        </Card>
       ) : null}
 
       {upcomingContent.length ? (
-        <View style={s.card}>
-          <Text style={s.subheading}>Prochaines diffusions</Text>
-          {upcomingContent.map((item) => (
-            <View key={item.id} style={s.scheduledRow}>
-              <View style={s.flex}>
-                <Text numberOfLines={1} style={s.mediaTitle}>
-                  {item.title}
-                </Text>
-                <Text style={s.mediaSubtitle}>
-                  {new Date(item.scheduledAt).toLocaleString(dateLocale(), {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                  {' · '}
-                  {item.kind === 'message' ? 'Message' : 'Photo'}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityLabel={t('mobileScreenTabs.cancelTheScheduleFor', {
-                  title: item.title,
-                })}
+        <Card rows>
+          <CardTitle title={t('mobileScreenTabs.upcoming')} />
+          {upcomingContent.map((item, index) => (
+            <MediaLine
+              key={item.id}
+              first={index === 0}
+              title={item.title}
+              detail={[
+                scheduleText(new Date(item.scheduledAt)),
+                item.kind === 'message'
+                  ? t('mobileScreenTabs.message')
+                  : t('mobileScreenTabs.photo'),
+              ].join(' · ')}
+            >
+              <IconButton
+                plain
+                icon={Trash2}
+                label={t('mobileScreenTabs.cancelTheScheduleFor', { title: item.title })}
                 disabled={busy}
-                style={s.iconAction}
                 onPress={() =>
                   void run(
                     () =>
@@ -1322,59 +1190,158 @@ export function MobileScreenTabs({
                     true,
                   )
                 }
-              >
-                <Ionicons name="trash-outline" size={16} color={colors.alert} />
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      <Modal
-        transparent
-        animationType="slide"
-        visible={Boolean(activePicker)}
-        onRequestClose={() => setActivePicker(null)}
-      >
-        <View style={s.pickerOverlay}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileScreenTabs.closeTheDatePicker')}
-            style={s.pickerBackdrop}
-            onPress={() => setActivePicker(null)}
-          />
-          <View style={s.pickerSheet}>
-            <View style={s.pickerHeader}>
-              <Pressable onPress={() => setActivePicker(null)} style={s.pickerHeaderButton}>
-                <Text style={s.pickerCancel}>{t('mobileScreenTabs.cancel')}</Text>
-              </Pressable>
-              <Text style={s.pickerTitle}>
-                {activePicker?.mode === 'date'
-                  ? t('mobileScreenTabs.chooseTheDate')
-                  : t('mobileScreenTabs.chooseTheTime')}
-              </Text>
-              <Pressable onPress={confirmPicker} style={s.pickerHeaderButton}>
-                <Text style={s.pickerConfirm}>{t('mobileScreenTabs.confirm')}</Text>
-              </Pressable>
-            </View>
-            {activePicker ? (
-              <MobileDateTimePicker
-                value={pickerDraft}
-                mode={activePicker.mode}
-                is24Hour
-                locale={dateLocale()}
-                themeVariant="light"
-                minuteInterval={5}
-                onChange={(_event, selected) => {
-                  if (selected) setPickerDraft(selected);
-                }}
-                style={s.picker}
               />
-            ) : null}
+            </MediaLine>
+          ))}
+        </Card>
+      ) : null}
+      {picker.sheet}
+    </>
+  );
+}
+
+const withEmoji = (text: string, emoji: string) =>
+  `${text}${text && !text.endsWith(' ') ? ' ' : ''}${emoji}`;
+
+const scheduleText = (value: Date) =>
+  value.toLocaleString(dateLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/** Something to watch or listen to: its picture, its name, and what one can do with it. */
+/** Below this width, labels need the room. */
+const NARROW = 360;
+
+function MediaLine({
+  icon: Icon,
+  picture,
+  artworkUrl,
+  title,
+  detail,
+  first = false,
+  wideAction = false,
+  onPress,
+  children,
+}: {
+  icon?: LucideIcon;
+  /** Replaces the icon and the artwork. */
+  picture?: ReactNode;
+  artworkUrl?: string | null | undefined;
+  title: string;
+  detail: string;
+  first?: boolean;
+  /** A labelled button: it goes under the text on a small phone. */
+  wideAction?: boolean;
+  onPress?: () => void;
+  children?: ReactNode;
+}) {
+  const under = useWindowDimensions().width < NARROW && wideAction;
+  const copy = (
+    <>
+      <Text numberOfLines={2} style={s.itemTitle}>
+        {title}
+      </Text>
+      <Text style={s.detail}>{detail}</Text>
+    </>
+  );
+  return (
+    <View style={[s.line, !first && s.lineRule]}>
+      {picture ??
+        (artworkUrl ? (
+          <Image source={{ uri: artworkUrl }} style={s.artwork} />
+        ) : Icon ? (
+          <View style={s.artwork}>
+            <Icon size={22} strokeWidth={1.8} color={colors.ink2} />
           </View>
+        ) : null)}
+      {onPress ? (
+        <Pressable style={s.flex} onPress={onPress}>
+          {copy}
+        </Pressable>
+      ) : (
+        <View style={s.flex}>
+          {copy}
+          {under ? <View style={s.under}>{children}</View> : null}
         </View>
-      </Modal>
+      )}
+      {under ? null : <View style={s.lineActions}>{children}</View>}
     </View>
+  );
+}
+
+function SearchField({
+  value,
+  onChange,
+  onSearch,
+  placeholder,
+  maxLength,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSearch: () => void;
+  placeholder: string;
+  maxLength?: number;
+  disabled: boolean;
+}) {
+  const off = disabled || value.trim().length < 2;
+  return (
+    <View style={s.search}>
+      <TextInput
+        accessibilityLabel={t('mobileScreenTabs.search')}
+        value={value}
+        onChangeText={onChange}
+        onSubmitEditing={onSearch}
+        returnKeyType="search"
+        maxLength={maxLength}
+        placeholder={placeholder}
+        placeholderTextColor={colors.ink4}
+        style={[fieldInput, s.searchInput]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('mobileScreenTabs.search')}
+        accessibilityState={{ disabled: off }}
+        disabled={off}
+        style={({ pressed }) => [s.searchButton, (pressed || off) && s.dimmed]}
+        onPress={onSearch}
+      >
+        <Search size={22} strokeWidth={2} color={colors.onDark} />
+      </Pressable>
+    </View>
+  );
+}
+
+function EmojiLine({
+  label,
+  onPick,
+}: {
+  label: (emoji: string) => string;
+  onPick: (emoji: string) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={s.bleed}
+      contentContainerStyle={s.emojiLine}
+    >
+      {messageEmojis.map((emoji) => (
+        <Pressable
+          key={emoji}
+          accessibilityRole="button"
+          accessibilityLabel={label(emoji)}
+          style={({ pressed }) => [s.emoji, pressed && s.dimmed]}
+          onPress={() => onPick(emoji)}
+        >
+          <Text style={s.emojiText}>{emoji}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -1471,50 +1438,45 @@ function ScheduleControls({
   onClear: () => void;
   disabled: boolean;
 }) {
-  const scheduleLabel = value
-    ? value.toLocaleString(dateLocale(), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : t('mobileScreenTabs.chooseADateAndTime');
   return (
-    <View style={s.schedulePanel}>
-      <View style={s.flex}>
-        <Text style={s.fieldLabel}>{t('mobileScreenTabs.scheduledBroadcast')}</Text>
-        <Text style={s.detail}>{scheduleLabel}</Text>
-      </View>
-      <View style={s.scheduleActions}>
-        <Pressable
-          accessibilityLabel={t('mobileScreenTabs.chooseTheDate')}
-          disabled={disabled}
-          style={s.scheduleAction}
-          onPress={onDate}
-        >
-          <Ionicons name="calendar-outline" size={15} color={colors.blue} />
-          <Text style={s.scheduleActionText}>Date</Text>
-        </Pressable>
-        <Pressable
-          accessibilityLabel={t('mobileScreenTabs.chooseTheTime')}
-          disabled={disabled}
-          style={s.scheduleAction}
-          onPress={onTime}
-        >
-          <Ionicons name="time-outline" size={15} color={colors.blue} />
-          <Text style={s.scheduleActionText}>Heure</Text>
-        </Pressable>
+    <View style={s.group}>
+      <View style={s.scheduleHead}>
+        <View style={s.flex}>
+          <Text style={s.label}>{t('mobileScreenTabs.scheduledBroadcast')}</Text>
+          <Text style={s.detail}>
+            {value ? scheduleText(value) : t('mobileScreenTabs.chooseADateAndTime')}
+          </Text>
+        </View>
         {value ? (
-          <Pressable
+          <TextAction
+            label={t('mobileScreenTabs.remove')}
             accessibilityLabel={t('mobileScreenTabs.removeTheSchedule')}
             disabled={disabled}
-            style={s.clearScheduleAction}
             onPress={onClear}
-          >
-            <Ionicons name="close" size={16} color={colors.ink3} />
-          </Pressable>
+          />
         ) : null}
+      </View>
+      <View style={s.pair}>
+        <PickerButton
+          label={t('mobileScreenTabs.chooseTheDate')}
+          value={
+            value?.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }) ??
+            t('mobileScreenTabs.date')
+          }
+          icon={CalendarDays}
+          disabled={disabled}
+          onPress={onDate}
+        />
+        <PickerButton
+          label={t('mobileScreenTabs.chooseTheTime')}
+          value={
+            value?.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) ??
+            t('mobileScreenTabs.time')
+          }
+          icon={Clock}
+          disabled={disabled}
+          onPress={onTime}
+        />
       </View>
     </View>
   );
@@ -1534,343 +1496,145 @@ function createUuid() {
 }
 
 const s = StyleSheet.create({
-  container: { gap: 10 },
-  flex: { flex: 1 },
-  mainTabs: {
-    padding: 5,
-    borderRadius: 16,
+  flex: { flex: 1, minWidth: 0 },
+  dimmed: { opacity: 0.55 },
+  tabs: {
+    padding: 4,
+    borderRadius: radius.card,
     flexDirection: 'row',
-    gap: 4,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.fill2,
   },
-  mainTab: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 56,
-    paddingHorizontal: 2,
-    paddingVertical: 7,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  mainTabActive: { backgroundColor: colors.navy },
-  mainTabText: { color: colors.ink3, fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  mainTabTextActive: { color: colors.onDark },
-  card: {
-    padding: 13,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    gap: 11,
-  },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  headingGreen: { backgroundColor: colors.okSoft },
-  headingAmber: { backgroundColor: colors.warnSoft },
-  title: { color: colors.ink, fontSize: 20 },
-  detail: { color: colors.ink3, fontSize: 13, lineHeight: 20 },
-  pickButton: {
+  tabsNarrow: { marginHorizontal: -10 },
+  tab: {
     minHeight: 60,
-    paddingHorizontal: 11,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.fill,
-  },
-  pickTitle: { color: colors.ink, fontSize: 14, fontWeight: '600' },
-  pickDetail: { marginTop: 3, color: colors.ink3, fontSize: 13 },
-  photoDraft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  photoPreview: { width: 54, height: 54, borderRadius: 11, backgroundColor: colors.blueSoft },
-  input: {
-    minHeight: 43,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.line,
-    color: colors.ink,
-    fontSize: 14,
-    backgroundColor: colors.surface,
-  },
-  messageInput: { minHeight: 95, textAlignVertical: 'top' },
-  counter: { color: colors.ink3, textAlign: 'right', fontSize: 13 },
-  primaryButton: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    flexDirection: 'row',
+    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    paddingHorizontal: 2,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.navy,
+    gap: 4,
   },
-  disabledButton: { opacity: 0.45 },
-  primaryButtonText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
-  secondaryButton: {
-    minHeight: 38,
-    paddingHorizontal: 11,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.surface,
-  },
-  secondaryButtonText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  subheadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  subheading: { color: colors.ink, fontSize: 15, fontWeight: '600' },
-  speedControl: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  roundButton: {
-    width: 29,
-    height: 29,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  speedValue: {
-    minWidth: 36,
-    color: colors.ink,
+  tabOn: { backgroundColor: colors.surface },
+  tabText: {
+    color: colors.ink3,
     textAlign: 'center',
     fontSize: 13,
-    fontWeight: '600',
+    lineHeight: 17,
+    fontWeight: '500',
   },
-  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  photoCard: {
-    width: '48%',
-    padding: 7,
-    borderRadius: 13,
+  tabTextOn: { color: colors.ink, fontWeight: '600' },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  card: { gap: 20 },
+  media: { gap: 14 },
+  source: { gap: 14 },
+  group: { gap: 10 },
+  pair: { flexDirection: 'row', gap: 10 },
+  label: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  detail: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  itemTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  counter: { marginTop: 4, color: colors.ink3, textAlign: 'right', fontSize: 13 },
+  pick: {
+    minHeight: 68,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    gap: 6,
-  },
-  libraryPhoto: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 9,
-    backgroundColor: colors.blueSoft,
-  },
-  photoTitle: { minHeight: 28, color: colors.ink, fontSize: 13, fontWeight: '600' },
-  photoActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
-  iconAction: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
+    borderStyle: 'dashed',
+    borderColor: colors.lineStrong,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
+  },
+  photoDraft: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  photoPreview: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.control,
+    backgroundColor: colors.fill2,
+  },
+  albumHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  pace: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  paceValue: {
+    minWidth: 48,
+    color: colors.ink,
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  paceSave: { paddingBottom: 14 },
+  photoGrid: { paddingTop: 4, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  photoCard: { width: '47%', flexGrow: 1, maxWidth: 260 },
+  photo: {
+    width: '100%',
+    height: 112,
+    borderRadius: radius.control,
+    backgroundColor: colors.fill2,
+  },
+  photoFoot: { flexDirection: 'row', alignItems: 'center' },
+  photoTitle: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 19, fontWeight: '500' },
+  /* Runs to the edges of the card it is in. */
+  bleed: { marginHorizontal: -18, flexGrow: 0 },
+  bleedLine: { paddingHorizontal: 18, gap: 8 },
+  quick: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.control,
     justifyContent: 'center',
     backgroundColor: colors.fill2,
   },
-  emptyText: { paddingVertical: 9, color: colors.ink3, textAlign: 'center', fontSize: 13 },
-  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  chipRow: { alignItems: 'center', gap: 7 },
-  favoriteChip: {
-    minHeight: 34,
-    paddingHorizontal: 9,
-    borderRadius: 17,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.warnSoft,
-  },
-  favoriteEmoji: { fontSize: 16 },
-  favoriteText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
+  quickText: { color: colors.ink2, fontSize: 15, lineHeight: 20, fontWeight: '500' },
   messageChip: {
-    minHeight: 34,
-    paddingHorizontal: 10,
-    borderRadius: 17,
-    justifyContent: 'center',
-    backgroundColor: colors.fill,
-  },
-  messageChipActive: { backgroundColor: colors.navy },
-  messageChipText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  messageChipTextActive: { color: colors.onDark },
-  addMessageChip: {
-    minHeight: 34,
-    paddingHorizontal: 9,
-    borderRadius: 17,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: colors.blueSoft,
-  },
-  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  emojiButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.fill,
-  },
-  emojiText: { fontSize: 17 },
-  messageTiming: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  secondsInput: {
-    width: 54,
-    height: 38,
-    paddingHorizontal: 5,
-    borderRadius: 10,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: colors.line,
-    color: colors.ink,
-    textAlign: 'center',
-    fontSize: 14,
-    fontWeight: '600',
-    backgroundColor: colors.surface,
-  },
-  actionRow: { flexDirection: 'row', gap: 8 },
-  schedulePanel: {
-    minHeight: 52,
-    padding: 8,
-    borderRadius: 12,
+    borderColor: colors.lineStrong,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    backgroundColor: colors.fill,
+    gap: 6,
   },
-  scheduleActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  scheduleAction: {
-    minHeight: 34,
-    paddingHorizontal: 7,
-    borderRadius: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: colors.blueSoft,
-  },
-  scheduleActionText: { color: colors.blue, fontSize: 13, fontWeight: '600' },
-  clearScheduleAction: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
+  messageChipOn: { borderColor: colors.navy, backgroundColor: colors.navy },
+  messageChipTextOn: { color: colors.onDark, fontWeight: '600' },
+  messageInput: { minHeight: 116, paddingTop: 13, paddingBottom: 13, lineHeight: 23 },
+  emojiLine: { paddingHorizontal: 12 },
+  emoji: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  emojiText: { fontSize: 25, lineHeight: 32 },
+  duration: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  seconds: { width: 72, textAlign: 'center' },
+  scheduleHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  line: { minHeight: 68, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  lineRule: { borderTopWidth: 1, borderTopColor: colors.line },
+  lineActions: { flexDirection: 'row', alignItems: 'center', marginRight: -8 },
+  under: { marginTop: 10, flexDirection: 'row' },
+  artwork: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.m,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.fill,
   },
-  sourceTabs: { gap: 7, paddingVertical: 2 },
-  sourceTab: {
-    minHeight: 34,
-    paddingHorizontal: 10,
-    borderRadius: 17,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.fill,
-  },
-  sourceTabActive: { backgroundColor: colors.blueSoft },
-  sourceTabText: { color: colors.ink3, fontSize: 13, fontWeight: '600' },
-  sourceTabTextActive: { color: colors.blue },
-  mediaList: { gap: 9 },
-  mediaRow: {
-    minHeight: 58,
-    padding: 7,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.fill,
-  },
-  mediaThumb: { width: 43, height: 43, borderRadius: 9, backgroundColor: colors.blueSoft },
-  mediaPlaceholder: {
-    width: 43,
-    height: 43,
-    borderRadius: 11,
-    alignItems: 'center',
+  watch: {
+    minHeight: 44,
+    marginRight: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.control,
     justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
+    backgroundColor: colors.fill2,
   },
-  mediaTitle: { color: colors.ink, fontSize: 13, fontWeight: '600' },
-  mediaSubtitle: { marginTop: 3, color: colors.ink3, fontSize: 13 },
-  sourceCard: {
-    minHeight: 64,
-    padding: 8,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.fill,
-  },
-  playButton: {
-    minHeight: 35,
-    paddingHorizontal: 9,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.navy,
-  },
-  playButtonText: { color: colors.onDark, fontSize: 13, fontWeight: '600' },
-  footnote: { color: colors.ink3, fontSize: 13, lineHeight: 19 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  watchText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  foot: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  search: { flexDirection: 'row', gap: 8 },
+  searchInput: { flex: 1, minWidth: 0 },
   searchButton: {
-    width: 43,
-    height: 43,
-    borderRadius: 11,
+    width: 50,
+    height: 50,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.navy,
-  },
-  episodeCard: { padding: 9, borderRadius: 12, gap: 7, backgroundColor: colors.fill },
-  episodeRow: {
-    minHeight: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  scheduledRow: {
-    minHeight: 58,
-    padding: 7,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.fill,
-  },
-  pickerOverlay: { flex: 1, justifyContent: 'flex-end' },
-  pickerBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8, 22, 36, 0.38)' },
-  pickerSheet: {
-    paddingBottom: 24,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    backgroundColor: colors.surface,
-  },
-  pickerHeader: {
-    minHeight: 54,
-    paddingHorizontal: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  pickerHeaderButton: { minWidth: 62, paddingVertical: 9 },
-  pickerCancel: { color: colors.ink3, fontSize: 15 },
-  pickerTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
-  pickerConfirm: { color: colors.blue, textAlign: 'right', fontSize: 15, fontWeight: '600' },
-  picker: { height: 210 },
-  error: {
-    padding: 9,
-    borderRadius: 10,
-    color: colors.alert,
-    backgroundColor: colors.warnSoft,
-    fontSize: 13,
   },
 });

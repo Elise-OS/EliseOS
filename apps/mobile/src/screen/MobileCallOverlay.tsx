@@ -1,9 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
+import {
+  CloudOff,
+  Ear,
+  type LucideIcon,
+  Mic,
+  MicOff,
+  Phone,
+  RefreshCw,
+  Settings,
+  SwitchCamera,
+  Video,
+  VideoOff,
+  Volume2,
+} from 'lucide-react-native';
 import NetInfo from '@react-native-community/netinfo';
 import type { ScreenJoin } from '@elise/contracts';
 import { StatusBar } from 'expo-status-bar';
 import {
-  type ComponentProps,
   type ReactNode,
   useCallback,
   useEffect,
@@ -533,14 +545,15 @@ export function MobileCallOverlay({
                         <NetworkBars level={call.network} />
                       ) : null}
                       {call.remoteAudioMuted ? (
-                        <Ionicons
-                          name="mic-off"
-                          size={16}
-                          color={colors.onDarkSoft}
+                        <View
+                          accessible
+                          accessibilityRole="image"
                           accessibilityLabel={t('mobileCallOverlay.remoteMicrophoneOff', {
                             residentName,
                           })}
-                        />
+                        >
+                          <MicOff size={16} strokeWidth={2} color={colors.onDarkSoft} />
+                        </View>
                       ) : null}
                     </View>
                   </View>
@@ -560,7 +573,7 @@ export function MobileCallOverlay({
               </Banner>
             ) : call.cameraProblem && call.joined && !hangingUp ? (
               <Banner frame={bannerFrame}>
-                <Ionicons name="videocam-off" size={20} color={colors.ink} />
+                <VideoOff size={20} strokeWidth={2} color={colors.ink} />
                 <Text style={styles.bannerText}>
                   {call.cameraProblem === 'permission'
                     ? t('mobileCallOverlay.cameraBlocked', { residentName })
@@ -595,7 +608,7 @@ export function MobileCallOverlay({
               {joinedControls ? (
                 <View style={styles.controls}>
                   <CallControl
-                    icon={call.audioMuted ? 'mic-off' : 'mic'}
+                    icon={call.audioMuted ? MicOff : Mic}
                     label={
                       call.audioMuted
                         ? t('mobileCallOverlay.microphoneOff')
@@ -612,7 +625,7 @@ export function MobileCallOverlay({
                     onPress={() => command('toggleAudio')}
                   />
                   <CallControl
-                    icon={call.videoMuted || call.cameraProblem ? 'videocam-off' : 'videocam'}
+                    icon={call.videoMuted || call.cameraProblem ? VideoOff : Video}
                     label={
                       call.videoMuted || call.cameraProblem
                         ? t('mobileCallOverlay.cameraOff')
@@ -634,7 +647,7 @@ export function MobileCallOverlay({
                   />
                   {showFlip ? (
                     <CallControl
-                      icon="camera-reverse"
+                      icon={SwitchCamera}
                       label={t('mobileCallOverlay.flip')}
                       accessibilityLabel={t('mobileCallOverlay.switchCamera')}
                       accessibilityHint={t('mobileCallOverlay.switchesBetweenTheFrontAnd')}
@@ -645,7 +658,7 @@ export function MobileCallOverlay({
                   ) : null}
                   {call.speakerSwitch ? (
                     <CallControl
-                      icon={call.speaker === false ? 'ear' : 'volume-high'}
+                      icon={call.speaker === false ? Ear : Volume2}
                       label={
                         call.speaker === false
                           ? t('mobileCallOverlay.earpiece')
@@ -661,7 +674,7 @@ export function MobileCallOverlay({
                     />
                   ) : null}
                   <CallControl
-                    icon="call"
+                    icon={Phone}
                     label={t('mobileCallOverlay.hangUp')}
                     accessibilityLabel={t('mobileCallOverlay.hangUp')}
                     danger
@@ -683,7 +696,12 @@ export function MobileCallOverlay({
                     hangingUp && styles.disabled,
                   ]}
                 >
-                  <Ionicons name="call" size={24} color={colors.onDark} style={styles.hangupIcon} />
+                  <Phone
+                    size={24}
+                    strokeWidth={2}
+                    color={colors.onDark}
+                    style={styles.hangupIcon}
+                  />
                   <Text style={styles.wideHangupText}>
                     {accepted ? t('mobileCallOverlay.hangUp') : t('mobileCallOverlay.cancelCall')}
                   </Text>
@@ -850,14 +868,11 @@ function FailurePanel({
   onRetry: () => void;
   onClose: () => void;
 }) {
+  const FailureIcon = permission ? MicOff : CloudOff;
   return (
     <View style={[styles.panel, landscape && styles.panelLandscape]}>
       <View style={[styles.failureIcon, landscape && styles.failureIconLandscape]}>
-        <Ionicons
-          name={permission ? 'mic-off' : 'cloud-offline'}
-          size={landscape ? 34 : 44}
-          color={colors.ink}
-        />
+        <FailureIcon size={landscape ? 34 : 44} strokeWidth={1.6} color={colors.ink} />
       </View>
       <View style={[styles.panelCopy, landscape && styles.panelCopyLandscape]}>
         <Text style={[styles.panelTitle, landscape && styles.textStart]} accessibilityRole="header">
@@ -868,14 +883,14 @@ function FailurePanel({
           {permission ? (
             <PanelButton
               label={t('mobileCallOverlay.openSettings')}
-              icon="settings-outline"
+              icon={Settings}
               primary
               onPress={() => void Linking.openSettings()}
             />
           ) : null}
           <PanelButton
             label={t('mobileCallOverlay.retry')}
-            icon="refresh"
+            icon={RefreshCw}
             primary={!permission}
             onPress={onRetry}
           />
@@ -888,12 +903,12 @@ function FailurePanel({
 
 function PanelButton({
   label,
-  icon,
+  icon: Icon,
   primary = false,
   onPress,
 }: {
   label: string;
-  icon?: ComponentProps<typeof Ionicons>['name'];
+  icon?: LucideIcon;
   primary?: boolean;
   onPress: () => void;
 }) {
@@ -908,8 +923,8 @@ function PanelButton({
         pressed && styles.pressed,
       ]}
     >
-      {icon ? (
-        <Ionicons name={icon} size={20} color={primary ? colors.ink : colors.onDark} />
+      {Icon ? (
+        <Icon size={20} strokeWidth={2} color={primary ? colors.ink : colors.onDark} />
       ) : null}
       <Text style={[styles.panelButtonText, primary && styles.panelButtonTextPrimary]}>
         {label}
@@ -919,7 +934,7 @@ function PanelButton({
 }
 
 function CallControl({
-  icon,
+  icon: Icon,
   label,
   accessibilityLabel,
   accessibilityHint,
@@ -929,7 +944,7 @@ function CallControl({
   size,
   onPress,
 }: {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: LucideIcon;
   label: string;
   accessibilityLabel: string;
   accessibilityHint?: string;
@@ -962,9 +977,9 @@ function CallControl({
           danger ? styles.controlDanger : off ? styles.controlOff : styles.controlOn,
         ]}
       >
-        <Ionicons
-          name={icon}
+        <Icon
           size={28}
+          strokeWidth={2}
           color={off && !danger ? colors.ink : colors.onDark}
           style={danger ? styles.hangupIcon : undefined}
         />

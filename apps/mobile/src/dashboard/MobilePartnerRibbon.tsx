@@ -10,10 +10,11 @@ import {
   Image,
   type ImageSourcePropType,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { type Language, t } from '../i18n';
+import { colors, radius } from '../theme';
+import { Text } from '../ui/Text';
 
 type Locale = Language;
 
@@ -149,19 +150,17 @@ function PartnerBrand({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    paddingTop: 14,
+    paddingTop: 18,
     paddingBottom: 8,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#DED8CE',
-    backgroundColor: '#EEEAE2',
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
   },
   heading: {
-    paddingHorizontal: 14,
-    color: '#52616C',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    paddingHorizontal: 18,
+    color: colors.ink,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
   },
   window: { marginTop: 6, overflow: 'hidden' },
   track: { flexDirection: 'row', alignItems: 'stretch' },
@@ -172,7 +171,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 35,
     paddingVertical: 10,
     borderRightWidth: 1,
-    borderRightColor: '#D5D2C9',
+    borderRightColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
@@ -181,8 +180,8 @@ const styles = StyleSheet.create({
   lifePlusLogo: { width: 132, height: 50 },
   smlightLogo: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 8 },
   smlightSymbol: { width: 30, height: 30 },
-  smlightName: { color: '#101820', fontSize: 19, fontWeight: '700', letterSpacing: 1.8 },
-  role: { color: '#52616C', fontSize: 12, textAlign: 'center' },
+  smlightName: { color: colors.ink, fontSize: 19, fontWeight: '600', letterSpacing: 1.8 },
+  role: { color: colors.ink3, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   staticGrid: { marginTop: 6, flexDirection: 'row', flexWrap: 'wrap' },
   compactBrand: {
     width: '50%',
@@ -191,7 +190,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRightWidth: 0,
     borderTopWidth: 1,
-    borderTopColor: '#D5D2C9',
+    borderTopColor: colors.line,
   },
   compactLogo: { width: 112, height: 40 },
 });

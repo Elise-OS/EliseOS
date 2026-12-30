@@ -11,18 +11,11 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
 import { t } from '../i18n';
-import {
-  PrimaryButton,
-  SetupNotice,
-  SetupPage,
-  SetupSheet,
-  ss,
-  useSheetControls,
-} from '../sensors/ui';
+import { PrimaryButton, SetupNotice, SetupPage, SetupSheet, useSheetControls } from '../sensors/ui';
 import {
   celsius,
   duration,
@@ -32,14 +25,14 @@ import {
   withEndHour,
   withStartHour,
 } from './heatwave-view';
-import { colors } from '../theme';
-import { Toggle } from '../ui/panel';
+import { colors, radius } from '../theme';
+import { Chips, IconButton, Toggle } from '../ui/panel';
 import { Text } from '../ui/Text';
+
+const EVERY = { 1: '1', 2: '2', 3: '3' } as const;
 
 /** Same cache entry as the « Canicule » card of the Settings tab, so both always agree. */
 export const heatwaveQueryKey = (server: SavedServer) => ['elise', server.id, 'heatwave'];
-
-const AMBER = colors.warn;
 
 /**
  * Settings sheet of the heatwave mode, opened from the « Canicule » card of the Settings tab
@@ -194,29 +187,16 @@ function HeatwaveSettingsForm({
         onToggle={(enabled) => set('reminders', { enabled })}
       >
         <Text style={styles.controlLabel}>{t('heatwave.settings.frequency')}</Text>
-        <View
-          style={styles.segments}
-          accessibilityRole="radiogroup"
-          accessibilityLabel={t('heatwave.settings.frequency')}
-        >
-          {([1, 2, 3] as const).map((every) => {
-            const selected = reminders.everyHours === every;
-            return (
-              <Pressable
-                key={every}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected, disabled: !reminders.enabled }}
-                disabled={!reminders.enabled}
-                onPress={() => set('reminders', { everyHours: every })}
-                style={[styles.segment, selected && styles.segmentSelected]}
-              >
-                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                  {t('heatwave.settings.everyHours', { count: every })}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Chips
+          label={t('heatwave.settings.frequency')}
+          disabled={!reminders.enabled}
+          value={EVERY[reminders.everyHours]}
+          options={([1, 2, 3] as const).map((count) => ({
+            value: EVERY[count],
+            label: t('heatwave.settings.everyHours', { count }),
+          }))}
+          onChange={(every) => set('reminders', { everyHours: Number(every) as 1 | 2 | 3 })}
+        />
         <Stepper
           label={t('heatwave.settings.from')}
           value={hour(reminders.startHour)}
@@ -303,11 +283,9 @@ function SettingSection({
   children?: ReactNode;
 }) {
   return (
-    <View style={[styles.section, !enabled && styles.sectionOff]}>
+    <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <View style={[styles.sectionIcon, !enabled && styles.sectionIconOff]}>
-          <Icon size={20} color={enabled ? AMBER : ss.ink3} />
-        </View>
+        <Icon size={22} strokeWidth={1.8} color={enabled ? colors.ink2 : colors.ink4} />
         <View style={styles.flex}>
           <Text style={styles.sectionTitle}>{title}</Text>
           <Text style={styles.sectionHint}>{hint}</Text>
@@ -336,39 +314,27 @@ function Stepper({
   canMore: boolean;
   onStep: (delta: -1 | 1) => void;
 }) {
-  const button = (delta: -1 | 1, allowed: boolean) => {
-    const off = disabled || !allowed;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          delta < 0
-            ? t('heatwave.settings.less', { label })
-            : t('heatwave.settings.more', { label })
-        }
-        accessibilityState={{ disabled: off }}
-        disabled={off}
-        hitSlop={4}
-        onPress={() => onStep(delta)}
-        style={({ pressed }) => [
-          styles.stepButton,
-          off && styles.stepOff,
-          pressed && styles.pressed,
-        ]}
-      >
-        {delta < 0 ? <Minus size={18} color={ss.ink} /> : <Plus size={18} color={ss.ink} />}
-      </Pressable>
-    );
-  };
   return (
     <View style={styles.stepper}>
       <Text style={styles.controlLabel}>{label}</Text>
       <View style={styles.stepControl}>
-        {button(-1, canLess)}
+        <IconButton
+          filled
+          icon={Minus}
+          label={t('heatwave.settings.less', { label })}
+          disabled={disabled || !canLess}
+          onPress={() => onStep(-1)}
+        />
         <Text style={styles.stepValue} accessibilityLiveRegion="polite">
           {value}
         </Text>
-        {button(1, canMore)}
+        <IconButton
+          filled
+          icon={Plus}
+          label={t('heatwave.settings.more', { label })}
+          disabled={disabled || !canMore}
+          onPress={() => onStep(1)}
+        />
       </View>
     </View>
   );
@@ -376,113 +342,33 @@ function Stepper({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  stack: { gap: 14 },
-  loading: { alignItems: 'center', gap: 10, paddingVertical: 32 },
-  muted: { color: ss.ink3, fontSize: 14, lineHeight: 20 },
-  pressed: { opacity: 0.75 },
-  hero: {
-    flexDirection: 'row',
-    gap: 14,
-    alignItems: 'flex-start',
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: ss.line,
-    backgroundColor: ss.fill,
-  },
-  heroActive: { borderColor: colors.warnLine, backgroundColor: colors.fill },
-  heroIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.accentSoft,
-  },
-  heroIconActive: { backgroundColor: ss.warningSoft },
-  heroLabel: { color: ss.ink, fontSize: 18, fontWeight: '600' },
-  heroText: { marginTop: 3, color: ss.ink2, fontSize: 15, lineHeight: 21 },
-  facts: { borderRadius: 18, borderWidth: 1, borderColor: ss.line, backgroundColor: ss.bg },
-  fact: { flexDirection: 'row', gap: 12, padding: 14, alignItems: 'flex-start' },
-  factDivider: { borderTopWidth: 1, borderTopColor: ss.line },
-  factIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.accentSoft,
-  },
-  factLabel: { color: ss.ink3, fontSize: 13, fontWeight: '600' },
-  factValue: { marginTop: 2, color: ss.ink, fontSize: 16, fontWeight: '600' },
-  registry: {
-    gap: 8,
-    padding: 16,
-    borderRadius: 18,
-    backgroundColor: ss.warningSoft,
-  },
-  registryHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  registryTitle: { flex: 1, color: colors.warn, fontSize: 16, fontWeight: '600' },
-  registryText: { color: colors.warn, fontSize: 14, lineHeight: 20 },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
-  link: { color: ss.accent, fontSize: 15, fontWeight: '600' },
-  disclaimer: { color: ss.ink3, fontSize: 13, lineHeight: 19 },
-  group: { marginTop: 6, color: ss.ink3, fontSize: 13, fontWeight: '600' },
-  note: { color: ss.ink2, fontSize: 13, lineHeight: 19 },
-  section: {
-    gap: 12,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: ss.line,
-    backgroundColor: ss.bg,
-  },
-  sectionOff: { backgroundColor: ss.fill },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sectionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.warningSoft,
-  },
-  sectionIconOff: { backgroundColor: ss.fill2 },
-  sectionTitle: { color: ss.ink, fontSize: 16, fontWeight: '600' },
-  sectionHint: { marginTop: 2, color: ss.ink2, fontSize: 13, lineHeight: 18 },
+  stack: { gap: 8 },
+  disclaimer: { marginTop: 8, color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  group: { marginTop: 14, color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  note: { color: colors.ink3, fontSize: 14, lineHeight: 20 },
+  section: { paddingVertical: 14, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  sectionTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  sectionHint: { marginTop: 1, color: colors.ink3, fontSize: 14, lineHeight: 20 },
   controls: { gap: 10 },
   controlsOff: { opacity: 0.45 },
-  controlLabel: { color: ss.ink2, fontSize: 14, fontWeight: '600' },
+  controlLabel: { flexShrink: 1, color: colors.ink2, fontSize: 15, lineHeight: 21 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  stepControl: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stepButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.fill,
-    borderWidth: 1,
-    borderColor: ss.line,
+  stepControl: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stepValue: {
+    minWidth: 78,
+    textAlign: 'center',
+    color: colors.ink,
+    fontSize: 16,
+    fontWeight: '600',
   },
-  stepOff: { opacity: 0.4 },
-  stepValue: { minWidth: 78, textAlign: 'center', color: ss.ink, fontSize: 16, fontWeight: '600' },
-  segments: { flexDirection: 'row', gap: 6 },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: 6,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: ss.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.fill,
+  summary: {
+    marginTop: 12,
+    gap: 6,
+    padding: 16,
+    borderRadius: radius.card,
+    backgroundColor: colors.fill,
   },
-  segmentSelected: { borderColor: ss.accent, backgroundColor: ss.accentSoft },
-  segmentText: { color: ss.ink2, fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  segmentTextSelected: { color: ss.ink },
-  summary: { gap: 6, padding: 14, borderRadius: 18, backgroundColor: ss.accentSoft },
-  summaryTitle: { color: colors.blue, fontSize: 15, fontWeight: '600' },
-  summaryText: { color: colors.blue, fontSize: 14, lineHeight: 20 },
+  summaryTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  summaryText: { color: colors.ink2, fontSize: 15, lineHeight: 22 },
 });

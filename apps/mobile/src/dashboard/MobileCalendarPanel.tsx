@@ -1,31 +1,23 @@
-import { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Alert,
-  Modal,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
 import { calendarCreateSchema, type CalendarRecurrence } from '@elise/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarDays, Clock, Plus, Trash2, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { mobileApi } from '../api';
 import type { SavedServer } from '../discovery/types';
-import { dateLocale } from '../locale';
-import { MobileDateTimePicker } from '../MobileDateTimePicker';
 import { t } from '../i18n';
-import { recurrenceEnd } from './calendar-recurrence';
-import { useTabBarPadding } from './tabBarSpace';
+import { dateLocale } from '../locale';
+import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors } from '../theme';
-import { Text, TextInput } from '../ui/Text';
+import { PickerButton, useDateTimePicker } from '../ui/date-time';
+import { Field } from '../ui/Field';
+import { Card, Chips, EmptyText, IconButton, PageTitle, Row } from '../ui/panel';
+import { Text } from '../ui/Text';
+import { recurrenceEnd } from './calendar-recurrence';
+import { TabScreen } from './TabScreen';
 
 type PickerTarget = 'start' | 'end';
 type PickerMode = 'date' | 'time';
-type ActivePicker = { target: PickerTarget; mode: PickerMode } | null;
 
 function nextHalfHour() {
   const start = new Date();
@@ -34,6 +26,7 @@ function nextHalfHour() {
   return start;
 }
 
+/** The appointments every caregiver sees, soonest first. */
 export function MobileCalendarPanel({
   server,
   token,
@@ -43,7 +36,6 @@ export function MobileCalendarPanel({
   token: string;
   onBack: () => void;
 }) {
-  const tabBarPadding = useTabBarPadding(40);
   const client = useQueryClient();
   const queryKey = ['elise', server.id, 'calendar'];
   const calendar = useQuery({
@@ -55,8 +47,7 @@ export function MobileCalendarPanel({
   const [title, setTitle] = useState('');
   const [startsAt, setStartsAt] = useState(() => nextHalfHour());
   const [endsAt, setEndsAt] = useState<Date | null>(null);
-  const [activePicker, setActivePicker] = useState<ActivePicker>(null);
-  const [pickerDraft, setPickerDraft] = useState(() => nextHalfHour());
+  const picker = useDateTimePicker();
   const [recurrence, setRecurrence] = useState<CalendarRecurrence>('NONE');
   const [recurrenceCount, setRecurrenceCount] = useState('7');
   const [error, setError] = useState('');
@@ -78,28 +69,13 @@ export function MobileCalendarPanel({
       setError(next <= startsAt ? t('mobileCalendarPanel.theEndMustBeAfter') : '');
     }
   };
-  const openPicker = (target: PickerTarget, mode: PickerMode) => {
-    const value = pickerValue(target);
-    const onChange = (_event: unknown, selected?: Date) => {
-      if (selected) applyPickerValue(target, mode, selected);
-    };
-    if (Platform.OS === 'android') {
-      if (mode === 'date') {
-        DateTimePickerAndroid.open({
-          value,
-          mode,
-          display: 'calendar',
-          ...(target === 'end' ? { minimumDate: startsAt } : {}),
-          onChange,
-        });
-      } else {
-        DateTimePickerAndroid.open({ value, mode, display: 'clock', is24Hour: true, onChange });
-      }
-      return;
-    }
-    setPickerDraft(value);
-    setActivePicker({ target, mode });
-  };
+  const openPicker = (target: PickerTarget, mode: PickerMode) =>
+    picker.ask({
+      value: pickerValue(target),
+      mode,
+      minimumDate: target === 'end' && mode === 'date' ? startsAt : undefined,
+      onPick: (value) => applyPickerValue(target, mode, value),
+    });
   const toggleForm = () => {
     if (formOpen) {
       setFormOpen(false);
@@ -190,125 +166,90 @@ export function MobileCalendarPanel({
     value.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const formatPickerTime = (value: Date) =>
     value.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
-  const confirmPicker = () => {
-    if (activePicker) applyPickerValue(activePicker.target, activePicker.mode, pickerDraft);
-    setActivePicker(null);
-  };
+  const canWrite = Boolean(calendar.data?.canWrite);
+  const dateTime = (target: PickerTarget, value: Date) => (
+    <View style={s.dateTimes}>
+      <PickerButton
+        label="Date"
+        value={formatPickerDate(value)}
+        wide
+        icon={CalendarDays}
+        onPress={() => openPicker(target, 'date')}
+      />
+      <PickerButton
+        label={t('mobileCalendarPanel.time')}
+        value={formatPickerTime(value)}
+        icon={Clock}
+        onPress={() => openPicker(target, 'time')}
+      />
+    </View>
+  );
+
   return (
-    <ScrollView
-      contentContainerStyle={[s.page, tabBarPadding]}
-      refreshControl={
-        <RefreshControl
-          refreshing={calendar.isRefetching}
-          onRefresh={() => void calendar.refetch()}
-        />
-      }
-    >
-      <View style={s.header}>
-        <Pressable onPress={onBack} accessibilityRole="button">
-          <Ionicons name="arrow-back" size={24} color={colors.blue} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={s.eyebrow}>{t('mobileCalendarPanel.notebook')}</Text>
-          <Text accessibilityRole="header" style={s.title}>
-            {t('mobileCalendarPanel.sharedCalendar')}
-          </Text>
-        </View>
-        {calendar.data?.canWrite && (
-          <Pressable style={s.add} onPress={toggleForm}>
-            <Ionicons name="add" size={20} color={colors.onDark} />
-            <Text style={s.addText}>{t('mobileCalendarPanel.add')}</Text>
-          </Pressable>
-        )}
-      </View>
-      {formOpen && calendar.data?.canWrite && (
-        <View style={s.form}>
+    <TabScreen onRefresh={() => calendar.refetch()}>
+      <PageTitle
+        title={t('mobileCalendarPanel.sharedCalendar')}
+        backLabel={t('mobileCalendarPanel.notebook')}
+        onBack={onBack}
+        actions={
+          canWrite ? (
+            <IconButton
+              icon={formOpen ? X : Plus}
+              label={formOpen ? t('mobileCalendarPanel.cancel') : t('mobileCalendarPanel.add')}
+              onPress={toggleForm}
+            />
+          ) : null
+        }
+      />
+      {formOpen && canWrite ? (
+        <Card style={s.form}>
           <Field
             label={t('mobileCalendarPanel.appointment')}
             value={title}
             onChangeText={setTitle}
+            autoCorrect
           />
-          <View style={s.dateTimeGroup}>
+          <View style={s.group}>
             <Text style={s.label}>{t('mobileCalendarPanel.start')}</Text>
-            <View style={s.dateTimeRow}>
-              <PickerButton
-                label="Date"
-                value={formatPickerDate(startsAt)}
-                icon="calendar-outline"
-                onPress={() => openPicker('start', 'date')}
-              />
-              <PickerButton
-                label={t('mobileCalendarPanel.time')}
-                value={formatPickerTime(startsAt)}
-                icon="time-outline"
-                onPress={() => openPicker('start', 'time')}
-              />
-            </View>
+            {dateTime('start', startsAt)}
           </View>
-          <View style={s.dateTimeGroup}>
-            <View style={s.endHeading}>
-              <Text style={s.label}>{t('mobileCalendarPanel.endOptional')}</Text>
-              {endsAt && (
+          <View style={s.group}>
+            <View style={s.groupHead}>
+              <Text style={[s.label, s.flex]}>{t('mobileCalendarPanel.endOptional')}</Text>
+              {endsAt ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('mobileCalendarPanel.removeTheEndTime')}
+                  hitSlop={12}
                   onPress={() => setEndsAt(null)}
-                  style={s.clearEnd}
+                  style={({ pressed }) => pressed && s.dimmed}
                 >
-                  <Ionicons name="close-circle-outline" size={18} color={colors.ink3} />
-                  <Text style={s.clearEndText}>{t('mobileCalendarPanel.remove')}</Text>
+                  <Text style={s.link}>{t('mobileCalendarPanel.remove')}</Text>
                 </Pressable>
-              )}
+              ) : null}
             </View>
             {endsAt ? (
-              <View style={s.dateTimeRow}>
-                <PickerButton
-                  label="Date"
-                  value={formatPickerDate(endsAt)}
-                  icon="calendar-outline"
-                  onPress={() => openPicker('end', 'date')}
-                />
-                <PickerButton
-                  label={t('mobileCalendarPanel.time')}
-                  value={formatPickerTime(endsAt)}
-                  icon="time-outline"
-                  onPress={() => openPicker('end', 'time')}
-                />
-              </View>
+              dateTime('end', endsAt)
             ) : (
-              <Pressable
-                accessibilityRole="button"
+              <SecondaryButton
+                label={t('mobileCalendarPanel.addAnEndTime')}
+                icon={<Plus size={20} strokeWidth={1.8} color={colors.ink} />}
                 onPress={() => setEndsAt(new Date(startsAt.getTime() + 60 * 60 * 1000))}
-                style={s.addEnd}
-              >
-                <Ionicons name="add-circle-outline" size={19} color={colors.blue} />
-                <Text style={s.addEndText}>{t('mobileCalendarPanel.addAnEndTime')}</Text>
-              </Pressable>
+              />
             )}
           </View>
-          <View style={s.choices}>
-            <Choice
-              label={t('mobileCalendarPanel.noRepeat')}
-              active={recurrence === 'NONE'}
-              onPress={() => setRecurrence('NONE')}
-            />
-            <Choice
-              label={t('mobileCalendarPanel.everyDay')}
-              active={recurrence === 'DAILY'}
-              onPress={() => setRecurrence('DAILY')}
-            />
-            <Choice
-              label={t('mobileCalendarPanel.everyWeek')}
-              active={recurrence === 'WEEKLY'}
-              onPress={() => setRecurrence('WEEKLY')}
-            />
-            <Choice
-              label={t('mobileCalendarPanel.everyMonth')}
-              active={recurrence === 'MONTHLY'}
-              onPress={() => setRecurrence('MONTHLY')}
-            />
-          </View>
-          {recurrence !== 'NONE' && (
+          <Chips
+            label={t('mobileCalendarPanel.numberOfRepeats')}
+            value={recurrence}
+            onChange={setRecurrence}
+            options={[
+              { value: 'NONE', label: t('mobileCalendarPanel.noRepeat') },
+              { value: 'DAILY', label: t('mobileCalendarPanel.everyDay') },
+              { value: 'WEEKLY', label: t('mobileCalendarPanel.everyWeek') },
+              { value: 'MONTHLY', label: t('mobileCalendarPanel.everyMonth') },
+            ]}
+          />
+          {recurrence !== 'NONE' ? (
             <Field
               label={
                 recurrence === 'DAILY'
@@ -317,305 +258,70 @@ export function MobileCalendarPanel({
               }
               value={recurrenceCount}
               onChangeText={setRecurrenceCount}
+              keyboardType="number-pad"
               placeholder="7"
             />
-          )}
-          {error ? <Text style={s.error}>{error}</Text> : null}
-          <Pressable
-            style={[s.save, create.isPending && s.disabled]}
-            onPress={() => create.mutate()}
+          ) : null}
+          {error ? (
+            <Text accessibilityRole="alert" style={s.error}>
+              {error}
+            </Text>
+          ) : null}
+          <PrimaryButton
+            label={t('mobileCalendarPanel.save')}
+            busy={create.isPending}
             disabled={create.isPending}
-          >
-            <Text style={s.saveText}>{create.isPending ? '…' : t('mobileCalendarPanel.save')}</Text>
-          </Pressable>
-        </View>
-      )}
-      <Modal
-        transparent
-        animationType="slide"
-        visible={Boolean(activePicker)}
-        onRequestClose={() => setActivePicker(null)}
-      >
-        <View style={s.pickerOverlay}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('mobileCalendarPanel.closeThePicker')}
-            onPress={() => setActivePicker(null)}
-            style={StyleSheet.absoluteFill}
+            onPress={() => create.mutate()}
           />
-          <View style={s.pickerSheet}>
-            <View style={s.pickerHeader}>
-              <Pressable onPress={() => setActivePicker(null)} style={s.pickerHeaderButton}>
-                <Text style={s.pickerCancel}>{t('mobileCalendarPanel.cancel')}</Text>
-              </Pressable>
-              <Text style={s.pickerTitle}>
-                {activePicker?.mode === 'date'
-                  ? t('mobileCalendarPanel.chooseTheDate')
-                  : t('mobileCalendarPanel.chooseTheTime')}
-              </Text>
-              <Pressable onPress={confirmPicker} style={s.pickerHeaderButton}>
-                <Text style={s.pickerConfirm}>{t('mobileCalendarPanel.confirm')}</Text>
-              </Pressable>
-            </View>
-            {activePicker && (
-              <MobileDateTimePicker
-                value={pickerDraft}
-                mode={activePicker.mode}
-                is24Hour
-                locale={dateLocale()}
-                themeVariant="light"
-                minuteInterval={5}
-                minimumDate={
-                  activePicker.target === 'end' && activePicker.mode === 'date'
-                    ? startsAt
-                    : undefined
-                }
-                onChange={(_event, selected) => {
-                  if (selected) setPickerDraft(selected);
-                }}
-                style={s.picker}
-              />
-            )}
-          </View>
-        </View>
-      </Modal>
-      {calendar.isPending && <Text style={s.muted}>{t('mobileCalendarPanel.loading')}</Text>}
-      {!events.length && !calendar.isPending && (
-        <View style={s.empty}>
-          <Ionicons name="calendar-outline" size={42} color={colors.ink4} />
-          <Text style={s.emptyTitle}>{t('mobileCalendarPanel.noAppointmentsPlanned')}</Text>
-          <Text style={s.muted}>{t('mobileCalendarPanel.addAnAppointmentForThe')}</Text>
-        </View>
+        </Card>
+      ) : null}
+      {calendar.isPending ? (
+        <Text style={s.muted}>{t('mobileCalendarPanel.loading')}</Text>
+      ) : events.length ? (
+        <Card style={s.list}>
+          {events.map((event, index) => (
+            <Row
+              key={event.id}
+              first={index === 0}
+              icon={CalendarDays}
+              title={event.title}
+              detail={format(event.startsAt)}
+              trailing={
+                canWrite ? (
+                  <IconButton
+                    plain
+                    icon={Trash2}
+                    label={`${t('mobileCalendarPanel.delete')} : ${event.title}`}
+                    onPress={() => confirmRemoval(event)}
+                  />
+                ) : undefined
+              }
+            />
+          ))}
+        </Card>
+      ) : (
+        <Card>
+          <EmptyText
+            title={t('mobileCalendarPanel.noAppointmentsPlanned')}
+            detail={t('mobileCalendarPanel.addAnAppointmentForThe')}
+          />
+        </Card>
       )}
-      {events.map((event) => (
-        <View style={s.card} key={event.id}>
-          <View style={s.icon}>
-            <Ionicons name="calendar-outline" size={22} color={colors.blue} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.cardTitle}>{event.title}</Text>
-            <Text style={s.muted}>{format(event.startsAt)}</Text>
-          </View>
-          {calendar.data?.canWrite && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t('mobileCalendarPanel.delete')} : ${event.title}`}
-              hitSlop={12}
-              onPress={() => confirmRemoval(event)}
-            >
-              <Ionicons name="trash-outline" size={20} color={colors.alert} />
-            </Pressable>
-          )}
-        </View>
-      ))}
-    </ScrollView>
+      {picker.sheet}
+    </TabScreen>
   );
 }
-function Field({
-  label,
-  multiline,
-  ...props
-}: {
-  label: string;
-  multiline?: boolean;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder?: string;
-}) {
-  return (
-    <View>
-      <Text style={s.label}>{label}</Text>
-      <TextInput
-        {...props}
-        multiline={multiline}
-        style={[s.input, multiline && s.textarea]}
-        placeholderTextColor={colors.ink4}
-      />
-    </View>
-  );
-}
-function PickerButton({
-  label,
-  value,
-  icon,
-  onPress,
-}: {
-  label: string;
-  value: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label} : ${value}`}
-      onPress={onPress}
-      style={s.dateTimeButton}
-    >
-      <View style={s.dateTimeButtonCopy}>
-        <Text style={s.dateTimeButtonLabel}>{label}</Text>
-        <Text style={s.dateTimeButtonValue} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-        </Text>
-      </View>
-      <Ionicons name={icon} size={19} color={colors.blue} />
-    </Pressable>
-  );
-}
-function Choice({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} style={[s.choice, active && s.choiceActive]}>
-      <Text style={[s.choiceText, active && s.choiceTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
+
 const s = StyleSheet.create({
-  page: { padding: 18, gap: 12, paddingBottom: 40 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-  eyebrow: { color: colors.ink3, fontSize: 14, fontWeight: '600' },
-  title: { color: colors.ink, fontSize: 30, fontWeight: '600' },
-  add: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: colors.blue,
-  },
-  addText: { color: colors.onDark, fontWeight: '600' },
-  form: { gap: 12, borderRadius: 16, padding: 15, backgroundColor: colors.fill },
-  dateTimeGroup: { gap: 6 },
-  dateTimeRow: { flexDirection: 'row', gap: 8 },
-  dateTimeButton: {
-    minWidth: 0,
-    minHeight: 66,
-    flex: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 7,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  dateTimeButtonCopy: { minWidth: 0, flex: 1, gap: 3 },
-  dateTimeButtonLabel: {
-    color: colors.ink3,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  dateTimeButtonValue: { color: colors.blue, fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  endHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  clearEnd: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-  clearEndText: { color: colors.ink3, fontSize: 15, fontWeight: '600' },
-  addEnd: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.lineStrong,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  addEndText: { color: colors.blue, fontSize: 16, fontWeight: '600' },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: {
-    minWidth: 112,
-    flexGrow: 1,
-    flexBasis: '45%',
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 9,
-    padding: 10,
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-  },
-  choiceActive: { backgroundColor: colors.blueSoft, borderColor: colors.lineStrong },
-  choiceText: { color: colors.ink3, fontSize: 15 },
-  choiceTextActive: { color: colors.blue, fontWeight: '600' },
-  label: { color: colors.ink3, fontSize: 15, fontWeight: '600', marginBottom: 5 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 9,
-    padding: 10,
-    backgroundColor: colors.surface,
-    color: colors.blue,
-  },
-  textarea: { minHeight: 70, textAlignVertical: 'top' },
-  save: { alignItems: 'center', borderRadius: 10, padding: 12, backgroundColor: colors.blue },
-  disabled: { opacity: 0.6 },
-  saveText: { color: colors.onDark, fontWeight: '600' },
-  error: { color: colors.alert },
-  pickerOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(12, 28, 45, 0.42)' },
-  pickerSheet: {
-    paddingTop: 14,
-    paddingHorizontal: 18,
-    paddingBottom: 30,
-    gap: 8,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    backgroundColor: colors.surface,
-  },
-  pickerHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  pickerHeaderButton: {
-    minWidth: 64,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickerCancel: { color: colors.ink3, fontSize: 17, fontWeight: '600' },
-  pickerTitle: {
-    minWidth: 0,
-    flex: 1,
-    color: colors.blue,
-    fontSize: 17,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  pickerConfirm: { color: colors.blue, fontSize: 17, fontWeight: '600' },
-  picker: { width: '100%' },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 15,
-    padding: 14,
-    backgroundColor: colors.surface,
-  },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.blueSoft,
-  },
-  cardTitle: { color: colors.blue, fontSize: 19, fontWeight: '600' },
-  muted: { color: colors.ink3, fontSize: 16 },
-  note: { color: colors.ink3, marginTop: 4 },
-  empty: { alignItems: 'center', paddingVertical: 70, gap: 8 },
-  emptyTitle: { color: colors.blue, fontSize: 20, fontWeight: '600' },
+  flex: { flex: 1 },
+  form: { gap: 20 },
+  group: { gap: 8 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  label: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  link: { color: colors.blue, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  dateTimes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  error: { color: colors.alert, fontSize: 15, lineHeight: 21 },
+  muted: { color: colors.ink3, fontSize: 15, lineHeight: 21 },
+  list: { paddingVertical: 6 },
+  dimmed: { opacity: 0.55 },
 });

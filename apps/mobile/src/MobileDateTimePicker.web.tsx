@@ -1,7 +1,7 @@
 import { createElement, type ChangeEvent } from 'react';
 import type { MobileDateTimePickerProps } from './MobileDateTimePicker';
 import { t } from './i18n';
-import { colors } from './theme';
+import { colors, fontFamily } from './theme';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -54,12 +54,12 @@ export function MobileDateTimePicker({
       width: '100%',
       height: 48,
       padding: '0 12px',
-      border: '1px solid #cbdbea',
+      border: `1px solid ${colors.lineStrong}`,
       borderRadius: 12,
-      color: colors.blue,
+      color: colors.ink,
       backgroundColor: colors.surface,
-      fontFamily: 'inherit',
-      fontSize: 18,
+      fontFamily: fontFamily.text,
+      fontSize: 17,
     },
   });
 }

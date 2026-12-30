@@ -53,8 +53,8 @@ import {
   toggleRoom,
   type NightPathDraft,
 } from './night-path-view';
-import { colors } from '../theme';
-import { Toggle } from '../ui/panel';
+import { colors, radius } from '../theme';
+import { StateText, Toggle } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 /** Same cache entry as the card of the home tab, so both always agree. */
@@ -307,9 +307,7 @@ function NightPathList({
       ) : null}
       {paths.length === 0 ? (
         <View style={styles.empty} accessible accessibilityLiveRegion="polite">
-          <View style={styles.emptyIcon}>
-            <MoonStar size={26} color={ss.accent} strokeWidth={2} />
-          </View>
+          <MoonStar size={26} color={colors.ink3} strokeWidth={1.8} />
           <Text style={styles.emptyTitle}>{t('nightPath.emptyTitle')}</Text>
           <Text style={styles.emptyText}>{t('nightPath.emptyText')}</Text>
         </View>
@@ -324,28 +322,19 @@ function NightPathList({
           return (
             <View key={path.id} style={[styles.card, !path.enabled && styles.cardPaused]}>
               <View style={styles.cardHeader}>
-                <View style={[styles.cardIcon, !path.enabled && styles.cardIconPaused]}>
-                  <MoonStar size={22} color={path.enabled ? colors.warn : ss.ink3} />
-                </View>
+                <MoonStar
+                  size={22}
+                  strokeWidth={1.8}
+                  color={path.enabled ? colors.ink2 : colors.ink4}
+                />
                 <View style={styles.flex}>
                   <Text style={styles.cardTitle} accessibilityRole="header">
                     {path.name}
                   </Text>
-                  <View style={styles.statusRow}>
-                    {path.activeUntil ? <Lightbulb size={14} color={ss.warning} /> : null}
-                    <Text
-                      style={[
-                        styles.status,
-                        path.activeUntil
-                          ? styles.statusLit
-                          : path.enabled
-                            ? styles.statusOn
-                            : styles.statusOff,
-                      ]}
-                    >
-                      {status}
-                    </Text>
-                  </View>
+                  <StateText
+                    label={status}
+                    tone={path.enabled || path.activeUntil ? 'ok' : 'neutral'}
+                  />
                 </View>
                 {canManage ? (
                   pathBusy ? (
@@ -494,7 +483,7 @@ function NightPathEditor({
       />
 
       <EditorSection
-        icon={<Footprints size={18} color={ss.accent} />}
+        icon={<Footprints size={22} strokeWidth={1.8} color={colors.ink2} />}
         title={t('nightPath.triggerTitle', { resident: who })}
       >
         <Text style={styles.hint}>{t('nightPath.triggerHint')}</Text>
@@ -536,7 +525,7 @@ function NightPathEditor({
       </EditorSection>
 
       <EditorSection
-        icon={<MoonStar size={18} color={ss.accent} />}
+        icon={<MoonStar size={22} strokeWidth={1.8} color={colors.ink2} />}
         title={t('nightPath.windowTitle')}
       >
         <View style={styles.times}>
@@ -557,7 +546,7 @@ function NightPathEditor({
       </EditorSection>
 
       <EditorSection
-        icon={<Lightbulb size={18} color={ss.accent} />}
+        icon={<Lightbulb size={22} strokeWidth={1.8} color={colors.ink2} />}
         title={t('nightPath.lightsTitle')}
       >
         <Text style={styles.hint}>{t('nightPath.lightsHint')}</Text>
@@ -585,7 +574,7 @@ function NightPathEditor({
       </EditorSection>
 
       <EditorSection
-        icon={<Sparkles size={18} color={ss.accent} />}
+        icon={<Sparkles size={22} strokeWidth={1.8} color={colors.ink2} />}
         title={t('nightPath.lightTitle')}
       >
         <View
@@ -643,7 +632,10 @@ function NightPathEditor({
         <Text style={styles.hint}>{t('nightPath.simpleLightHint')}</Text>
       </EditorSection>
 
-      <EditorSection icon={<Clock3 size={18} color={ss.accent} />} title={t('nightPath.offTitle')}>
+      <EditorSection
+        icon={<Clock3 size={22} strokeWidth={1.8} color={colors.ink2} />}
+        title={t('nightPath.offTitle')}
+      >
         <SetupChoices
           label={t('nightPath.offTitle')}
           value={String(draft.offDelayMinutes)}
@@ -660,7 +652,7 @@ function NightPathEditor({
       </EditorSection>
 
       <View style={styles.preview} accessible accessibilityLiveRegion="polite">
-        <MoonStar size={22} color={colors.warn} />
+        <MoonStar size={22} strokeWidth={1.8} color={colors.ink2} />
         <Text style={[styles.flex, styles.previewText]}>
           {nightPathSummary(draft, rooms, resident)}
         </Text>
@@ -690,7 +682,7 @@ function EditorSection({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
-        <View style={styles.sectionIcon}>{icon}</View>
+        {icon}
         <Text style={[styles.flex, styles.sectionTitle]} accessibilityRole="header">
           {title}
         </Text>
@@ -822,52 +814,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     padding: 22,
-    borderRadius: 20,
+    borderRadius: radius.card,
     backgroundColor: ss.fill,
-  },
-  emptyIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.accentSoft,
   },
   emptyTitle: { color: ss.ink, fontSize: 18, fontWeight: '600', textAlign: 'center' },
   emptyText: { color: ss.ink2, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   card: {
     gap: 12,
     padding: 16,
-    borderRadius: 20,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: ss.line,
     backgroundColor: ss.bg,
   },
   cardPaused: { backgroundColor: ss.fill },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.warnSoft,
-  },
-  cardIconPaused: { backgroundColor: ss.fill2 },
   cardTitle: { color: ss.ink, fontSize: 17, fontWeight: '600' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  status: { fontSize: 14, fontWeight: '600' },
-  statusOn: { color: ss.success },
-  statusOff: { color: ss.ink2 },
-  statusLit: { color: ss.warning },
   cardSummary: { color: ss.ink, fontSize: 15, lineHeight: 22 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  confirm: { gap: 10, padding: 12, borderRadius: 14, backgroundColor: ss.dangerSoft },
+  confirm: { gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: ss.line },
   confirmText: { color: ss.danger, fontSize: 15, fontWeight: '600' },
   small: {
     minHeight: 44,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: radius.control,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -882,14 +852,6 @@ const styles = StyleSheet.create({
   footerRow: { flexDirection: 'row', gap: 10 },
   section: { gap: 10, alignSelf: 'stretch' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  sectionIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ss.accentSoft,
-  },
   sectionTitle: { color: ss.ink, fontSize: 18, fontWeight: '600' },
   hint: { color: ss.ink2, fontSize: 14, lineHeight: 20 },
   label: { color: ss.ink, fontSize: 15, fontWeight: '600' },
@@ -901,7 +863,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 14,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: ss.line,
     backgroundColor: ss.bg,
@@ -919,14 +881,14 @@ const styles = StyleSheet.create({
   },
   checkboxChecked: { borderColor: ss.accent, backgroundColor: ss.accent },
   roomName: { color: ss.ink, fontSize: 16, fontWeight: '600' },
-  roomDetail: { color: ss.ink2, fontSize: 13, marginTop: 1 },
+  roomDetail: { color: ss.ink2, fontSize: 14, marginTop: 1 },
   switchRow: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 12,
-    borderRadius: 14,
+    borderRadius: radius.control,
     backgroundColor: ss.fill,
   },
   switchLabel: { color: ss.ink, fontSize: 15, lineHeight: 20 },
@@ -943,7 +905,7 @@ const styles = StyleSheet.create({
   stepButton: {
     width: 48,
     height: 48,
-    borderRadius: 14,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: ss.fill,
@@ -955,14 +917,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: ss.fill2,
   },
-  trackValue: { height: '100%', borderRadius: 5, backgroundColor: colors.amber },
+  trackValue: { height: '100%', borderRadius: 5, backgroundColor: colors.navy },
   swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.amber },
   preview: {
     flexDirection: 'row',
     gap: 12,
     padding: 16,
-    borderRadius: 18,
-    backgroundColor: colors.warnSoft,
+    borderRadius: radius.card,
+    backgroundColor: colors.fill,
     alignSelf: 'stretch',
   },
   previewText: { color: ss.ink, fontSize: 16, lineHeight: 23 },

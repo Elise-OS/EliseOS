@@ -80,28 +80,35 @@ export function BackLink({ label, onPress }: { label: string; onPress: () => voi
 export function IconButton({
   icon: Icon,
   label,
+  hint,
   onPress,
   mark,
   disabled = false,
   plain = false,
+  filled = false,
 }: {
   icon: LucideIcon;
   label: string;
+  hint?: string | undefined;
   onPress: () => void;
   mark?: Tone | undefined;
   disabled?: boolean;
   plain?: boolean;
+  /** A pale disc, for a button that sits on a white card and must look like one. */
+  filled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.iconButton,
         !plain && styles.iconButtonSurface,
+        filled && styles.iconButtonFilled,
         (pressed || disabled) && styles.dimmed,
       ]}
     >
@@ -193,7 +200,7 @@ export function Row({
   title: string;
   detail?: string | undefined;
   detailTone?: Tone;
-  /** Replaces the chevron of a row that opens something. */
+  /** Replaces the chevron of a row that opens something; `null` leaves nothing. */
   trailing?: ReactNode;
   onPress?: (() => void) | undefined;
   /** The first row of a card has no line above it. */
@@ -220,10 +227,18 @@ export function Row({
         ) : null}
         {children}
       </View>
-      {trailing ?? (onPress ? <ChevronRight size={18} color={colors.ink4} /> : null)}
+      {trailing !== undefined ? (
+        trailing
+      ) : onPress ? (
+        <ChevronRight size={18} color={colors.ink4} />
+      ) : null}
     </>
   );
-  const row = [styles.row, !first && styles.rowLine, Boolean(children) && styles.rowTall];
+  const row = [
+    styles.row,
+    !first && styles.rowLine,
+    Boolean(children) && !onPress && styles.rowTall,
+  ];
   if (!onPress) return <View style={row}>{content}</View>;
   return (
     <Pressable
@@ -304,25 +319,37 @@ export function Chips<T extends string>({
   onChange,
   label,
   scroll = false,
+  disabled = false,
 }: {
-  options: ReadonlyArray<{ value: T; label: string }>;
+  options: ReadonlyArray<{ value: T; label: string; icon?: LucideIcon }>;
   value: T;
   onChange: (value: T) => void;
   label: string;
   scroll?: boolean;
+  disabled?: boolean;
 }) {
   const chips = options.map((option) => {
     const checked = option.value === value;
+    const Icon = option.icon;
     return (
       <Pressable
         key={option.value}
         accessibilityRole="radio"
-        accessibilityState={{ checked }}
+        accessibilityState={{ checked, disabled }}
         accessibilityLabel={option.label}
+        disabled={disabled}
         onPress={() => onChange(option.value)}
         style={[styles.chip, checked && styles.chipOn]}
       >
-        <Text style={[styles.chipText, checked && styles.chipTextOn]}>{option.label}</Text>
+        {Icon ? (
+          <Icon size={18} strokeWidth={1.8} color={checked ? colors.onDark : colors.ink2} />
+        ) : null}
+        <Text
+          numberOfLines={scroll ? 1 : undefined}
+          style={[styles.chipText, checked && styles.chipTextOn]}
+        >
+          {option.label}
+        </Text>
       </Pressable>
     );
   });
@@ -452,6 +479,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconButtonSurface: { backgroundColor: colors.surface },
+  iconButtonFilled: { backgroundColor: colors.fill2 },
   mark: {
     position: 'absolute',
     top: 10,
@@ -477,9 +505,9 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, minWidth: 0, gap: 1 },
   rowTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   dimmed: { opacity: 0.55 },
-  state: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  stateText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  state: { flexDirection: 'row', gap: 7 },
+  dot: { width: 8, height: 8, marginTop: 6, borderRadius: 4 },
+  stateText: { flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   empty: { paddingVertical: 20, gap: 4, alignItems: 'center' },
   emptyTitle: {
     color: colors.ink,
@@ -500,11 +528,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.lineStrong,
     backgroundColor: colors.surface,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
   chipOn: { borderColor: colors.navy, backgroundColor: colors.navy },
-  chipText: { color: colors.ink2, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  chipText: { flexShrink: 1, color: colors.ink2, fontSize: 15, lineHeight: 20, fontWeight: '500' },
   chipTextOn: { color: colors.onDark, fontWeight: '600' },
   sheetFrame: { flex: 1, justifyContent: 'flex-end' },
   scrim: { backgroundColor: colors.scrim },

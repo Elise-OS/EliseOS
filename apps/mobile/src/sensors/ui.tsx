@@ -394,7 +394,11 @@ export function PrimaryButton({
         pressed && !off && styles.pressed,
       ]}
     >
-      {busy ? <ActivityIndicator color={colors.onDark} /> : icon}
+      {busy ? (
+        <ActivityIndicator color={colors.onDark} />
+      ) : icon ? (
+        <View style={styles.buttonIcon}>{icon}</View>
+      ) : null}
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );
@@ -404,27 +408,34 @@ export function SecondaryButton({
   label,
   onPress,
   disabled,
+  busy,
   icon,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean | undefined;
+  busy?: boolean | undefined;
   icon?: ReactNode;
 }) {
+  const off = disabled || busy;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!off, busy: !!busy }}
       onPress={onPress}
-      disabled={disabled}
+      disabled={off}
       style={({ pressed }) => [
         styles.secondary,
-        disabled && styles.primaryOff,
-        pressed && !disabled && styles.pressed,
+        off && styles.primaryOff,
+        pressed && !off && styles.pressed,
       ]}
     >
-      {icon}
+      {busy ? (
+        <ActivityIndicator color={colors.ink} />
+      ) : icon ? (
+        <View style={styles.buttonIcon}>{icon}</View>
+      ) : null}
       <Text style={styles.secondaryText}>{label}</Text>
     </Pressable>
   );
@@ -911,6 +922,7 @@ export function FoundHero({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  buttonIcon: { flexShrink: 0 },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
   pressedRow: { backgroundColor: ss.fill2 },

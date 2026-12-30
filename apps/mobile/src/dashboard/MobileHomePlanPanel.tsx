@@ -11,7 +11,6 @@ import {
 import type { Home } from 'lucide-react-native';
 import {
   Activity,
-  ArrowLeft,
   BedDouble,
   Bell,
   Camera,
@@ -53,6 +52,7 @@ import { dateLocale, t } from '../i18n';
 import { lightReading } from '../sensors/texts';
 import { PrimaryButton, SecondaryButton } from '../sensors/ui';
 import { colors, radius, shadows } from '../theme';
+import { BackLink } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 type IconComponent = typeof Home;
@@ -436,7 +436,7 @@ export function MobileHomePlanPanel({
       const categoryCameras = category === 'camera' ? roomCameras : [];
       return (
         <View style={styles.page}>
-          <BackButton
+          <BackLink
             label={t('mobileHomePlanPanel.backToRoomSensors')}
             onPress={() => setCategory(null)}
           />
@@ -527,7 +527,7 @@ export function MobileHomePlanPanel({
     ];
     return (
       <View style={styles.page}>
-        <BackButton label={t('mobileHomePlanPanel.backToHome')} onPress={closeRoom} />
+        <BackLink label={t('mobileHomePlanPanel.backToHome')} onPress={closeRoom} />
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={styles.title}>
             {selectedRoom.name}
@@ -723,19 +723,6 @@ export function MobileHomePlanPanel({
   );
 }
 
-function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.back, pressed && styles.dimmed]}
-    >
-      <ArrowLeft size={19} color={colors.blue} strokeWidth={2} />
-      <Text style={styles.backText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function SectionHeading({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View style={styles.sectionHeading}>
@@ -887,15 +874,6 @@ function DevicePhoto({ device, imageBaseUrl }: { device: SensorDevice; imageBase
 const styles = StyleSheet.create({
   page: { gap: 16 },
   dimmed: { opacity: 0.6 },
-  back: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingRight: 8,
-  },
-  backText: { color: colors.blue, fontSize: 16, fontWeight: '600' },
   heading: { gap: 6 },
   title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '600' },
   lead: { color: colors.ink2, fontSize: 16, lineHeight: 23 },
