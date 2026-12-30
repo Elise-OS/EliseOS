@@ -1575,7 +1575,7 @@
     "noDeviceFoundYouCan": "La búsqueda ha terminado sin detectar ningún dispositivo. Puede volver a intentarlo.",
     "noDocumentedProduct": "Todavía no hay ningún modelo documentado para este uso. Inicie la detección automática: Élise reconocerá su aparato.",
     "noRoomsAreDefinedClose": "No hay ninguna estancia definida. Cierre esta ventana y añada primero una estancia en Mi vivienda.",
-    "noRoomsTitle": "Todavía no hay habitaciones",
+    "noRoomsTitle": "Todavía no hay estancias",
     "noSensorFound": "No se ha encontrado ningún sensor",
     "noSensorYet": "Sin sensor",
     "offlineText": "La búsqueda continúa en la caja. Reconectando…",
@@ -1591,9 +1591,9 @@
     "progress": "Progreso",
     "retrySearch": "Repetir la búsqueda",
     "room": "Estancia",
-    "roomCount_many": "{{count}} habitaciones",
-    "roomCount_one": "{{count}} habitación",
-    "roomCount_other": "{{count}} habitaciones",
+    "roomCount_many": "{{count}} estancias",
+    "roomCount_one": "{{count}} estancia",
+    "roomCount_other": "{{count}} estancias",
     "rooms": "Habitaciones",
     "save": "Guardar",
     "searchEnded": "Búsqueda terminada",
@@ -2815,7 +2815,7 @@
     "fromNamed": "Desde «{{name}}»",
     "invite": {
       "title": "Describa su vivienda",
-      "text": "Tres preguntas sencillas: las habitaciones, los pasos entre ellas y los sensores.",
+      "text": "Tres preguntas sencillas: las estancias, los pasos entre ellas y los sensores.",
       "action": "Empezar",
       "resume": "Continuar",
       "locked": "El administrador todavía no ha descrito la vivienda."
@@ -2880,7 +2880,7 @@
       "sensors_many": "{{count}} sensores",
       "sensors_other": "{{count}} sensores",
       "empty": "Todavía no hay estancias. Añada la primera.",
-      "open": "Gestionar habitaciones"
+      "open": "Gestionar las estancias"
     },
     "room": {
       "edit": "Editar la estancia",

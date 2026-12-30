@@ -11,7 +11,7 @@ QUÉ PUEDE HACER
 • Consultar la agenda compartida: citas, visitas y recordatorios.
 • Hacer una videollamada a la persona en su televisor y enviarle fotos y mensajes.
 • Ver las cámaras del domicilio en directo, solo si se han instalado con el consentimiento de la persona.
-• Instalar y colocar los sensores estancia por estancia gracias al plano de la vivienda.
+• Describir la vivienda en tres preguntas y añadir los sensores estancia por estancia.
 
 SUS DATOS SE QUEDAN EN CASA
 Élise OS funciona en local: los datos de los sensores y el análisis de los hábitos permanecen en el servidor instalado en el domicilio, no en la nube de un fabricante. Desde fuera, la aplicación se conecta mediante un acceso privado y cifrado. Las cámaras son opcionales, pueden ponerse en modo privado en cualquier momento y sus imágenes nunca se utilizan para analizar el comportamiento.

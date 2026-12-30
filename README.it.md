@@ -76,7 +76,7 @@ Schermate tratte dalla [demo pubblica](https://eliseos.paulbreton.dev/demo/?lang
 |                                      <img src="docs/images/it/alertes.jpg" alt="Avvisi" />                                      |                         <img src="docs/images/it/liaison.jpg" alt="Diario di assistenza" />                         |
 |  **Avvisi** — ogni situazione con il fatto rilevato, l'ora e ciò che si può verificare; si prende in carico con un solo clic.   | **Diario di assistenza** — le note condivise tra caregiver (pasti, umore, terapia) e gli appuntamenti da ricordare. |
 |                                  <img src="docs/images/it/logement.jpg" alt="L'abitazione" />                                   |                              <img src="docs/images/it/proches.jpg" alt="Familiari" />                               |
-|       **L'abitazione** — stanze, planimetria interattiva, stato dei sensori e della rete Zigbee, copertura per utilizzo.        |                  **Familiari** — il residente, i caregiver, i loro ruoli e le loro autorizzazioni.                  |
+|       **L'abitazione** — stanze descritte in tre domande, stato dei sensori e della rete Zigbee, copertura per utilizzo.        |                  **Familiari** — il residente, i caregiver, i loro ruoli e le loro autorizzazioni.                  |
 |                                 <img src="docs/images/it/affichage-tv.jpg" alt="Schermo TV" />                                  |                            <img src="docs/images/it/reglages.jpg" alt="Impostazioni" />                             |
 |               **Schermo TV** — messaggi, foto, video, programmazione e chiamate inviati allo schermo del salotto.               |                        **Impostazioni** — aggiornamenti, accesso da remoto, account, backup.                        |
 
@@ -151,7 +151,7 @@ L'interfaccia è completamente adattabile a qualsiasi schermo ed è disponibile 
 - **Qualsiasi dispositivo esposto a Home Assistant**: Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
 - Rilevamento automatico dell'adattatore Zigbee (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
 - Le entità sconosciute sono visibili e possono essere associate a una capacità circoscritta (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`), senza codice specifico per ogni modello.
-- Planimetria interattiva dell'abitazione con piani, stanze e dispositivi.
+- Casa descritta in tre domande, dal computer o dal telefono: le stanze, i passaggi tra di esse, i sensori. Niente da disegnare.
 
 ### Telecamere (facoltative)
 

@@ -11,7 +11,7 @@ COSA PUÒ FARE
 • Consultare l’agenda condivisa: appuntamenti, visite e promemoria.
 • Fare una videochiamata alla persona sulla sua televisione e inviarle foto e messaggi.
 • Vedere in diretta le telecamere di casa, solo se sono state installate con il consenso della persona.
-• Installare e posizionare i sensori stanza per stanza grazie alla planimetria dell’abitazione.
+• Descrivere la casa in tre domande, poi aggiungere i sensori stanza per stanza.
 
 I SUOI DATI RESTANO A CASA
 Élise OS funziona in locale: i dati dei sensori e l’analisi delle abitudini restano sul server installato in casa, non nel cloud di un produttore. Dall’esterno, l’app si collega tramite un accesso privato e cifrato. Le telecamere sono facoltative, possono essere messe in modalità privacy in qualsiasi momento e le loro immagini non vengono mai usate per analizzare il comportamento.

@@ -76,7 +76,7 @@ Taken from the [public demo](https://eliseos.paulbreton.dev/demo/?lang=en): the 
 |                               <img src="docs/images/en/alertes.jpg" alt="Alerts" />                                |                       <img src="docs/images/en/liaison.jpg" alt="Notebook" />                       |
 | **Alerts** — each situation with the detected fact, the time and what can be checked; take ownership in one click. | **Notebook** — notes shared between caregivers (meals, mood, medication) and upcoming appointments. |
 |                              <img src="docs/images/en/logement.jpg" alt="My home" />                               |                        <img src="docs/images/en/proches.jpg" alt="People" />                        |
-|          **My home** — rooms, interactive floor plan, sensor health, Zigbee network and coverage by use.           |               **People** — the resident, the caregivers, their roles and permissions.               |
+|        **My home** — rooms described in three questions, sensor health, Zigbee network and coverage by use.        |               **People** — the resident, the caregivers, their roles and permissions.               |
 |                           <img src="docs/images/en/affichage-tv.jpg" alt="TV display" />                           |                      <img src="docs/images/en/reglages.jpg" alt="Settings" />                       |
 |           **TV display** — messages, photos, videos, schedule and calls sent to the living-room screen.            |                      **Settings** — updates, remote access, accounts, backups.                      |
 
@@ -149,7 +149,7 @@ A calm screen, readable from the sofa: message of the day, clock, weather, appoi
 - **Any device exposed to Home Assistant**: Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
 - Automatic Zigbee adapter detection (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
 - Unknown entities stay visible and can be mapped to a bounded capability (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`) without model-specific code.
-- Interactive floor plan with levels, rooms and equipment.
+- Home described in three questions, on a computer or a phone: the rooms, how they connect, the sensors. Nothing to draw.
 
 ### Cameras (optional)
 

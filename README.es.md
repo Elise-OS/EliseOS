@@ -76,7 +76,7 @@ Capturas tomadas de la [demostración pública](https://eliseos.paulbreton.dev/d
 |                                 <img src="docs/images/es/alertes.jpg" alt="Alertas" />                                 |                                      <img src="docs/images/es/liaison.jpg" alt="Cuaderno de seguimiento" />                                      |
 | **Alertas** — cada situación con el hecho detectado, la hora y lo que se puede comprobar; se atiende con un solo clic. | **Cuaderno de seguimiento** — las notas compartidas entre cuidadores (comidas, estado de ánimo, tratamiento) y las citas que no hay que olvidar. |
 |                              <img src="docs/images/es/logement.jpg" alt="La vivienda" />                               |                                            <img src="docs/images/es/proches.jpg" alt="Familiares" />                                             |
-|     **La vivienda** — estancias, plano interactivo, estado de los sensores y de la red Zigbee, cobertura por uso.      |                                   **Familiares** — el residente, los cuidadores, sus funciones y sus permisos.                                   |
+| **La vivienda** — estancias descritas en tres preguntas, estado de los sensores y de la red Zigbee, cobertura por uso. |                                   **Familiares** — el residente, los cuidadores, sus funciones y sus permisos.                                   |
 |                            <img src="docs/images/es/affichage-tv.jpg" alt="Pantalla TV" />                             |                                             <img src="docs/images/es/reglages.jpg" alt="Ajustes" />                                              |
 |          **Pantalla TV** — mensajes, fotos, vídeos, programación y llamadas enviados a la pantalla del salón.          |                                   **Ajustes** — actualizaciones, acceso remoto, cuentas, copias de seguridad.                                    |
 
@@ -151,7 +151,7 @@ La interfaz es totalmente adaptable a cualquier pantalla y está disponible en f
 - **Cualquier dispositivo expuesto a Home Assistant**: Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
 - Detección automática del adaptador Zigbee (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
 - Las entidades desconocidas son visibles y pueden asociarse a una capacidad acotada (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`), sin código específico para cada modelo.
-- Plano interactivo de la vivienda con plantas, estancias y equipos.
+- Vivienda descrita en tres preguntas, en el ordenador o en el teléfono: las estancias, los pasos entre ellas y los sensores. Nada que dibujar.
 
 ### Cámaras (opcionales)
 

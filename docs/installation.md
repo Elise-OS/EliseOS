@@ -43,7 +43,7 @@ cosign verify-blob elise-os-<version>-minipc-amd64-installer.iso \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Le build vérifie la liste `SHA256SUMS` officielle d’Ubuntu avec sa signature GPG, conserve les binaires shim/GRUB signés d’Ubuntu et remasterise leurs entrées sans les reconstruire. Il conserve donc le démarrage BIOS/UEFI et la chaîne Secure Boot de l’ISO officielle ; un test Secure Boot sur un vrai mini PC reste toutefois nécessaire.
+Le build vérifie la liste `SHA256SUMS` officielle d’Ubuntu avec sa signature GPG, conserve les binaires shim/GRUB signés d’Ubuntu et remasterise leurs entrées sans les reconstruire. Il conserve donc le démarrage BIOS/UEFI et la chaîne Secure Boot de l’ISO officielle.
 
 ## Ubuntu Server 24.04
 
@@ -79,6 +79,16 @@ elise uninstall
 `elise uninstall` conserve les données. La suppression définitive nécessite l’option explicite `--purge` et ne déconnecte jamais Tailscale.
 
 Les sauvegardes de production doivent être chiffrées. Ajoutez une clé publique `age` dans `ELISE_BACKUP_RECIPIENT` dans `/etc/elise/elise.env` avant d’exécuter `elise backup`.
+
+## Décrire le logement
+
+Une fois le compte créé, Élise pose trois questions, sur ordinateur comme dans l’application mobile :
+
+1. **Quelles pièces y a-t-il ?** Les plus courantes sont déjà choisies ; étage et sous-sol s’ajoutent en un geste.
+2. **Par où passe-t-on ?** Pour chaque pièce, cochez celles qui sont juste à côté. S’il n’y a pas de pièce « Entrée », Élise demande aussi où se trouve la porte d’entrée.
+3. **C’est bien ça ?** Vérifiez la liste, puis ajoutez les capteurs.
+
+Il n’y a rien à dessiner ni à mesurer. Chaque réponse est enregistrée aussitôt : on peut commencer sur le téléphone et finir sur l’ordinateur. Les logements déjà configurés gardent leurs pièces, leurs passages et leurs capteurs.
 
 ## Mise à jour sûre
 

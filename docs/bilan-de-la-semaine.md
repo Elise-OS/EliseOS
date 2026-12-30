@@ -49,7 +49,7 @@ Un repas **semble manqué** quand rien n’a bougé en cuisine à cette heure-l�
 
 Une **sortie probable**, c’est la porte d’entrée qui s’ouvre et se referme après un passage à l’intérieur, puis plus aucun mouvement dans le logement jusqu’à la prochaine ouverture (au moins 10 minutes). Le bilan donne le nombre de sorties, le temps passé dehors et les jours sans sortie.
 
-Il faut un capteur d’ouverture sur la porte d’entrée, réglé comme « ouverture principale » dans le plan du logement. Sans lui, le bilan dit simplement que les sorties ne sont pas suivies.
+Il faut un capteur d’ouverture sur la porte d’entrée, placé sur la porte indiquée comme porte d’entrée dans **Mon logement**. Sans lui, le bilan dit simplement que les sorties ne sont pas suivies.
 
 ### Les visites
 

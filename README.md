@@ -76,7 +76,7 @@ Captures issues de la [démonstration publique](https://eliseos.paulbreton.dev/d
 |                                 <img src="docs/images/fr/alertes.jpg" alt="Alertes" />                                 |                          <img src="docs/images/fr/liaison.jpg" alt="Carnet de liaison" />                           |
 | **Alertes** — chaque situation avec le fait détecté, l’heure et ce qui peut être vérifié ; prise en charge en un clic. | **Carnet de liaison** — les notes partagées entre aidants (repas, humeur, traitement) et les rendez-vous à retenir. |
 |                              <img src="docs/images/fr/logement.jpg" alt="Le logement" />                               |                               <img src="docs/images/fr/proches.jpg" alt="Proches" />                                |
-|          **Le logement** — pièces, plan interactif, état des capteurs et réseau Zigbee, couverture par usage.          |                        **Proches** — le résident, les aidants, leurs rôles et leurs droits.                         |
+|    **Le logement** — pièces décrites en trois questions, état des capteurs et réseau Zigbee, couverture par usage.     |                        **Proches** — le résident, les aidants, leurs rôles et leurs droits.                         |
 |                            <img src="docs/images/fr/affichage-tv.jpg" alt="Affichage TV" />                            |                              <img src="docs/images/fr/reglages.jpg" alt="Réglages" />                               |
 |              **Affichage TV** — messages, photos, vidéos, programme et appels envoyés à l’écran du salon.              |                        **Réglages** — mises à jour, accès à distance, comptes, sauvegardes.                         |
 
@@ -151,7 +151,7 @@ L’interface est entièrement responsive et disponible en français, anglais, e
 - **Tout appareil exposé à Home Assistant** : Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
 - Détection automatique de la clé Zigbee (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
 - Entités inconnues visibles et associables à une capacité bornée (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`), sans code spécifique au modèle.
-- Plan du logement interactif avec niveaux, pièces et équipements.
+- Logement décrit en trois questions, sur ordinateur ou sur téléphone : les pièces, les passages entre elles, les capteurs. Rien à dessiner.
 
 ### Caméras (facultatives)
 

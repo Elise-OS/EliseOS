@@ -11,7 +11,7 @@ WHAT YOU CAN DO
 • Check the shared calendar: appointments, visits and reminders.
 • Video call the person on their TV and send them photos and messages.
 • View the home’s cameras live, only if they were installed with the person’s consent.
-• Install and place sensors room by room using the home floor plan.
+• Describe the home in three questions, then add the sensors room by room.
 
 YOUR DATA STAYS AT HOME
 Élise OS runs locally: sensor data and routine analysis stay on the server installed in the home, not in a manufacturer’s cloud. When you are away, the app connects through a private, encrypted access. Cameras are optional, can be switched to private mode at any time, and their images are never used to analyse behaviour.

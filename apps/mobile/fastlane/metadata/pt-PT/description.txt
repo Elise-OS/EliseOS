@@ -11,7 +11,7 @@ O QUE PODE FAZER
 • Consultar a agenda partilhada: compromissos, consultas e lembretes.
 • Fazer uma videochamada à pessoa na sua televisão e enviar-lhe fotografias e mensagens.
 • Ver em direto as câmaras da casa, apenas se tiverem sido instaladas com o consentimento da pessoa.
-• Instalar e posicionar os sensores divisão a divisão graças à planta da habitação.
+• Descrever a casa em três perguntas e adicionar os sensores divisão a divisão.
 
 OS SEUS DADOS FICAM EM CASA
 O Élise OS funciona localmente: os dados dos sensores e a análise dos hábitos ficam no servidor instalado em casa, e não na nuvem de um fabricante. A partir do exterior, a app liga-se através de um acesso privado e cifrado. As câmaras são facultativas, podem ser colocadas em modo de privacidade a qualquer momento e as suas imagens nunca são usadas para analisar o comportamento.

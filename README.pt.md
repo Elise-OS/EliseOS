@@ -69,16 +69,16 @@ Capturas da [demonstração pública](https://eliseos.paulbreton.dev/demo/?lang=
 
 ### Espaço do cuidador
 
-|                                                                                                                 |                                                                                                                                         |
-| :-------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------------: |
-|                              <img src="docs/images/pt/accueil.jpg" alt="Início" />                              |                                        <img src="docs/images/pt/activite.jpg" alt="Atividade" />                                        |
-|   **Início** — onde está a Jeanne, o resumo do seu dia, os indicadores do quotidiano e o próximo compromisso.   |                              **Atividade** — o histórico das deslocações e dos eventos, divisão a divisão.                              |
-|                             <img src="docs/images/pt/alertes.jpg" alt="Alertas" />                              |                                    <img src="docs/images/pt/liaison.jpg" alt="Caderno de ligação" />                                    |
-| **Alertas** — cada situação com o facto detetado, a hora e o que pode verificar; assume-se com um único clique. | **Caderno de ligação** — as notas partilhadas entre cuidadores (refeições, estado de espírito, tratamento) e os compromissos a lembrar. |
-|                             <img src="docs/images/pt/logement.jpg" alt="A casa" />                              |                                        <img src="docs/images/pt/proches.jpg" alt="Familiares" />                                        |
-|    **A casa** — divisões, planta interativa, estado dos sensores e da rede Zigbee, cobertura por utilização.    |                          **Familiares** — o residente, os cuidadores, as suas funções e as suas autorizações.                           |
-|                         <img src="docs/images/pt/affichage-tv.jpg" alt="Ecrã da TV" />                          |                                       <img src="docs/images/pt/reglages.jpg" alt="Definições" />                                        |
-|      **Ecrã da TV** — mensagens, fotografias, vídeos, programação e chamadas enviados para o ecrã da sala.      |                                **Definições** — atualizações, acesso remoto, conta, cópias de segurança.                                |
+|                                                                                                                    |                                                                                                                                         |
+| :----------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------------: |
+|                               <img src="docs/images/pt/accueil.jpg" alt="Início" />                                |                                        <img src="docs/images/pt/activite.jpg" alt="Atividade" />                                        |
+|    **Início** — onde está a Jeanne, o resumo do seu dia, os indicadores do quotidiano e o próximo compromisso.     |                              **Atividade** — o histórico das deslocações e dos eventos, divisão a divisão.                              |
+|                               <img src="docs/images/pt/alertes.jpg" alt="Alertas" />                               |                                    <img src="docs/images/pt/liaison.jpg" alt="Caderno de ligação" />                                    |
+|  **Alertas** — cada situação com o facto detetado, a hora e o que pode verificar; assume-se com um único clique.   | **Caderno de ligação** — as notas partilhadas entre cuidadores (refeições, estado de espírito, tratamento) e os compromissos a lembrar. |
+|                               <img src="docs/images/pt/logement.jpg" alt="A casa" />                               |                                        <img src="docs/images/pt/proches.jpg" alt="Familiares" />                                        |
+| **A casa** — divisões descritas em três perguntas, estado dos sensores e da rede Zigbee, cobertura por utilização. |                          **Familiares** — o residente, os cuidadores, as suas funções e as suas autorizações.                           |
+|                           <img src="docs/images/pt/affichage-tv.jpg" alt="Ecrã da TV" />                           |                                       <img src="docs/images/pt/reglages.jpg" alt="Definições" />                                        |
+|       **Ecrã da TV** — mensagens, fotografias, vídeos, programação e chamadas enviados para o ecrã da sala.        |                                **Definições** — atualizações, acesso remoto, conta, cópias de segurança.                                |
 
 ### Televisão do residente
 
@@ -151,7 +151,7 @@ A interface adapta-se por completo a qualquer ecrã e está disponível em franc
 - **Qualquer dispositivo exposto ao Home Assistant**: Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
 - Deteção automática do adaptador Zigbee (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
 - As entidades desconhecidas ficam visíveis e podem ser associadas a uma capacidade delimitada (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`), sem código específico para cada modelo.
-- Planta interativa da casa com pisos, divisões e dispositivos.
+- Casa descrita em três perguntas, no computador ou no telemóvel: as divisões, as passagens entre elas e os sensores. Nada para desenhar.
 
 ### Câmaras (facultativas)
 
