@@ -21,7 +21,6 @@ export function DiscoveryScreen({
   found,
   remembered,
   searching,
-  previewId,
   address,
   busy,
   error,
@@ -33,10 +32,8 @@ export function DiscoveryScreen({
 }: {
   found: DiscoveredServer[];
   remembered: DiscoveredServer[];
-  /** No real box has answered yet. */
+  /** No box has answered yet. */
   searching: boolean;
-  /** The guided tour of the setup, listed with the boxes. */
-  previewId: string;
   address: string;
   busy: boolean;
   error: string;
@@ -57,10 +54,7 @@ export function DiscoveryScreen({
   const status = (server: DiscoveredServer, known: boolean) => {
     if (server.preparing)
       return t('app.gettingReady', { round: Math.round(server.preparation?.percent ?? 0) });
-    if (server.setupRequired)
-      return server.instanceId === previewId
-        ? t('app.demoEliseOsNeedsSetup')
-        : t('app.eliseOsNeedsSetup');
+    if (server.setupRequired) return t('app.eliseOsNeedsSetup');
     if (known) return t('app.recentConnection');
     return server.source === 'tailscale' ? t('app.viaTailscale') : t('app.readyToConnect');
   };
@@ -85,9 +79,7 @@ export function DiscoveryScreen({
             >
               <View style={startStyles.copy}>
                 <Text style={startStyles.rowTitle}>{server.instanceName}</Text>
-                <Text style={startStyles.rowText}>
-                  {server.instanceId === previewId ? t('app.localPreviewNoDataIs') : server.url}
-                </Text>
+                <Text style={startStyles.rowText}>{server.url}</Text>
                 <Text style={styles.status}>{status(server, known)}</Text>
               </View>
               <ChevronRight size={20} color={colors.ink3} strokeWidth={1.8} />

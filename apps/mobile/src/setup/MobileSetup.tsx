@@ -76,25 +76,6 @@ const initialDraft: Draft = {
   },
 };
 
-const previewDraft: Draft = {
-  ...initialDraft,
-  firstName: 'Camille',
-  lastName: 'Martin',
-  username: 'camille.martin',
-  password: 'Elise-Demo-2026!',
-  confirmation: 'Elise-Demo-2026!',
-  relation: 'Enfant',
-  residentFirstName: 'Jeanne',
-  residentLastName: 'Martin',
-  dailyName: 'Jeanne',
-  habits: {
-    Lever: { from: '07:30', to: '09:00', unknown: false },
-    Coucher: { from: '21:00', to: '23:00', unknown: false },
-    Déjeuner: { from: '12:00', to: '13:30', unknown: true },
-    Dîner: { from: '19:00', to: '20:30', unknown: true },
-  },
-};
-
 function generateUsername(firstName: string, lastName: string): string {
   const normalizePart = (value: string) =>
     value
@@ -122,21 +103,17 @@ const HABIT_ICONS: Record<string, LucideIcon> = {
 export function MobileSetup({
   server,
   locale,
-  previewMode = false,
   onBack,
   onCompleted,
-  onPreviewCompleted,
 }: {
   server: SavedServer;
   locale: Locale;
-  previewMode?: boolean;
   onBack: () => void;
   onCompleted: (token: string, displayName: string) => Promise<void>;
-  onPreviewCompleted?: () => void;
 }) {
   const t = copyText();
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState<Draft>(() => (previewMode ? previewDraft : initialDraft));
+  const [draft, setDraft] = useState<Draft>(initialDraft);
   const [error, setError] = useState('');
   const [openHabit, setOpenHabit] = useState<string | null>('Lever');
   const [busy, setBusy] = useState(false);
@@ -185,7 +162,7 @@ export function MobileSetup({
   }, [creationPhase, pulse]);
 
   useEffect(() => {
-    if (step !== 4 || !session || previewMode) return;
+    if (step !== 4 || !session) return;
     let cancelled = false;
     void mobileApi
       .remoteAccessStatus(server, session.token)
@@ -204,7 +181,7 @@ export function MobileSetup({
     return () => {
       cancelled = true;
     };
-  }, [previewMode, server, session, step]);
+  }, [server, session, step]);
 
   useEffect(() => {
     if (
@@ -289,7 +266,7 @@ export function MobileSetup({
   // when leaving the routines, and the creation screen plays once everything is chosen.
   const createAccount = async () => {
     if (!valid()) return;
-    if (previewMode || session) {
+    if (session) {
       setStep(4);
       return;
     }
@@ -346,10 +323,6 @@ export function MobileSetup({
     await playCreation();
     setCreationPhase('ready');
     await new Promise((resolve) => setTimeout(resolve, 900));
-    if (previewMode) {
-      onPreviewCompleted?.();
-      return;
-    }
     if (!session) {
       setCreationPhase('form');
       return;
@@ -427,7 +400,7 @@ export function MobileSetup({
             })}
           </View>
         </View>
-        <Text style={styles.creationLocal}>{previewMode ? t.preview : t.secure}</Text>
+        <Text style={styles.creationLocal}>{t.secure}</Text>
       </SafeAreaView>
     );
   }
@@ -717,7 +690,6 @@ export function MobileSetup({
               checked={remoteChecked}
               busy={remoteBusy}
               error={remoteError}
-              previewMode={previewMode}
               onConnect={() => void runRemoteAction('connect')}
               onEnable={() => void runRemoteAction('enable')}
               onError={() => setRemoteError(t.remoteActionFailed)}
@@ -739,25 +711,13 @@ export function MobileSetup({
           ) : null}
         </ScrollView>
         <View style={styles.footer}>
-          {error ? (
-            <SetupNotice tone="danger">{error}</SetupNotice>
-          ) : previewMode ? (
-            <Text style={styles.preview}>{t.preview}</Text>
-          ) : null}
+          {error ? <SetupNotice tone="danger">{error}</SetupNotice> : null}
           <PrimaryButton
             busy={busy}
-            disabled={step === 5 && !previewMode && !session}
+            disabled={step === 5 && !session}
             onPress={next}
             label={
-              step === 0
-                ? t.start
-                : step === 4
-                  ? t.remoteContinue
-                  : step === 5
-                    ? previewMode
-                      ? t.previewFinish
-                      : t.finish
-                    : t.next
+              step === 0 ? t.start : step === 4 ? t.remoteContinue : step === 5 ? t.finish : t.next
             }
           />
         </View>
@@ -891,7 +851,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
     backgroundColor: colors.surface,
   },
-  preview: { color: colors.ink3, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   creation: { flex: 1, backgroundColor: colors.navy, paddingHorizontal: 28 },
   creationBody: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   creationLogoWrap: {

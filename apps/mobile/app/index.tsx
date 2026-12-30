@@ -20,15 +20,12 @@ import {
 import { MobilePasswordChange } from '../src/account/MobilePasswordChange';
 import { pushProblem, registerPushNotifications } from '../src/notifications';
 import { MobilePreparation } from '../src/setup/MobilePreparation';
-import { emptyHomePlan, type HomePlan } from '@elise/contracts';
-import { homeSetupWords } from '../src/home/home-text';
-import { HomeConfigurationSheet } from '../src/home/HomeConfigurationSheet';
 import { MobileSetup, type Locale } from '../src/setup/MobileSetup';
 import { setAppLocale } from '../src/locale';
 import { BootScreen } from '../src/start/BootScreen';
 import { DiscoveryScreen } from '../src/start/DiscoveryScreen';
 import { LoginScreen, type LoginOption } from '../src/start/LoginScreen';
-import { SetupPreviewHome } from '../src/start/SetupPreviewHome';
+import { ProblemScreen } from '../src/start/ProblemScreen';
 import { WelcomeExperience } from '../src/welcome/WelcomeExperience';
 import { isLanguage, t } from '../src/i18n';
 import { deviceLanguage } from '../src/i18n/device';
@@ -41,30 +38,11 @@ type Stage =
   | 'login'
   | 'change-password'
   | 'setup'
-  | 'dashboard-preview'
   | 'dashboard';
 
 const LOCALE_KEY = '@elise:locale';
 // A box on the home network answers at once: the TV's address is tried briefly, a few times.
 const SETUP_LINK_PROBE_TIMEOUT = 2500;
-const SETUP_PREVIEW_ID = 'elise-setup-preview';
-const setupPreviewServer: DiscoveredServer = {
-  id: SETUP_PREVIEW_ID,
-  instanceId: SETUP_PREVIEW_ID,
-  instanceName: 'Élise OS · Démo installation',
-  version: '0.1.1-demo',
-  apiVersion: 1,
-  serverTime: new Date().toISOString(),
-  supportsMobile: true,
-  setupRequired: true,
-  localUrl: null,
-  remoteUrl: null,
-  url: 'http://elise-demo.local:8090',
-  host: 'elise-demo.local',
-  port: 8090,
-  source: 'manual',
-  lastSeenAt: new Date().toISOString(),
-};
 
 const asDiscovered = (server: SavedServer): DiscoveredServer => {
   const parsed = new URL(server.url);
@@ -75,6 +53,9 @@ const asDiscovered = (server: SavedServer): DiscoveredServer => {
     lastSeenAt: server.lastConnectedAt,
   };
 };
+
+/** Without this, an error on any screen closes the whole app on iPhone and Android. */
+export { ProblemScreen as ErrorBoundary };
 
 export default function HomeScreen() {
   const queryClient = useQueryClient();
@@ -90,7 +71,6 @@ export default function HomeScreen() {
   const [token, setToken] = useState<string | null>(null);
   const [userName, setUserName] = useState('');
   const [loginOptions, setLoginOptions] = useState<LoginOption[]>([]);
-  const [setupPreview, setSetupPreview] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [manualUrl, setManualUrl] = useState('');
@@ -98,8 +78,6 @@ export default function HomeScreen() {
   const [busy, setBusy] = useState(false);
   // Opens the three questions about the home, right after the installation.
   const [startHomeSetup, setStartHomeSetup] = useState(false);
-  /** The tour of the setup: this home lives in memory and is forgotten on leaving. */
-  const [previewPlan, setPreviewPlan] = useState<HomePlan | null>(null);
   const handledDeepLink = useRef<string | null>(null);
   // Set once a setup link (the TV's QR code) decides the screen: the start-up stops choosing one.
   const setupLinkTookOver = useRef(false);
@@ -224,17 +202,6 @@ export default function HomeScreen() {
     setBusy(true);
     setError('');
     try {
-      if (candidate.instanceId === SETUP_PREVIEW_ID) {
-        setSetupPreview(true);
-        setServer({
-          ...candidate,
-          urls: [candidate.url],
-          lastConnectedAt: candidate.lastSeenAt,
-        });
-        setStage('setup');
-        return true;
-      }
-      setSetupPreview(false);
       const current = await discoveryService.refreshServer(candidate);
       const saved = await ServerRegistry.save(current);
       setServer(saved);
@@ -329,7 +296,6 @@ export default function HomeScreen() {
 
     setupLinkTookOver.current = true;
     setError('');
-    setSetupPreview(false);
 
     const openKnown = async (box: SavedServer, boxToken: string | null) => {
       if (boxToken) {
@@ -470,7 +436,6 @@ export default function HomeScreen() {
     setServer(demoServer);
     setToken(DEMO_TOKEN);
     setUserName('Claire Martin');
-    setSetupPreview(false);
     setStage('boot');
     await prefetchHomeData(queryClient, demoServer, DEMO_TOKEN);
     setStage('dashboard');
@@ -481,10 +446,9 @@ export default function HomeScreen() {
   if (stage === 'discovery')
     return (
       <DiscoveryScreen
-        found={[...servers, setupPreviewServer]}
+        found={servers}
         remembered={remembered}
         searching={!servers.length}
-        previewId={SETUP_PREVIEW_ID}
         address={manualUrl}
         busy={busy}
         error={error}
@@ -547,43 +511,9 @@ export default function HomeScreen() {
       <MobileSetup
         server={server}
         locale={locale}
-        previewMode={setupPreview}
-        onBack={() => {
-          setSetupPreview(false);
-          setStage('discovery');
-        }}
+        onBack={() => setStage('discovery')}
         onCompleted={completeSetup}
-        onPreviewCompleted={() => {
-          setPreviewPlan(emptyHomePlan(homeSetupWords));
-          setStage('dashboard-preview');
-        }}
       />
-    );
-  }
-
-  if (stage === 'dashboard-preview' && server) {
-    return (
-      <SetupPreviewHome
-        onLeave={() => {
-          setSetupPreview(false);
-          setServer(null);
-          setStage('discovery');
-        }}
-      >
-        {previewPlan ? (
-          <HomeConfigurationSheet
-            plan={previewPlan}
-            target="SETUP"
-            api={{
-              load: () => Promise.resolve(previewPlan),
-              save: (plan) => Promise.resolve(plan),
-            }}
-            sensorCount={() => 0}
-            onChanged={() => undefined}
-            onClose={() => setPreviewPlan(null)}
-          />
-        ) : null}
-      </SetupPreviewHome>
     );
   }
 

@@ -60,7 +60,6 @@ export function RemoteAccessStep({
   checked,
   busy,
   error,
-  previewMode,
   onConnect,
   onEnable,
   onError,
@@ -70,7 +69,6 @@ export function RemoteAccessStep({
   checked: boolean;
   busy: boolean;
   error: string;
-  previewMode?: boolean;
   onConnect: () => void;
   onEnable: () => void;
   onError: () => void;
@@ -80,12 +78,10 @@ export function RemoteAccessStep({
   const [copied, setCopied] = useState(false);
   const progress = progressOf(status);
   const unavailable =
-    !previewMode &&
-    checked &&
-    (!status || status.state === 'UNAVAILABLE' || status.state === 'DEGRADED');
+    checked && (!status || status.state === 'UNAVAILABLE' || status.state === 'DEGRADED');
 
   const action = () => {
-    if (previewMode || unavailable) return null;
+    if (unavailable) return null;
     if (!status && !checked) {
       return (
         <View style={styles.waitingRow}>
@@ -251,7 +247,6 @@ export function RemoteAccessStep({
         />
       ) : null}
 
-      {previewMode ? <Text style={styles.later}>{t.preview}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {progress < 3 ? <Text style={styles.later}>{t.later}</Text> : null}
     </View>

@@ -43,7 +43,15 @@ describe('Accueil initial loading', () => {
           return summaries;
         }
         if (url.includes('/home-summary'))
-          return Promise.resolve(response({ timezone: 'Indian/Reunion' }));
+          return Promise.resolve(
+            response({
+              timezone: 'Indian/Reunion',
+              presence: {},
+              rooms: [],
+              roomSummaries: [],
+              cards: [],
+            }),
+          );
         if (url.includes('/activity/feed'))
           return Promise.resolve(response({ items: [], nextCursor: null }));
         return Promise.resolve(response({}));
@@ -58,10 +66,10 @@ describe('Accueil initial loading', () => {
 
     await vi.waitFor(() => expect(summaryCalls).toBe(2));
     expect(resolved).toBe(false);
-    finishSummaries?.(response({ sequences: [] }));
+    finishSummaries?.(response({ buckets: [], byRoom: [], dwellByRoom: [], sequences: [] }));
     await pending;
 
-    expect(client.getQueryData(['elise', server.id, 'home-summary'])).toEqual({
+    expect(client.getQueryData(['elise', server.id, 'home-summary'])).toMatchObject({
       timezone: 'Indian/Reunion',
     });
     expect(resolved).toBe(true);

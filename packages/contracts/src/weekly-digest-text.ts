@@ -1207,6 +1207,15 @@ export function digestNumber(value: number, language: WeeklyDigestLanguage): str
     .replace(/\u202f/g, '\u00a0');
 }
 
+/**
+ * True when `count` takes the singular. Written by hand because the engine of the phone app has
+ * no Intl.PluralRules: French says "0 jour" and "1,5 jour", the other languages only "1 day".
+ */
+export function digestIsSingular(count: number, language: WeeklyDigestLanguage): boolean {
+  const size = Math.abs(count);
+  return digestDateLocale(language).startsWith('fr') ? size < 2 : size === 1;
+}
+
 /** The singular or plural form that fits `count`, filled with the count and `values`. */
 export function digestPlural(
   entry: string | Plural,
@@ -1215,11 +1224,7 @@ export function digestPlural(
   values: Record<string, string | number> = {},
 ): string {
   const template =
-    typeof entry === 'string'
-      ? entry
-      : new Intl.PluralRules(digestDateLocale(language)).select(count) === 'one'
-        ? entry.one
-        : entry.other;
+    typeof entry === 'string' ? entry : digestIsSingular(count, language) ? entry.one : entry.other;
   return fillDigestText(template, { count: digestNumber(count, language), ...values });
 }
 

@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { isMobileApiNetworkError } from '../src/api';
 import { useAppFonts } from '../src/ui/fonts';
@@ -34,13 +35,17 @@ const persister = createAsyncStoragePersister({
   key: '@elise:dashboard-cache',
 });
 
+// The saved copy of the home belongs to one version of the app: after an update, screens may need
+// data that an older copy does not have.
+const cacheVersion = `dashboard-v2-${Constants.expoConfig?.version ?? ''}`;
+
 export default function Layout() {
   // The native launch screen stays until the texts have their font.
   if (!useAppFonts()) return null;
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister, maxAge: 7 * 86_400_000, buster: 'dashboard-v1' }}
+      persistOptions={{ persister, maxAge: 7 * 86_400_000, buster: cacheVersion }}
     >
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }} />
