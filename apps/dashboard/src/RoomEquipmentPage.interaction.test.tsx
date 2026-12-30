@@ -9,12 +9,12 @@ import { RoomEquipmentPage } from './RoomEquipmentPage';
 describe('managing a room sensor', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('opens a simple sensor profile with its photo and purpose, without deletion', async () => {
+  it('opens a simple sensor profile with its photo and purpose, and removes it only after confirmation', async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     const onRefresh = vi.fn().mockResolvedValue(undefined);
     const plan = {
@@ -101,9 +101,23 @@ describe('managing a room sensor', () => {
     expect(document.body.textContent).toContain('À quoi sert ce capteur ?');
     expect(document.body.textContent).toContain('Le confort de la pièce');
     expect(document.querySelector('.equipment-dialog.is-side-panel')).not.toBeNull();
-    expect(document.querySelector('.equipment-delete-trigger')).toBeNull();
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('.equipment-delete-trigger')!.click();
+      await Promise.resolve();
+    });
+    expect(document.body.textContent).toContain('Retirer ce capteur du réseau ?');
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(document.body.textContent).not.toContain('Supprimer du réseau');
+    await act(async () => {
+      document
+        .querySelector<HTMLButtonElement>('.equipment-removal-confirmation .btn--danger')!
+        .click();
+      await Promise.resolve();
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/sensor-devices/sonoff'),
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    expect(onRefresh).toHaveBeenCalled();
 
     act(() => root.unmount());
     host.remove();

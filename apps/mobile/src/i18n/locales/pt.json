@@ -136,6 +136,7 @@
     },
     "closed": "Fecho detetado",
     "closingDetected": "Fecho detetado",
+    "coDetected": "Monóxido de carbono detetado",
     "compareWith": "Comparar com",
     "compareWithAnotherDay": "Comparar com outro dia",
     "comparing": "A comparar…",
@@ -188,13 +189,16 @@
     "needsAttention": "A verificar",
     "noAlertsInTheHistory": "Nenhum alerta no histórico.",
     "noAlertsNeedYourAttention": "Nenhum alerta requer a sua atenção.",
+    "noCoDetected": "Sem monóxido de carbono detetado",
     "noDetectorConfigured": "Nenhum detetor configurado",
     "noRecentOrOngoingAlerts": "Nenhum alerta recente ou em curso. As situações terminadas mais antigas estão no histórico.",
     "noReliableActivityCanSummarise": "Ainda não há atividade fiável suficiente para resumir este período.",
     "noReliableMomentMatchesThis": "Nenhum momento fiável corresponde a este dia.",
+    "noSmokeDetected": "Sem fumo detetado",
     "noUrgentAlertsRightNow": "Nenhum alerta urgente em curso",
     "notebook": "Caderno",
     "notebookSummary": "Resumo do caderno de ligação",
+    "noWaterDetected": "Sem água detetada",
     "observedMoments": "Momentos observados",
     "ofActivity": "de atividade",
     "offline": "Offline",
@@ -252,6 +256,7 @@
     "situationsInHistory_many": "{{count}} situações apresentadas no histórico.",
     "situationsInHistory_one": "{{count}} situação apresentada no histórico.",
     "situationsInHistory_other": "{{count}} situações apresentadas no histórico.",
+    "smokeDetected": "Fumo detetado",
     "smokeDetection": "Deteção de fumo",
     "startTheCall": "Iniciar a chamada",
     "theAlertWillLeaveThe": "O alerta sairá da lista de alertas abertos.",
@@ -276,6 +281,7 @@
     "urgentAlertsOngoing_other": "{{count}} alertas urgentes em curso",
     "urgentStatusUnavailable": "Estado das urgências indisponível",
     "viewOlderSituations": "Ver situações mais antigas",
+    "waterLeakDetected": "Fuga de água detetada",
     "waterLeakDetection": "Deteção de fugas de água",
     "whatWasObserved": "O que foi observado",
     "whyIsThisAlertFalse": "Porque é que este alerta é falso?",
@@ -1018,7 +1024,7 @@
         "Está tudo pronto"
       ],
       "unknown": "Ainda não sei",
-      "username": "Nome de utilizador · ex. paul.breton"
+      "username": "Nome de utilizador · ex. camille.martin"
     },
     "eGElise": "Ex. Élise",
     "eGLily": "Ex. Lili",
@@ -2864,7 +2870,7 @@
       "unreached_many": "{{count}} divisões não estão ligadas ao resto da casa.",
       "unreached_other": "{{count}} divisões não estão ligadas ao resto da casa.",
       "link": "Ligar",
-      "finish": "Adicionar os sensores"
+      "finish": "Ver os sensores recomendados"
     },
     "manage": {
       "title": "Gerir a minha casa",

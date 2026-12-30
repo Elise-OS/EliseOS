@@ -113,6 +113,13 @@ export function eventDescription(event: ActivityEvent) {
   if (event.capability === 'occupancy' || event.capability === 'person_presence')
     return t('dashboardApp.presenceDetected');
   if (event.capability === 'button') return t('dashboardApp.callButtonPressed');
+  // These sensors report both states: a dry floor must not read as a detection.
+  if (event.capability === 'water_leak')
+    return raw === false ? t('dashboardApp.noWaterDetected') : t('dashboardApp.waterLeakDetected');
+  if (event.capability === 'smoke')
+    return raw === false ? t('dashboardApp.noSmokeDetected') : t('dashboardApp.smokeDetected');
+  if (event.capability === 'carbon_monoxide')
+    return raw === false ? t('dashboardApp.noCoDetected') : t('dashboardApp.coDetected');
   const value =
     typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean'
       ? String(raw)

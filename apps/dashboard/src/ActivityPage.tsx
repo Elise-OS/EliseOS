@@ -210,6 +210,17 @@ function eventDescription(event: ActivityEvent) {
   if (['occupancy', 'person_presence'].includes(event.capability))
     return t('activityPage.presenceDetected');
   if (event.capability === 'button') return t('activityPage.callButtonActivated');
+  // These sensors report both states: a dry floor must not read as a detection.
+  if (event.capability === 'water_leak')
+    return raw === false
+      ? t('app.activityText.noWaterDetected')
+      : t('app.activityText.waterLeakDetected');
+  if (event.capability === 'smoke')
+    return raw === false
+      ? t('app.activityText.noSmokeDetected')
+      : t('app.activityText.smokeDetected');
+  if (event.capability === 'carbon_monoxide')
+    return raw === false ? t('app.activityText.noCoDetected') : t('app.activityText.coDetected');
   return value
     ? `${capabilityLabel(event.capability)} · ${value}${unit}`
     : capabilityLabel(event.capability);

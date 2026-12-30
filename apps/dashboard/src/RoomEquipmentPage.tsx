@@ -27,6 +27,7 @@ import {
   Thermometer,
   UserRound,
   Wind,
+  Trash2,
 } from 'lucide-react';
 import {
   CONTACT_TYPES,
@@ -406,6 +407,7 @@ export function RoomEquipmentPage({
   const [editingMainEntrance, setEditingMainEntrance] = useState(false);
   const [guideId, setGuideId] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<SensorUiDevice | null>(null);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -577,6 +579,7 @@ export function RoomEquipmentPage({
           (editingMainEntrance ? 'MAIN_ENTRANCE' : openingType || contactFilter || ''),
       );
     setAssigning(device);
+    setConfirmRemoval(false);
     if (category === 'bed') setBedOccupiedWhen(deviceBedOccupiedWhen(plan, device));
     setName(device.name);
     const placement = plan.placements.find(
@@ -620,6 +623,18 @@ export function RoomEquipmentPage({
       setCategory(null);
       setEditingMainEntrance(false);
       setGuideId(id);
+      await onRefresh();
+    });
+  const removeDevice = () =>
+    run(async () => {
+      if (!assigning || assigning.protocol !== 'zigbee') return;
+      await sensorRequest(`/api/v1/sensor-devices/${encodeURIComponent(assigning.id)}`, {
+        method: 'DELETE',
+      });
+      setConfirmRemoval(false);
+      setAssigning(null);
+      setCategory(null);
+      setEditingMainEntrance(false);
       await onRefresh();
     });
   const rooms = plan.levels.flatMap((level) =>
@@ -952,6 +967,7 @@ export function RoomEquipmentPage({
           onClose={() => {
             setCategory(null);
             setAssigning(null);
+            setConfirmRemoval(false);
             setEditingMainEntrance(false);
             setError('');
           }}
@@ -1019,6 +1035,7 @@ export function RoomEquipmentPage({
                     className="btn btn--quiet equipment-text-button"
                     onClick={() => {
                       setAssigning(null);
+                      setConfirmRemoval(false);
                     }}
                   >
                     <ArrowLeft />
@@ -1117,6 +1134,40 @@ export function RoomEquipmentPage({
                           : t('roomEquipmentPage.assignTo', { name: room.name })}
                     </button>
                   </footer>
+                  {assigning.protocol === 'zigbee' && assigning.room?.id === roomId && (
+                    <div className="equipment-removal">
+                      {confirmRemoval ? (
+                        <div className="equipment-removal-confirmation" role="group">
+                          <strong>{t('roomEquipmentPage.removeThisSensorFromThe')}</strong>
+                          <p>{t('roomEquipmentPage.itWillBeRemovedFrom')}</p>
+                          <div>
+                            <button
+                              className="btn"
+                              disabled={busy}
+                              onClick={() => setConfirmRemoval(false)}
+                            >
+                              {t('roomEquipmentPage.cancel')}
+                            </button>
+                            <button
+                              className="btn btn--danger"
+                              disabled={busy}
+                              onClick={() => void removeDevice()}
+                            >
+                              <Trash2 /> {t('roomEquipmentPage.removeFromNetwork')}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          className="btn btn--danger equipment-delete-trigger"
+                          disabled={busy}
+                          onClick={() => setConfirmRemoval(true)}
+                        >
+                          <Trash2 /> {t('roomEquipmentPage.removeFromNetwork')}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               ) : product ? (
                 <>

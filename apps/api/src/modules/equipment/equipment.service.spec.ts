@@ -205,6 +205,67 @@ describe('equipment availability for alert rules', () => {
   });
 });
 
+describe('assistance button nobody pressed yet', () => {
+  it('counts as showing up, so pairing does not wait for a first press', async () => {
+    const tx = {
+      device: { findMany: vi.fn().mockResolvedValue([]) },
+      deviceEntity: {
+        findMany: vi.fn().mockResolvedValue([]),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      sensor: {
+        findMany: vi.fn().mockResolvedValue([]),
+        upsert: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      equipmentSyncState: { upsert: vi.fn() },
+    };
+    const prisma = {
+      home: { findUnique: vi.fn().mockResolvedValue({ id: 'home-1' }) },
+      $transaction: vi.fn((callback: (client: typeof tx) => unknown) => callback(tx)),
+    };
+    await new EquipmentService(prisma as never, {} as never).ingestInventory({
+      schemaVersion: '1.0',
+      homeId: 'home-1',
+      generatedAt: '2026-09-23T11:00:00.000Z',
+      full: true,
+      devices: [],
+      entities: [
+        {
+          entityId: 'event.bouton_action',
+          name: 'Action',
+          domain: 'event',
+          available: true,
+          capability: 'button',
+          compatibility: 'RECOGNIZED',
+          actions: [],
+        },
+      ],
+    });
+    const written = tx.sensor.upsert.mock.calls[0]?.[0] as { create: { lastSeenAt?: Date } };
+    expect(written.create.lastSeenAt).toEqual(new Date('2026-09-23T11:00:00.000Z'));
+  });
+
+  it('stays online while its state is still unknown', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const prisma = {
+      deviceEntity: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      sensor: { updateMany, findUnique: vi.fn().mockResolvedValue({ available: true }) },
+    };
+    await new EquipmentService(prisma as never, {} as never).ingestMappedState({
+      ...state,
+      entityId: 'event.bouton_action',
+      state: 'unknown',
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ available: true, status: 'ONLINE' }) as unknown,
+      }),
+    );
+  });
+});
+
 describe('sensorInventoryOnly', () => {
   it('does not recreate a removed Zigbee capteur from stale Home Assistant inventory', () => {
     const inventory = {

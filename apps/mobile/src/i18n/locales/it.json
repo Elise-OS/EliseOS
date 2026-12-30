@@ -128,6 +128,7 @@
     },
     "closed": "Chiusura rilevata",
     "closingDetected": "Chiusura rilevata",
+    "coDetected": "Monossido di carbonio rilevato",
     "compareWith": "Confronto con",
     "compareWithAnotherDay": "Confronti con un altro giorno",
     "comparing": "Confronto in corso…",
@@ -180,13 +181,16 @@
     "needsAttention": "Da verificare",
     "noAlertsInTheHistory": "Nessun avviso nella cronologia.",
     "noAlertsNeedYourAttention": "Nessun avviso richiede la Sua attenzione.",
+    "noCoDetected": "Nessun monossido di carbonio rilevato",
     "noDetectorConfigured": "Nessun rilevatore configurato",
     "noRecentOrOngoingAlerts": "Nessun avviso recente o in corso. Le situazioni concluse meno recenti sono nella cronologia.",
     "noReliableActivityCanSummarise": "Nessuna attività affidabile permette ancora di riassumere questo periodo.",
     "noReliableMomentMatchesThis": "Nessun momento affidabile corrisponde a questa giornata.",
+    "noSmokeDetected": "Nessun fumo rilevato",
     "noUrgentAlertsRightNow": "Nessun avviso urgente in corso",
     "notebook": "Collegamento",
     "notebookSummary": "Riepilogo del quaderno di collegamento",
+    "noWaterDetected": "Nessuna acqua rilevata",
     "observedMoments": "Momenti osservati",
     "ofActivity": "di attività",
     "offline": "Offline",
@@ -244,6 +248,7 @@
     "situationsInHistory_many": "{{count}} situazioni mostrate nella cronologia.",
     "situationsInHistory_one": "{{count}} situazione mostrata nella cronologia.",
     "situationsInHistory_other": "{{count}} situazioni mostrate nella cronologia.",
+    "smokeDetected": "Fumo rilevato",
     "smokeDetection": "Rilevamento del fumo",
     "startTheCall": "Avvii la chiamata",
     "theAlertWillLeaveThe": "L’avviso uscirà dall’elenco degli avvisi aperti.",
@@ -268,6 +273,7 @@
     "urgentAlertsOngoing_other": "{{count}} avvisi urgenti in corso",
     "urgentStatusUnavailable": "Stato degli avvisi urgenti non disponibile",
     "viewOlderSituations": "Veda le situazioni meno recenti",
+    "waterLeakDetected": "Perdita d’acqua rilevata",
     "waterLeakDetection": "Rilevamento delle perdite d’acqua",
     "whatWasObserved": "Che cosa è stato rilevato",
     "whyIsThisAlertFalse": "Perché questo avviso non è corretto?",
@@ -1005,7 +1011,7 @@
         "È tutto pronto"
       ],
       "unknown": "Non lo so ancora",
-      "username": "Nome utente · es. paul.breton"
+      "username": "Nome utente · es. camille.martin"
     },
     "eGElise": "Es. Élise",
     "eGLily": "Es. Lili",
@@ -2873,7 +2879,7 @@
       "unreached_many": "{{count}} stanze non sono collegate al resto della casa.",
       "unreached_other": "{{count}} stanze non sono collegate al resto della casa.",
       "link": "Collega",
-      "finish": "Aggiungi i sensori"
+      "finish": "Vedi i sensori consigliati"
     },
     "manage": {
       "title": "Gestire la mia casa",

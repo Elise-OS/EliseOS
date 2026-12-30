@@ -46,12 +46,29 @@ export async function assignSensorToPlan(tx: Prisma.TransactionClient, assignmen
     const floor = plan.levels.find(({ rooms }) => rooms.some(({ id }) => id === input.roomId));
     if (!floor)
       throw new UnprocessableEntityException('La pièce n’existe pas dans le logement enregistré.');
+    // The main entrance contact belongs on the entrance door itself: that is what the home
+    // coverage looks for, a placement on the whole room would leave the home incomplete.
+    const entrance = floor.openings.find(
+      ({ isMainEntrance, roomIds }) => isMainEntrance && roomIds.includes(input.roomId!),
+    );
+    const onEntrance =
+      entrance &&
+      input.contactRole === 'MAIN_ENTRANCE' &&
+      sensors.some(({ capability }) => capability === 'contact');
+    const leftEntrance =
+      entrance &&
+      previous?.targetId === entrance.id &&
+      input.contactRole !== undefined &&
+      input.contactRole !== 'MAIN_ENTRANCE';
     // A rename/reassignment within the same room must not erase an opening binding.
+    // Naming the entrance room itself as the target still means its door.
     const target =
-      input.target ??
-      (previous?.roomId === input.roomId && previous.targetId
-        ? { type: previous.targetType, id: previous.targetId }
-        : { type: 'ROOM' as const, id: input.roomId });
+      onEntrance && (!input.target || input.target.type === 'ROOM')
+        ? { type: 'OPENING' as const, id: entrance.id }
+        : (input.target ??
+          (previous?.roomId === input.roomId && previous.targetId && !leftEntrance
+            ? { type: previous.targetType, id: previous.targetId }
+            : { type: 'ROOM' as const, id: input.roomId }));
     const at = resolve(
       plan,
       input.roomId,

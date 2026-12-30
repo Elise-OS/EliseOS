@@ -27,6 +27,7 @@ import {
 } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaService } from '../../platform/prisma.service';
+import { isTemporaryFailure } from '../../platform/database-errors';
 import { batteryPercentFromSensors } from '@elise/shared';
 import { MqttIngestionService } from '../sensing/mqtt-ingestion.service';
 import { rolesFor } from '../auth/access-policy';
@@ -767,17 +768,26 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
       await this.mqtt.removeZigbeeDeviceConfirmed(identifier);
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await this.applyAssignment(tx, home.id, device.id, false, device.sensors, { roomId: null });
-      await tx.sensor.updateMany({
-        where: { deviceId: device.id, homeId: home.id },
-        data: { removedAt, available: false, analysisEnabled: false, status: 'OFFLINE' },
+    const forget = () =>
+      this.prisma.$transaction(async (tx) => {
+        // The departure message of this very sensor writes at the same moment. Both take the
+        // device first, then its sensors, so that neither blocks the other for ever.
+        await tx.$queryRaw`SELECT id FROM "Device" WHERE id = ${device.id} FOR UPDATE`;
+        await this.applyAssignment(tx, home.id, device.id, false, device.sensors, { roomId: null });
+        await tx.sensor.updateMany({
+          where: { deviceId: device.id, homeId: home.id },
+          data: { removedAt, available: false, analysisEnabled: false, status: 'OFFLINE' },
+        });
+        await tx.deviceEntity.updateMany({
+          where: { deviceId: device.id, homeId: home.id },
+          data: { removedAt, available: false },
+        });
+        await tx.device.delete({ where: { id: device.id } });
       });
-      await tx.deviceEntity.updateMany({
-        where: { deviceId: device.id, homeId: home.id },
-        data: { removedAt, available: false },
-      });
-      await tx.device.delete({ where: { id: device.id } });
+    // The sensor has already left the network: a passing database refusal must not keep it here.
+    await forget().catch((error: unknown) => {
+      if (!isTemporaryFailure(error)) throw error;
+      return forget();
     });
     return { removed: true, unpaired: isZigbee };
   }
@@ -1383,9 +1393,13 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
                 ? 'Détecteur d’ouverture'
                 : capabilityNames.has('water_leak')
                   ? 'Détecteur de fuite d’eau'
-                  : capabilityNames.has('light')
-                    ? 'Éclairage'
-                    : device.name;
+                  : capabilityNames.has('button')
+                    ? 'Bouton d’assistance'
+                    : capabilityNames.has('smoke')
+                      ? 'Détecteur de fumée'
+                      : capabilityNames.has('light')
+                        ? 'Éclairage'
+                        : device.name;
     const status = !device.enabled
       ? 'DISABLED'
       : networkDisconnected || sensorUnavailable

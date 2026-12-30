@@ -145,7 +145,13 @@ describe('SensorsService physical device views', () => {
       x: 50,
       y: 50,
     });
+    // The first attempt collides with the departure message of the same sensor.
+    const deleteTurns = deleteDevice.mockRejectedValueOnce(
+      Object.assign(new Error('deadlock detected'), { code: 'P2034' }),
+    );
+    const lock = vi.fn().mockResolvedValue([]);
     const prisma = {
+      $queryRaw: lock,
       home: { findFirst: vi.fn().mockResolvedValue(membershipHome) },
       device: {
         findFirst: vi.fn().mockResolvedValue({
@@ -201,7 +207,10 @@ describe('SensorsService physical device views', () => {
         data: expect.objectContaining({ removedAt: expect.any(Date), available: false }),
       }),
     );
-    expect(deleteDevice).toHaveBeenCalledWith({ where: { id: 'device-sonoff' } });
+    expect(deleteTurns).toHaveBeenCalledTimes(2);
+    expect(deleteDevice).toHaveBeenLastCalledWith({ where: { id: 'device-sonoff' } });
+    expect(removeZigbeeDeviceConfirmed).toHaveBeenCalledTimes(1);
+    expect(lock.mock.invocationCallOrder[0]!).toBeLessThan(updateMany.mock.invocationCallOrder[0]!);
     expect(prisma.deviceEntity.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { deviceId: 'device-sonoff', homeId: 'home-1' } }),
     );

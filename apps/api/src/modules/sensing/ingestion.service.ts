@@ -85,8 +85,9 @@ export class IngestionService {
                 sourceDeviceId: event.source.deviceId,
               },
             },
+            // An event carries the name of one entity (« Occupancy », « Action »), not of the
+            // device: the inventory names the device, an event must not rename it.
             update: {
-              name: event.source.name ?? event.source.entityId,
               manufacturer: event.source.manufacturer ?? null,
               model: event.source.model ?? null,
               ...(zigbeeIdentifier
