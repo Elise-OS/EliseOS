@@ -660,9 +660,14 @@ fi
 progress "Élise est prête"
 echo "✓ Ouvrez http://${hostname_value:-elise}.local${local_suffix}"
 echo "  L’accès privé Tailscale se configure dans l’assistant ou dans Réglages."
-if [[ "$ELISE_FRESH_INSTALL" == true ]]; then
-  # Leave the success screen visible briefly, then restore the text console. install-screen.sh
-  # also stops it before LightDM when resident-screen setup wins this race.
+if [[ "${ELISE_FIRST_BOOT:-false}" == true ]]; then
+  # An Élise box: the TV keeps the ready screen, with the QR code for the app, after a restart
+  # too. It leaves by itself once the resident screen takes the TV over.
+  systemctl disable --now elise-preparation.service 2>/dev/null || true
+  systemctl enable elise-install-screen.service 2>/dev/null || true
+elif [[ "$ELISE_FRESH_INSTALL" == true ]]; then
+  # A generic Ubuntu host: leave the success screen visible briefly, then restore the text
+  # console. install-screen.sh also stops it before LightDM when resident-screen setup wins.
   [[ "$installation_tv_started" != true ]] || sleep "${ELISE_INSTALL_SCREEN_READY_SECONDS:-5}"
   systemctl disable --now elise-install-screen.service elise-preparation.service 2>/dev/null || true
 fi
