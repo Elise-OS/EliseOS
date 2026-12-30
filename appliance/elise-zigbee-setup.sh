@@ -19,7 +19,11 @@ DRIVERS=(ember zstack zigate deconz zboss)
 [[ -L "$ELISE_ROOT_DIR/current" && -f "$ELISE_CONFIG_FILE" ]] || exit 0
 release_dir="$(readlink -f "$ELISE_ROOT_DIR/current")"
 
-serial_snapshot() { find "$SERIAL_DIR" -mindepth 1 -maxdepth 1 -type l 2>/dev/null | sort | tr '\n' ' '; }
+# No USB serial device at all means no folder: an empty list, not a failure.
+serial_snapshot() {
+  [[ -d "$SERIAL_DIR" ]] || return 0
+  find "$SERIAL_DIR" -mindepth 1 -maxdepth 1 -type l 2>/dev/null | sort | tr '\n' ' '
+}
 
 # The Zigbee agent recognises the key from its USB identity (and a read-only probe when two
 # technologies share one chip), then installs it with a backup and a rollback, and starts

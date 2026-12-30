@@ -253,9 +253,10 @@ PY
   # An update started from the app runs the installer of the release already in place, whose
   # list of host files predates this release (v0.1.17 never installed the Zigbee agent).
   # Hand over to the installer that ships with the verified archive, once, keeping the lock.
+  # Piped into bash (the documented `curl | sudo bash`), there is no script file to compare.
   new_installer="$work_dir/runtime/install/install-elise.sh"
   if [[ "${ELISE_INSTALLER_HANDOFF:-false}" != true && -f "$new_installer" ]] \
-    && ! cmp -s "$new_installer" "${BASH_SOURCE[0]}"; then
+    && ! cmp -s "$new_installer" "${BASH_SOURCE[0]:-/dev/null}"; then
     handoff="$(mktemp)"
     install -m 0700 "$new_installer" "$handoff"
     rm -rf -- "$work_dir"
@@ -264,6 +265,10 @@ PY
     ELISE_INSTALLER_HANDOFF=true ELISE_UPDATE_LOCK_HELD=true ELISE_VERSION="$VERSION" exec "$handoff"
   fi
 fi
+
+# Docker Compose prefers this variable to elise.env. `elise update` passes it as a placeholder,
+# and a rollback must report the previous version: from here on elise.env is the only source.
+unset ELISE_VERSION
 
 if [[ "$VERSION" != dev ]]; then
   [[ -n "${release_json:-}" ]] || {
@@ -286,7 +291,10 @@ PY
     || fail "signature du manifeste non valide"
 fi
 
-installed_version="$(sed -n 's/^ELISE_VERSION=//p' "$ELISE_CONFIG/elise.env" 2>/dev/null | tail -1)"
+installed_version=""
+# No settings file on a first installation: reading it would stop the installer without a word.
+[[ ! -f "$ELISE_CONFIG/elise.env" ]] \
+  || installed_version="$(sed -n 's/^ELISE_VERSION=//p' "$ELISE_CONFIG/elise.env" | tail -1)"
 if [[ "$VERSION" != dev && "$installed_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ && "${ELISE_ALLOW_DOWNGRADE:-false}" != true ]]; then
   # An older release may not understand a database migrated by a newer one.
   python3 - "$installed_version" "$VERSION" <<'PY' || fail "Élise OS $installed_version est plus récente que $VERSION ; retour arrière refusé"

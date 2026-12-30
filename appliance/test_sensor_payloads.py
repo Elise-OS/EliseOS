@@ -41,6 +41,13 @@ class RealZigbeePayloadTests(unittest.TestCase):
                 {"action": action},
             )
 
+    def test_button_never_pressed_is_reachable(self):
+        self.assertTrue(mapping.is_reachable("event", "unknown"))
+        self.assertFalse(mapping.is_reachable("event", "unavailable"))
+        self.assertFalse(mapping.is_reachable("binary_sensor", "unknown"))
+        self.assertFalse(mapping.is_reachable("binary_sensor", None))
+        self.assertTrue(mapping.is_reachable("binary_sensor", "off"))
+
     def test_unrelated_home_assistant_event_is_not_a_button(self):
         self.assertIsNone(mapping.capability("event.calendar_reminder", None))
 
