@@ -19,6 +19,15 @@
   padding: 28px 30px 32px;
   overscroll-behavior: contain;
 }
+/* On its own page, at the end of the home setup */
+main > .coverage-explorer {
+  padding-top: 40px;
+}
+@media (max-width: 960px) {
+  main > .coverage-explorer {
+    padding-top: 16px;
+  }
+}
 
 .coverage-explorer-eyebrow,
 .coverage-section-eyebrow {
