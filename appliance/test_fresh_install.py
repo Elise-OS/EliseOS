@@ -180,5 +180,41 @@ class DamagedDownloadTests(unittest.TestCase):
         self.assertIn("relancez la même commande", by_hand.stdout)
 
 
+class ReadyScreenTests(unittest.TestCase):
+    """The TV of an Élise box must not end on a text login once the installation is done."""
+
+    def run_end(self, first_boot, fresh):
+        source = INSTALLER.read_text(encoding="utf-8")
+        block = source[source.index('progress "Élise est prête"') :]
+        script = (
+            "set -euo pipefail\nprogress() { :; }\nsleep() { :; }\n"
+            'systemctl() { echo "systemctl $*"; }\nlocal_suffix=\ninstallation_tv_started=true\n'
+            f"ELISE_FRESH_INSTALL={fresh}\n{block}"
+        )
+        result = subprocess.run(
+            ["bash", "-c", script],
+            env={"PATH": "/usr/bin:/bin", "ELISE_FIRST_BOOT": first_boot},
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return [line for line in result.stdout.splitlines() if line.startswith("systemctl")]
+
+    def test_elise_box_keeps_the_ready_screen(self):
+        calls = self.run_end(first_boot="true", fresh="true")
+        self.assertIn("systemctl enable elise-install-screen.service", calls)
+        self.assertIn("systemctl disable --now elise-preparation.service", calls)
+        self.assertFalse([c for c in calls if "disable" in c and "elise-install-screen" in c])
+
+    def test_generic_ubuntu_gets_its_console_back_and_updates_change_nothing(self):
+        calls = self.run_end(first_boot="false", fresh="true")
+        self.assertEqual(
+            calls,
+            ["systemctl disable --now elise-install-screen.service elise-preparation.service"],
+        )
+        self.assertEqual(self.run_end(first_boot="false", fresh="false"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
