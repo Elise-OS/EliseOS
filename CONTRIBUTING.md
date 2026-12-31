@@ -16,4 +16,10 @@ Thank you for helping build respectful, local-first technology for families and 
 3. Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
 4. For Home Assistant bridge changes, test the pinned release and the previous monthly release.
 
-All contributions are accepted under AGPL-3.0-only.
+## License and contributor agreement
+
+Élise OS is published under [AGPL-3.0-only](LICENSE), with the terms in [NOTICE.md](NOTICE.md). You keep the ownership of your work.
+
+Before a first contribution is merged, its author accepts the [contributor license agreement](CLA.md) by ticking the box in the pull request. Maintainers do not merge an external contribution without it.
+
+The name and logo of Élise OS follow [TRADEMARK.md](TRADEMARK.md).

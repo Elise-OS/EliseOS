@@ -1,6 +1,7 @@
 {
   "name": "@elise/api",
   "version": "0.1.44",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "commonjs",
   "scripts": {
