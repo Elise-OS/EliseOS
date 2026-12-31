@@ -1,6 +1,7 @@
 {
   "name": "@elise/i18n",
   "version": "0.1.44",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "main": "dist/index.js",

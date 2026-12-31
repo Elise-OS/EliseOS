@@ -441,7 +441,8 @@ Every push runs `format:check`, `lint`, `typecheck`, `test` and `build` across t
 
 - **Contributing**: read [CONTRIBUTING.md](CONTRIBUTING.md). Any structural, privacy or security change starts with an ADR. Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 - **Security**: never disclose a vulnerability in a public issue; follow [SECURITY.md](SECURITY.md).
-- **License**: [AGPL-3.0-only](LICENSE). © 2026 Élise OS contributors.
+- **License**: [AGPL-3.0-only](LICENSE). © 2026 Paul Breton and the Élise OS contributors. See the [legal notice](NOTICE.md).
+- **Name and logo**: the code license does not cover the name “Élise OS” or the logo; read [TRADEMARK.md](TRADEMARK.md).
 
 <div align="center">
 <sub>Made with care, for Élise and for every family looking after a loved one.</sub>
