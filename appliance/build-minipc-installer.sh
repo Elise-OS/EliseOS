@@ -66,6 +66,8 @@ mkdir -p "$payload/nocloud" \
 
 echo "→ Preparing the signed-release first-boot bootstrap"
 rsync -a "$ROOT_DIR/appliance/" "$bootstrap/usr/share/elise/runtime/appliance/"
+install -m 0644 "$ROOT_DIR/LICENSE" "$ROOT_DIR/NOTICE.md" "$ROOT_DIR/COMMERCIAL.md" "$ROOT_DIR/TRADEMARK.md" \
+  "$bootstrap/usr/share/elise/runtime/"
 install -m 0600 "$ROOT_DIR/.env.example" "$bootstrap/etc/elise/elise.env"
 sed -i 's/^ELISE_HTTP_PORT=.*/ELISE_HTTP_PORT=80/' "$bootstrap/etc/elise/elise.env"
 sed -i 's|^ELISE_LOCAL_URL=.*|ELISE_LOCAL_URL=http://elise.local|' "$bootstrap/etc/elise/elise.env"
