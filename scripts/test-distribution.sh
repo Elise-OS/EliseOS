@@ -102,6 +102,17 @@ bash -n "$root/appliance/elise-backup.sh"
 grep -qF -- "--include='/appliance/***'" "$root/appliance/build-raspberry-image.sh"
 grep -qF -- '"$ROOT_DIR/appliance/" "$bootstrap/usr/share/elise/runtime/appliance/"' "$root/appliance/build-minipc-installer.sh"
 grep -qF -- 'scripts appliance install runtime/' "$root/.github/workflows/release.yml"
+# Every copy of Élise OS must carry its license and notices: update archive, images, containers.
+legal_files='LICENSE NOTICE.md COMMERCIAL.md TRADEMARK.md'
+grep -qF -- ".env.example $legal_files docker scripts" "$root/.github/workflows/release.yml"
+for legal_file in $legal_files; do
+  [[ -s "$root/$legal_file" ]]
+  grep -qF -- "--include='/$legal_file'" "$root/appliance/build-raspberry-image.sh"
+  grep -qF -- "\"\$ROOT_DIR/$legal_file\"" "$root/appliance/build-minipc-installer.sh"
+done
+[[ "$(grep -cF -- "COPY $legal_files /usr/share/doc/elise-os/" "$root/docker/Dockerfile.node")" == 3 ]]
+grep -qF -- "COPY $legal_files /usr/share/doc/elise-os/" "$root/docker/Dockerfile.ai"
+grep -qF -- "COPY $legal_files /usr/share/doc/elise-os/" "$root/docker/mdns/Dockerfile"
 # Plugging any Zigbee key back in (Pi and mini PC alike) must run the detection that restarts
 # Zigbee2MQTT, and an update must start the stack even when the configured key is unplugged.
 grep -qF -- 'KERNEL=="ttyUSB[0-9]*|ttyACM[0-9]*"' "$root/appliance/udev/90-elise-zigbee.rules"

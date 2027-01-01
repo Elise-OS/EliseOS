@@ -35,6 +35,7 @@ FROM base AS api
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=builder /deploy/api .
+COPY LICENSE NOTICE.md COMMERCIAL.md TRADEMARK.md /usr/share/doc/elise-os/
 COPY docker/node-entrypoint.sh /usr/local/bin/elise-entrypoint
 RUN chmod +x /usr/local/bin/elise-entrypoint && useradd --system --uid 10001 --create-home elise
 USER elise
@@ -46,6 +47,7 @@ FROM base AS worker
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=builder /deploy/worker .
+COPY LICENSE NOTICE.md COMMERCIAL.md TRADEMARK.md /usr/share/doc/elise-os/
 COPY docker/node-entrypoint.sh /usr/local/bin/elise-entrypoint
 RUN chmod +x /usr/local/bin/elise-entrypoint && useradd --system --uid 10001 --create-home elise
 USER elise
@@ -54,5 +56,6 @@ CMD ["node", "dist/main.js"]
 
 FROM caddy:2.10-alpine AS dashboard
 COPY --from=dashboard-builder /workspace/apps/dashboard/dist /srv
+COPY LICENSE NOTICE.md COMMERCIAL.md TRADEMARK.md /usr/share/doc/elise-os/
 COPY docker/dashboard/Caddyfile /etc/caddy/Caddyfile
 EXPOSE 8080 8081

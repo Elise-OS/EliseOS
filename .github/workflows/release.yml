@@ -311,7 +311,7 @@ jobs:
           GH_REPOSITORY: ${{ github.repository }}
         run: |
           mkdir -p dist runtime
-          rsync -a --relative compose.yaml compose.release.yaml compose.raspberry.yaml compose.raspberry.release.yaml .env.example docker scripts appliance install runtime/
+          rsync -a --relative compose.yaml compose.release.yaml compose.raspberry.yaml compose.raspberry.release.yaml .env.example LICENSE NOTICE.md COMMERCIAL.md TRADEMARK.md docker scripts appliance install runtime/
           # The images are tagged with the leading v: Docker Compose alone starts this release as is.
           sed -i "s/^ELISE_VERSION=.*/ELISE_VERSION=${RELEASE_VERSION}/" runtime/.env.example
           tar -czf "dist/elise-runtime-${RELEASE_VERSION}.tar.gz" -C runtime .

@@ -93,6 +93,7 @@ runtime="$work_dir/root/usr/share/elise/runtime"
 mkdir -p "$runtime"
 rsync -a \
   --include='/compose.yaml' --include='/compose.release.yaml' --include='/compose.raspberry.yaml' --include='/compose.raspberry.release.yaml' \
+  --include='/LICENSE' --include='/NOTICE.md' --include='/COMMERCIAL.md' --include='/TRADEMARK.md' \
   --include='/.env.example' --include='/docker/***' --include='/scripts/***' \
   --include='/appliance/***' --include='/install/***' --exclude='*' \
   "$ROOT_DIR/" "$runtime/"
