@@ -18,7 +18,7 @@ Thank you for helping build respectful, local-first technology for families and 
 
 ## License and contributor agreement
 
-Élise OS is published under [AGPL-3.0-only](LICENSE), with the terms in [NOTICE.md](NOTICE.md). You keep the ownership of your work.
+Élise OS is published under the [Élise OS License 1.0](LICENSE): the source code is public, use is free of charge for families, and [professional use](COMMERCIAL.md) requires an agreement. This is not an open source license. You keep the ownership of your work.
 
 Before a first contribution is merged, its author accepts the [contributor license agreement](CLA.md) by ticking the box in the pull request. Maintainers do not merge an external contribution without it.
 

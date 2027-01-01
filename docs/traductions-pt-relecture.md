@@ -255,8 +255,8 @@ Ce qui compte à la relecture :
   - FR : Détail du séjour : capteurs de température, humidité, mouvement, caméra et fumée, tous configurés.
   - PT : Pormenor da sala: sensores de temperatura, humidade, movimento, câmara e fumo, todos configurados.
 - landing · `landing.meta.description`
-  - FR : Élise est un petit boîtier qui veille discrètement sur un proche qui vit seul. Des capteurs repèrent les gestes du quotidien et la famille est prévenue seulement si quelque chose sort de l’habitude. Sans caméra, gratuit et libre.
-  - PT : A Élise é uma pequena box que zela discretamente por um familiar que vive sozinho. Os sensores registam os gestos do dia a dia e a família só é avisada se algo fugir ao habitual. Sem câmara, gratuita e livre.
+  - FR : Élise est un petit boîtier qui veille discrètement sur un proche qui vit seul. Des capteurs repèrent les gestes du quotidien et la famille est prévenue seulement si quelque chose sort de l’habitude. Sans caméra, gratuit pour les familles.
+  - PT : A Élise é uma pequena box que zela discretamente por um familiar que vive sozinho. Os sensores registam os gestos do dia a dia e a família só é avisada se algo fugir ao habitual. Sem câmara, gratuita para as famílias.
 - landing · `landing.principles.items.0.text`
   - FR : Élise fonctionne avec de simples capteurs. Si vous ajoutez une caméra, ses images ne servent jamais à analyser la journée.
   - PT : A Élise funciona com simples sensores. Se acrescentar uma câmara, as suas imagens nunca são usadas para analisar o dia.

@@ -1,661 +1,348 @@
-                    GNU AFFERO GENERAL PUBLIC LICENSE
-                       Version 3, 19 November 2007
-
- Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
- Everyone is permitted to copy and distribute verbatim copies
- of this license document, but changing it is not allowed.
-
-                            Preamble
-
-  The GNU Affero General Public License is a free, copyleft license for
-software and other kinds of works, specifically designed to ensure
-cooperation with the community in the case of network server software.
-
-  The licenses for most software and other practical works are designed
-to take away your freedom to share and change the works.  By contrast,
-our General Public Licenses are intended to guarantee your freedom to
-share and change all versions of a program--to make sure it remains free
-software for all its users.
-
-  When we speak of free software, we are referring to freedom, not
-price.  Our General Public Licenses are designed to make sure that you
-have the freedom to distribute copies of free software (and charge for
-them if you wish), that you receive source code or can get it if you
-want it, that you can change the software or use pieces of it in new
-free programs, and that you know you can do these things.
-
-  Developers that use our General Public Licenses protect your rights
-with two steps: (1) assert copyright on the software, and (2) offer
-you this License which gives you legal permission to copy, distribute
-and/or modify the software.
-
-  A secondary benefit of defending all users' freedom is that
-improvements made in alternate versions of the program, if they
-receive widespread use, become available for other developers to
-incorporate.  Many developers of free software are heartened and
-encouraged by the resulting cooperation.  However, in the case of
-software used on network servers, this result may fail to come about.
-The GNU General Public License permits making a modified version and
-letting the public access it on a server without ever releasing its
-source code to the public.
-
-  The GNU Affero General Public License is designed specifically to
-ensure that, in such cases, the modified source code becomes available
-to the community.  It requires the operator of a network server to
-provide the source code of the modified version running there to the
-users of that server.  Therefore, public use of a modified version, on
-a publicly accessible server, gives the public access to the source
-code of the modified version.
-
-  An older license, called the Affero General Public License and
-published by Affero, was designed to accomplish similar goals.  This is
-a different license, not a version of the Affero GPL, but Affero has
-released a new version of the Affero GPL which permits relicensing under
-this license.
-
-  The precise terms and conditions for copying, distribution and
-modification follow.
-
-                       TERMS AND CONDITIONS
-
-  0. Definitions.
-
-  "This License" refers to version 3 of the GNU Affero General Public License.
-
-  "Copyright" also means copyright-like laws that apply to other kinds of
-works, such as semiconductor masks.
-
-  "The Program" refers to any copyrightable work licensed under this
-License.  Each licensee is addressed as "you".  "Licensees" and
-"recipients" may be individuals or organizations.
-
-  To "modify" a work means to copy from or adapt all or part of the work
-in a fashion requiring copyright permission, other than the making of an
-exact copy.  The resulting work is called a "modified version" of the
-earlier work or a work "based on" the earlier work.
-
-  A "covered work" means either the unmodified Program or a work based
-on the Program.
-
-  To "propagate" a work means to do anything with it that, without
-permission, would make you directly or secondarily liable for
-infringement under applicable copyright law, except executing it on a
-computer or modifying a private copy.  Propagation includes copying,
-distribution (with or without modification), making available to the
-public, and in some countries other activities as well.
-
-  To "convey" a work means any kind of propagation that enables other
-parties to make or receive copies.  Mere interaction with a user through
-a computer network, with no transfer of a copy, is not conveying.
-
-  An interactive user interface displays "Appropriate Legal Notices"
-to the extent that it includes a convenient and prominently visible
-feature that (1) displays an appropriate copyright notice, and (2)
-tells the user that there is no warranty for the work (except to the
-extent that warranties are provided), that licensees may convey the
-work under this License, and how to view a copy of this License.  If
-the interface presents a list of user commands or options, such as a
-menu, a prominent item in the list meets this criterion.
-
-  1. Source Code.
-
-  The "source code" for a work means the preferred form of the work
-for making modifications to it.  "Object code" means any non-source
-form of a work.
-
-  A "Standard Interface" means an interface that either is an official
-standard defined by a recognized standards body, or, in the case of
-interfaces specified for a particular programming language, one that
-is widely used among developers working in that language.
-
-  The "System Libraries" of an executable work include anything, other
-than the work as a whole, that (a) is included in the normal form of
-packaging a Major Component, but which is not part of that Major
-Component, and (b) serves only to enable use of the work with that
-Major Component, or to implement a Standard Interface for which an
-implementation is available to the public in source code form.  A
-"Major Component", in this context, means a major essential component
-(kernel, window system, and so on) of the specific operating system
-(if any) on which the executable work runs, or a compiler used to
-produce the work, or an object code interpreter used to run it.
-
-  The "Corresponding Source" for a work in object code form means all
-the source code needed to generate, install, and (for an executable
-work) run the object code and to modify the work, including scripts to
-control those activities.  However, it does not include the work's
-System Libraries, or general-purpose tools or generally available free
-programs which are used unmodified in performing those activities but
-which are not part of the work.  For example, Corresponding Source
-includes interface definition files associated with source files for
-the work, and the source code for shared libraries and dynamically
-linked subprograms that the work is specifically designed to require,
-such as by intimate data communication or control flow between those
-subprograms and other parts of the work.
-
-  The Corresponding Source need not include anything that users
-can regenerate automatically from other parts of the Corresponding
-Source.
-
-  The Corresponding Source for a work in source code form is that
-same work.
-
-  2. Basic Permissions.
-
-  All rights granted under this License are granted for the term of
-copyright on the Program, and are irrevocable provided the stated
-conditions are met.  This License explicitly affirms your unlimited
-permission to run the unmodified Program.  The output from running a
-covered work is covered by this License only if the output, given its
-content, constitutes a covered work.  This License acknowledges your
-rights of fair use or other equivalent, as provided by copyright law.
-
-  You may make, run and propagate covered works that you do not
-convey, without conditions so long as your license otherwise remains
-in force.  You may convey covered works to others for the sole purpose
-of having them make modifications exclusively for you, or provide you
-with facilities for running those works, provided that you comply with
-the terms of this License in conveying all material for which you do
-not control copyright.  Those thus making or running the covered works
-for you must do so exclusively on your behalf, under your direction
-and control, on terms that prohibit them from making any copies of
-your copyrighted material outside their relationship with you.
-
-  Conveying under any other circumstances is permitted solely under
-the conditions stated below.  Sublicensing is not allowed; section 10
-makes it unnecessary.
-
-  3. Protecting Users' Legal Rights From Anti-Circumvention Law.
-
-  No covered work shall be deemed part of an effective technological
-measure under any applicable law fulfilling obligations under article
-11 of the WIPO copyright treaty adopted on 20 December 1996, or
-similar laws prohibiting or restricting circumvention of such
-measures.
-
-  When you convey a covered work, you waive any legal power to forbid
-circumvention of technological measures to the extent such circumvention
-is effected by exercising rights under this License with respect to
-the covered work, and you disclaim any intention to limit operation or
-modification of the work as a means of enforcing, against the work's
-users, your or third parties' legal rights to forbid circumvention of
-technological measures.
-
-  4. Conveying Verbatim Copies.
-
-  You may convey verbatim copies of the Program's source code as you
-receive it, in any medium, provided that you conspicuously and
-appropriately publish on each copy an appropriate copyright notice;
-keep intact all notices stating that this License and any
-non-permissive terms added in accord with section 7 apply to the code;
-keep intact all notices of the absence of any warranty; and give all
-recipients a copy of this License along with the Program.
-
-  You may charge any price or no price for each copy that you convey,
-and you may offer support or warranty protection for a fee.
-
-  5. Conveying Modified Source Versions.
-
-  You may convey a work based on the Program, or the modifications to
-produce it from the Program, in the form of source code under the
-terms of section 4, provided that you also meet all of these conditions:
-
-    a) The work must carry prominent notices stating that you modified
-    it, and giving a relevant date.
-
-    b) The work must carry prominent notices stating that it is
-    released under this License and any conditions added under section
-    7.  This requirement modifies the requirement in section 4 to
-    "keep intact all notices".
-
-    c) You must license the entire work, as a whole, under this
-    License to anyone who comes into possession of a copy.  This
-    License will therefore apply, along with any applicable section 7
-    additional terms, to the whole of the work, and all its parts,
-    regardless of how they are packaged.  This License gives no
-    permission to license the work in any other way, but it does not
-    invalidate such permission if you have separately received it.
-
-    d) If the work has interactive user interfaces, each must display
-    Appropriate Legal Notices; however, if the Program has interactive
-    interfaces that do not display Appropriate Legal Notices, your
-    work need not make them do so.
-
-  A compilation of a covered work with other separate and independent
-works, which are not by their nature extensions of the covered work,
-and which are not combined with it such as to form a larger program,
-in or on a volume of a storage or distribution medium, is called an
-"aggregate" if the compilation and its resulting copyright are not
-used to limit the access or legal rights of the compilation's users
-beyond what the individual works permit.  Inclusion of a covered work
-in an aggregate does not cause this License to apply to the other
-parts of the aggregate.
-
-  6. Conveying Non-Source Forms.
-
-  You may convey a covered work in object code form under the terms
-of sections 4 and 5, provided that you also convey the
-machine-readable Corresponding Source under the terms of this License,
-in one of these ways:
-
-    a) Convey the object code in, or embodied in, a physical product
-    (including a physical distribution medium), accompanied by the
-    Corresponding Source fixed on a durable physical medium
-    customarily used for software interchange.
-
-    b) Convey the object code in, or embodied in, a physical product
-    (including a physical distribution medium), accompanied by a
-    written offer, valid for at least three years and valid for as
-    long as you offer spare parts or customer support for that product
-    model, to give anyone who possesses the object code either (1) a
-    copy of the Corresponding Source for all the software in the
-    product that is covered by this License, on a durable physical
-    medium customarily used for software interchange, for a price no
-    more than your reasonable cost of physically performing this
-    conveying of source, or (2) access to copy the
-    Corresponding Source from a network server at no charge.
-
-    c) Convey individual copies of the object code with a copy of the
-    written offer to provide the Corresponding Source.  This
-    alternative is allowed only occasionally and noncommercially, and
-    only if you received the object code with such an offer, in accord
-    with subsection 6b.
-
-    d) Convey the object code by offering access from a designated
-    place (gratis or for a charge), and offer equivalent access to the
-    Corresponding Source in the same way through the same place at no
-    further charge.  You need not require recipients to copy the
-    Corresponding Source along with the object code.  If the place to
-    copy the object code is a network server, the Corresponding Source
-    may be on a different server (operated by you or a third party)
-    that supports equivalent copying facilities, provided you maintain
-    clear directions next to the object code saying where to find the
-    Corresponding Source.  Regardless of what server hosts the
-    Corresponding Source, you remain obligated to ensure that it is
-    available for as long as needed to satisfy these requirements.
-
-    e) Convey the object code using peer-to-peer transmission, provided
-    you inform other peers where the object code and Corresponding
-    Source of the work are being offered to the general public at no
-    charge under subsection 6d.
-
-  A separable portion of the object code, whose source code is excluded
-from the Corresponding Source as a System Library, need not be
-included in conveying the object code work.
-
-  A "User Product" is either (1) a "consumer product", which means any
-tangible personal property which is normally used for personal, family,
-or household purposes, or (2) anything designed or sold for incorporation
-into a dwelling.  In determining whether a product is a consumer product,
-doubtful cases shall be resolved in favor of coverage.  For a particular
-product received by a particular user, "normally used" refers to a
-typical or common use of that class of product, regardless of the status
-of the particular user or of the way in which the particular user
-actually uses, or expects or is expected to use, the product.  A product
-is a consumer product regardless of whether the product has substantial
-commercial, industrial or non-consumer uses, unless such uses represent
-the only significant mode of use of the product.
-
-  "Installation Information" for a User Product means any methods,
-procedures, authorization keys, or other information required to install
-and execute modified versions of a covered work in that User Product from
-a modified version of its Corresponding Source.  The information must
-suffice to ensure that the continued functioning of the modified object
-code is in no case prevented or interfered with solely because
-modification has been made.
-
-  If you convey an object code work under this section in, or with, or
-specifically for use in, a User Product, and the conveying occurs as
-part of a transaction in which the right of possession and use of the
-User Product is transferred to the recipient in perpetuity or for a
-fixed term (regardless of how the transaction is characterized), the
-Corresponding Source conveyed under this section must be accompanied
-by the Installation Information.  But this requirement does not apply
-if neither you nor any third party retains the ability to install
-modified object code on the User Product (for example, the work has
-been installed in ROM).
-
-  The requirement to provide Installation Information does not include a
-requirement to continue to provide support service, warranty, or updates
-for a work that has been modified or installed by the recipient, or for
-the User Product in which it has been modified or installed.  Access to a
-network may be denied when the modification itself materially and
-adversely affects the operation of the network or violates the rules and
-protocols for communication across the network.
-
-  Corresponding Source conveyed, and Installation Information provided,
-in accord with this section must be in a format that is publicly
-documented (and with an implementation available to the public in
-source code form), and must require no special password or key for
-unpacking, reading or copying.
-
-  7. Additional Terms.
-
-  "Additional permissions" are terms that supplement the terms of this
-License by making exceptions from one or more of its conditions.
-Additional permissions that are applicable to the entire Program shall
-be treated as though they were included in this License, to the extent
-that they are valid under applicable law.  If additional permissions
-apply only to part of the Program, that part may be used separately
-under those permissions, but the entire Program remains governed by
-this License without regard to the additional permissions.
-
-  When you convey a copy of a covered work, you may at your option
-remove any additional permissions from that copy, or from any part of
-it.  (Additional permissions may be written to require their own
-removal in certain cases when you modify the work.)  You may place
-additional permissions on material, added by you to a covered work,
-for which you have or can give appropriate copyright permission.
-
-  Notwithstanding any other provision of this License, for material you
-add to a covered work, you may (if authorized by the copyright holders of
-that material) supplement the terms of this License with terms:
-
-    a) Disclaiming warranty or limiting liability differently from the
-    terms of sections 15 and 16 of this License; or
-
-    b) Requiring preservation of specified reasonable legal notices or
-    author attributions in that material or in the Appropriate Legal
-    Notices displayed by works containing it; or
-
-    c) Prohibiting misrepresentation of the origin of that material, or
-    requiring that modified versions of such material be marked in
-    reasonable ways as different from the original version; or
-
-    d) Limiting the use for publicity purposes of names of licensors or
-    authors of the material; or
-
-    e) Declining to grant rights under trademark law for use of some
-    trade names, trademarks, or service marks; or
-
-    f) Requiring indemnification of licensors and authors of that
-    material by anyone who conveys the material (or modified versions of
-    it) with contractual assumptions of liability to the recipient, for
-    any liability that these contractual assumptions directly impose on
-    those licensors and authors.
-
-  All other non-permissive additional terms are considered "further
-restrictions" within the meaning of section 10.  If the Program as you
-received it, or any part of it, contains a notice stating that it is
-governed by this License along with a term that is a further
-restriction, you may remove that term.  If a license document contains
-a further restriction but permits relicensing or conveying under this
-License, you may add to a covered work material governed by the terms
-of that license document, provided that the further restriction does
-not survive such relicensing or conveying.
-
-  If you add terms to a covered work in accord with this section, you
-must place, in the relevant source files, a statement of the
-additional terms that apply to those files, or a notice indicating
-where to find the applicable terms.
-
-  Additional terms, permissive or non-permissive, may be stated in the
-form of a separately written license, or stated as exceptions;
-the above requirements apply either way.
-
-  8. Termination.
-
-  You may not propagate or modify a covered work except as expressly
-provided under this License.  Any attempt otherwise to propagate or
-modify it is void, and will automatically terminate your rights under
-this License (including any patent licenses granted under the third
-paragraph of section 11).
-
-  However, if you cease all violation of this License, then your
-license from a particular copyright holder is reinstated (a)
-provisionally, unless and until the copyright holder explicitly and
-finally terminates your license, and (b) permanently, if the copyright
-holder fails to notify you of the violation by some reasonable means
-prior to 60 days after the cessation.
-
-  Moreover, your license from a particular copyright holder is
-reinstated permanently if the copyright holder notifies you of the
-violation by some reasonable means, this is the first time you have
-received notice of violation of this License (for any work) from that
-copyright holder, and you cure the violation prior to 30 days after
-your receipt of the notice.
-
-  Termination of your rights under this section does not terminate the
-licenses of parties who have received copies or rights from you under
-this License.  If your rights have been terminated and not permanently
-reinstated, you do not qualify to receive new licenses for the same
-material under section 10.
-
-  9. Acceptance Not Required for Having Copies.
-
-  You are not required to accept this License in order to receive or
-run a copy of the Program.  Ancillary propagation of a covered work
-occurring solely as a consequence of using peer-to-peer transmission
-to receive a copy likewise does not require acceptance.  However,
-nothing other than this License grants you permission to propagate or
-modify any covered work.  These actions infringe copyright if you do
-not accept this License.  Therefore, by modifying or propagating a
-covered work, you indicate your acceptance of this License to do so.
-
-  10. Automatic Licensing of Downstream Recipients.
-
-  Each time you convey a covered work, the recipient automatically
-receives a license from the original licensors, to run, modify and
-propagate that work, subject to this License.  You are not responsible
-for enforcing compliance by third parties with this License.
-
-  An "entity transaction" is a transaction transferring control of an
-organization, or substantially all assets of one, or subdividing an
-organization, or merging organizations.  If propagation of a covered
-work results from an entity transaction, each party to that
-transaction who receives a copy of the work also receives whatever
-licenses to the work the party's predecessor in interest had or could
-give under the previous paragraph, plus a right to possession of the
-Corresponding Source of the work from the predecessor in interest, if
-the predecessor has it or can get it with reasonable efforts.
-
-  You may not impose any further restrictions on the exercise of the
-rights granted or affirmed under this License.  For example, you may
-not impose a license fee, royalty, or other charge for exercise of
-rights granted under this License, and you may not initiate litigation
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-any patent claim is infringed by making, using, selling, offering for
-sale, or importing the Program or any portion of it.
-
-  11. Patents.
-
-  A "contributor" is a copyright holder who authorizes use under this
-License of the Program or a work on which the Program is based.  The
-work thus licensed is called the contributor's "contributor version".
-
-  A contributor's "essential patent claims" are all patent claims
-owned or controlled by the contributor, whether already acquired or
-hereafter acquired, that would be infringed by some manner, permitted
-by this License, of making, using, or selling its contributor version,
-but do not include claims that would be infringed only as a
-consequence of further modification of the contributor version.  For
-purposes of this definition, "control" includes the right to grant
-patent sublicenses in a manner consistent with the requirements of
-this License.
-
-  Each contributor grants you a non-exclusive, worldwide, royalty-free
-patent license under the contributor's essential patent claims, to
-make, use, sell, offer for sale, import and otherwise run, modify and
-propagate the contents of its contributor version.
-
-  In the following three paragraphs, a "patent license" is any express
-agreement or commitment, however denominated, not to enforce a patent
-(such as an express permission to practice a patent or covenant not to
-sue for patent infringement).  To "grant" such a patent license to a
-party means to make such an agreement or commitment not to enforce a
-patent against the party.
-
-  If you convey a covered work, knowingly relying on a patent license,
-and the Corresponding Source of the work is not available for anyone
-to copy, free of charge and under the terms of this License, through a
-publicly available network server or other readily accessible means,
-then you must either (1) cause the Corresponding Source to be so
-available, or (2) arrange to deprive yourself of the benefit of the
-patent license for this particular work, or (3) arrange, in a manner
-consistent with the requirements of this License, to extend the patent
-license to downstream recipients.  "Knowingly relying" means you have
-actual knowledge that, but for the patent license, your conveying the
-covered work in a country, or your recipient's use of the covered work
-in a country, would infringe one or more identifiable patents in that
-country that you have reason to believe are valid.
-
-  If, pursuant to or in connection with a single transaction or
-arrangement, you convey, or propagate by procuring conveyance of, a
-covered work, and grant a patent license to some of the parties
-receiving the covered work authorizing them to use, propagate, modify
-or convey a specific copy of the covered work, then the patent license
-you grant is automatically extended to all recipients of the covered
-work and works based on it.
-
-  A patent license is "discriminatory" if it does not include within
-the scope of its coverage, prohibits the exercise of, or is
-conditioned on the non-exercise of one or more of the rights that are
-specifically granted under this License.  You may not convey a covered
-work if you are a party to an arrangement with a third party that is
-in the business of distributing software, under which you make payment
-to the third party based on the extent of your activity of conveying
-the work, and under which the third party grants, to any of the
-parties who would receive the covered work from you, a discriminatory
-patent license (a) in connection with copies of the covered work
-conveyed by you (or copies made from those copies), or (b) primarily
-for and in connection with specific products or compilations that
-contain the covered work, unless you entered into that arrangement,
-or that patent license was granted, prior to 28 March 2007.
-
-  Nothing in this License shall be construed as excluding or limiting
-any implied license or other defenses to infringement that may
-otherwise be available to you under applicable patent law.
-
-  12. No Surrender of Others' Freedom.
-
-  If conditions are imposed on you (whether by court order, agreement or
-otherwise) that contradict the conditions of this License, they do not
-excuse you from the conditions of this License.  If you cannot convey a
-covered work so as to satisfy simultaneously your obligations under this
-License and any other pertinent obligations, then as a consequence you may
-not convey it at all.  For example, if you agree to terms that obligate you
-to collect a royalty for further conveying from those to whom you convey
-the Program, the only way you could satisfy both those terms and this
-License would be to refrain entirely from conveying the Program.
-
-  13. Remote Network Interaction; Use with the GNU General Public License.
-
-  Notwithstanding any other provision of this License, if you modify the
-Program, your modified version must prominently offer all users
-interacting with it remotely through a computer network (if your version
-supports such interaction) an opportunity to receive the Corresponding
-Source of your version by providing access to the Corresponding Source
-from a network server at no charge, through some standard or customary
-means of facilitating copying of software.  This Corresponding Source
-shall include the Corresponding Source for any work covered by version 3
-of the GNU General Public License that is incorporated pursuant to the
-following paragraph.
-
-  Notwithstanding any other provision of this License, you have
-permission to link or combine any covered work with a work licensed
-under version 3 of the GNU General Public License into a single
-combined work, and to convey the resulting work.  The terms of this
-License will continue to apply to the part which is the covered work,
-but the work with which it is combined will remain governed by version
-3 of the GNU General Public License.
-
-  14. Revised Versions of this License.
-
-  The Free Software Foundation may publish revised and/or new versions of
-the GNU Affero General Public License from time to time.  Such new versions
-will be similar in spirit to the present version, but may differ in detail to
-address new problems or concerns.
-
-  Each version is given a distinguishing version number.  If the
-Program specifies that a certain numbered version of the GNU Affero General
-Public License "or any later version" applies to it, you have the
-option of following the terms and conditions either of that numbered
-version or of any later version published by the Free Software
-Foundation.  If the Program does not specify a version number of the
-GNU Affero General Public License, you may choose any version ever published
-by the Free Software Foundation.
-
-  If the Program specifies that a proxy can decide which future
-versions of the GNU Affero General Public License can be used, that proxy's
-public statement of acceptance of a version permanently authorizes you
-to choose that version for the Program.
-
-  Later license versions may give you additional or different
-permissions.  However, no additional obligations are imposed on any
-author or copyright holder as a result of your choosing to follow a
-later version.
-
-  15. Disclaimer of Warranty.
-
-  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY
-APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT
-HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY
-OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO,
-THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM
-IS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF
-ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
-
-  16. Limitation of Liability.
-
-  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
-WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS
-THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
-GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE
-USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF
-DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD
-PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),
-EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF
-SUCH DAMAGES.
-
-  17. Interpretation of Sections 15 and 16.
-
-  If the disclaimer of warranty and limitation of liability provided
-above cannot be given local legal effect according to their terms,
-reviewing courts shall apply local law that most closely approximates
-an absolute waiver of all civil liability in connection with the
-Program, unless a warranty or assumption of liability accompanies a
-copy of the Program in return for a fee.
-
-                     END OF TERMS AND CONDITIONS
-
-            How to Apply These Terms to Your New Programs
-
-  If you develop a new program, and you want it to be of the greatest
-possible use to the public, the best way to achieve this is to make it
-free software which everyone can redistribute and change under these terms.
-
-  To do so, attach the following notices to the program.  It is safest
-to attach them to the start of each source file to most effectively
-state the exclusion of warranty; and each file should have at least
-the "copyright" line and a pointer to where the full notice is found.
-
-    <one line to give the program's name and a brief idea of what it does.>
-    Copyright (C) <year>  <name of author>
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Affero General Public License for more details.
-
-    You should have received a copy of the GNU Affero General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-
-Also add information on how to contact you by electronic and paper mail.
-
-  If your software can interact with users remotely through a computer
-network, you should also make sure that it provides a way for users to
-get its source.  For example, if your program is a web application, its
-interface could display a "Source" link that leads users to an archive
-of the code.  There are many ways you could offer source, and different
-solutions will be better for different programs; see section 13 for the
-specific requirements.
-
-  You should also get your employer (if you work as a programmer) or school,
-if any, to sign a "copyright disclaimer" for the program, if necessary.
-For more information on this, and how to apply and follow the GNU AGPL, see
-<https://www.gnu.org/licenses/>.
+LICENCE ÉLISE OS
+Version 1.0 — 1er janvier 2027
+Identifiant : LicenseRef-Elise-OS-1.0
+
+Copyright © 2026 Paul Breton et les contributeurs d’Élise OS
+https://github.com/Elise-OS/EliseOS — contact@paulbreton.dev
+
+La version française fait foi. An English translation follows.
+
+
+EN BREF (ce résumé ne remplace pas le texte)
+
+- Vous installez Élise OS pour vous ou pour un proche, sans être payé : c’est
+  gratuit.
+- Vous vendez, installez ou entretenez Élise OS contre paiement, ou vous
+  l’utilisez au nom d’une entreprise, d’une association ou d’un organisme : il
+  vous faut une licence professionnelle. Elle est comprise dans chaque boîtier
+  Élise fourni par Paul Breton.
+
+
+1. DÉFINITIONS
+
+« Le Titulaire » désigne Paul Breton, puis toute personne ou structure à
+laquelle les droits sur Élise OS sont transmis.
+
+« Le Logiciel » désigne Élise OS : son code source, ses versions prêtes à
+installer, ses applications, ses textes et sa documentation, tels que publiés
+avec la présente licence.
+
+« Vous » désigne la personne ou la structure qui utilise le Logiciel.
+
+« Usage familial » désigne l’usage du Logiciel par un particulier, dans son
+logement ou dans celui d’un proche, d’un ami ou d’un voisin, sans paiement ni
+autre avantage économique, et hors de toute activité professionnelle.
+
+« Usage professionnel » désigne tout autre usage, sous réserve de l’article 3.
+Il s’agit notamment, même sans bénéfice :
+  a) de vendre, louer ou prêter le Logiciel ou un appareil qui le contient ;
+  b) d’installer, de configurer, d’héberger, de surveiller ou d’entretenir le
+     Logiciel contre paiement, y compris lorsque seule la main-d’œuvre est
+     facturée ou lorsque le client a acheté lui-même le matériel ;
+  c) d’inclure le Logiciel dans un produit, un service, un abonnement ou une
+     offre ;
+  d) de déployer le Logiciel chez des personnes accompagnées au nom d’une
+     entreprise, d’une association, d’une collectivité, d’un CCAS, d’un hôpital,
+     d’un établissement ou de tout autre organisme, public ou privé.
+
+
+2. CE QUI EST PERMIS GRATUITEMENT
+
+Le Titulaire Vous accorde, gratuitement, pour le monde entier et pour la durée
+légale des droits d’auteur, une licence non exclusive pour :
+  a) installer, copier et utiliser le Logiciel pour un Usage familial ;
+  b) lire et étudier le code, et vérifier ce que fait le Logiciel, y compris
+     pour rechercher des failles de sécurité sur une installation qui Vous
+     appartient ou dont le responsable Vous a donné son accord ;
+  c) modifier le Logiciel pour un Usage familial, ou pour proposer une
+     contribution au projet ;
+  d) transmettre gratuitement des copies du Logiciel, modifiées ou non, dans les
+     conditions de l’article 4.
+
+
+3. USAGES QUI NE DEMANDENT PAS DE LICENCE PROFESSIONNELLE
+
+Sont également permis gratuitement :
+  a) l’usage, par un professionnel du soin ou de l’aide à domicile, de l’accès
+     que lui ouvre une famille sur l’installation de celle-ci ;
+  b) l’enseignement et la recherche à but non lucratif, avec des données
+     fictives et sans déploiement chez des personnes accompagnées ;
+  c) l’essai par un professionnel ou un organisme, dans ses propres locaux,
+     pendant 30 jours au plus, sans le vendre et sans l’installer chez une
+     personne accompagnée.
+
+
+4. CONDITIONS À RESPECTER
+
+Si Vous transmettez une copie du Logiciel, modifiée ou non, Vous devez :
+  a) y joindre la présente licence et le fichier NOTICE.md, et conserver les
+     mentions de droits d’auteur ;
+  b) ne demander aucun paiement ;
+  c) la transmettre sous la présente licence, sans ajouter d’autre droit ni
+     d’autre restriction.
+
+Si Vous l’avez modifiée, Vous devez aussi l’indiquer clairement, dire qu’elle
+est « fondée sur Élise OS, créé par Paul Breton », et choisir un autre nom et un
+autre logo.
+
+
+5. USAGE PROFESSIONNEL
+
+Tout Usage professionnel demande l’accord écrit et préalable du Titulaire,
+appelé « licence professionnelle ».
+
+Une licence professionnelle est comprise dans chaque boîtier Élise fourni par le
+Titulaire. Elle vaut pour un seul logement à la fois. Elle permet de revendre ou
+de louer ce boîtier avec le Logiciel, de l’installer, de le configurer, de
+l’entretenir et de facturer ce travail. Elle suit le boîtier si celui-ci est
+revendu ou déplacé.
+
+Les autres cas, dont les projets pilotes des associations et des organismes
+publics, font l’objet d’un accord particulier. Voir COMMERCIAL.md.
+
+Une famille équipée par un professionnel peut continuer d’utiliser son
+installation, même si ce professionnel perd sa licence ou cesse son activité.
+
+
+6. NOM ET LOGO
+
+La présente licence ne donne aucun droit sur les noms « Élise OS », « Elise OS »
+et « EliseOS », ni sur le logo et les icônes, en dehors de ce que permet
+TRADEMARK.md.
+
+
+7. BREVETS
+
+Pour les usages permis par la présente licence, le Titulaire s’engage à ne pas
+Vous opposer les brevets qu’il détiendrait sur le Logiciel. Cet engagement prend
+fin si Vous engagez une action affirmant que le Logiciel contrefait un brevet.
+
+
+8. ÉLÉMENTS DE TIERS
+
+Les composants de tiers fournis ou installés avec le Logiciel gardent leur propre
+licence. La présente licence ne limite aucun droit accordé par ces licences. Voir
+NOTICE.md.
+
+
+9. VERSIONS ANTÉRIEURES ET FUTURES
+
+Les versions publiées avant la présente licence, jusqu’à la version 0.1.44
+comprise, restent disponibles sous la licence avec laquelle elles ont été
+publiées (AGPL-3.0-only). La présente licence ne retire aucun droit déjà accordé.
+
+Chaque version du Logiciel est soumise à la licence publiée avec elle.
+
+
+10. NON-RESPECT DE LA LICENCE
+
+Si Vous ne respectez pas la présente licence, le Titulaire peut Vous le signaler
+par écrit. Vos droits sont conservés si Vous corrigez la situation dans les
+30 jours qui suivent ce premier signalement. À défaut, ou en cas de nouveau
+manquement, Vos droits prennent fin et Vous devez cesser d’utiliser et de
+transmettre le Logiciel.
+
+Cette fin ne touche pas les droits des personnes qui ont reçu le Logiciel de Vous
+et qui respectent la licence.
+
+
+11. SANTÉ ET URGENCES
+
+Le Logiciel n’est ni un dispositif médical, ni un service d’urgence, ni une
+téléassistance. Il peut ne pas signaler un événement, ou signaler un événement
+qui n’a pas eu lieu. Il ne remplace ni une présence humaine, ni un avis médical,
+ni l’appel des secours.
+
+
+12. GARANTIE ET RESPONSABILITÉ
+
+Le Logiciel est fourni gratuitement et en l’état, sans garantie. Dans les limites
+permises par la loi, le Titulaire et les contributeurs ne répondent pas des
+dommages liés à son usage.
+
+Cet article n’écarte aucune garantie ni responsabilité que la loi interdit
+d’écarter, notamment envers les consommateurs ou en cas de dommage corporel. Il
+ne modifie pas les garanties dues par le vendeur d’un appareil.
+
+
+13. DISPOSITIONS GÉNÉRALES
+
+La présente licence ne limite pas les droits que la loi accorde à l’utilisateur
+d’un logiciel et auxquels il ne peut pas être dérogé.
+
+Si un article ne peut pas s’appliquer, les autres restent valables.
+
+La présente licence est soumise au droit français. Un consommateur garde la
+protection des règles impératives du pays où il habite.
+
+
+================================================================================
+
+
+ÉLISE OS LICENSE
+Version 1.0 — 1 January 2027
+Identifier: LicenseRef-Elise-OS-1.0
+
+Copyright © 2026 Paul Breton and the Élise OS contributors
+https://github.com/Elise-OS/EliseOS — contact@paulbreton.dev
+
+This is a translation for convenience. The French version above prevails.
+
+
+IN SHORT (this summary does not replace the text)
+
+- You install Élise OS for yourself or for a relative, without being paid: it is
+  free of charge.
+- You sell, install or maintain Élise OS for payment, or you use it on behalf of
+  a company, an association or another organisation: you need a professional
+  license. It is included with each Élise box supplied by Paul Breton.
+
+
+1. DEFINITIONS
+
+“The Owner” means Paul Breton, then any person or entity to which the rights to
+Élise OS are transferred.
+
+“The Software” means Élise OS: its source code, its ready-to-install versions,
+its apps, its texts and its documentation, as published with this license.
+
+“You” means the person or entity using the Software.
+
+“Family Use” means the use of the Software by a private individual, in their own
+home or in the home of a relative, friend or neighbour, without payment or other
+economic benefit, and outside any professional activity.
+
+“Professional Use” means any other use, subject to section 3. It includes, even
+without profit:
+  a) selling, renting out or lending the Software or a device containing it;
+  b) installing, configuring, hosting, monitoring or maintaining the Software for
+     payment, including when only labour is charged or when the customer bought
+     the hardware themselves;
+  c) including the Software in a product, a service, a subscription or an offer;
+  d) deploying the Software in the homes of supported people on behalf of a
+     company, an association, a local authority, a social services body, a
+     hospital, a care facility or any other organisation, public or private.
+
+
+2. WHAT IS ALLOWED FREE OF CHARGE
+
+The Owner grants You, free of charge, worldwide and for the legal term of
+copyright, a non-exclusive license to:
+  a) install, copy and use the Software for Family Use;
+  b) read and study the code, and check what the Software does, including to look
+     for security flaws on an installation that belongs to You or whose operator
+     has given You permission;
+  c) modify the Software for Family Use, or to submit a contribution to the
+     project;
+  d) pass on copies of the Software free of charge, modified or not, under the
+     conditions of section 4.
+
+
+3. USES THAT DO NOT REQUIRE A PROFESSIONAL LICENSE
+
+The following are also allowed free of charge:
+  a) the use, by a health or home care professional, of the access a family gives
+     them to its own installation;
+  b) non-profit teaching and research, with fictitious data and without
+     deployment in the homes of supported people;
+  c) a trial by a professional or an organisation, on their own premises, for no
+     more than 30 days, without selling it and without installing it in the home
+     of a supported person.
+
+
+4. CONDITIONS
+
+If You pass on a copy of the Software, modified or not, You must:
+  a) include this license and the NOTICE.md file, and keep the copyright notices;
+  b) ask for no payment;
+  c) pass it on under this license, without adding any other right or
+     restriction.
+
+If You have modified it, You must also say so clearly, state that it is “based on
+Élise OS, created by Paul Breton”, and choose another name and another logo.
+
+
+5. PROFESSIONAL USE
+
+Any Professional Use requires the prior written agreement of the Owner, called a
+“professional license”.
+
+A professional license is included with each Élise box supplied by the Owner. It
+is valid for one home at a time. It allows You to resell or rent out that box with
+the Software, install it, configure it, maintain it and charge for that work. It
+follows the box if the box is resold or moved.
+
+Other cases, including pilot projects by associations and public bodies, require
+a specific agreement. See COMMERCIAL.md.
+
+A family equipped by a professional may keep using its installation, even if that
+professional loses their license or ceases their activity.
+
+
+6. NAME AND LOGO
+
+This license grants no right to the names “Élise OS”, “Elise OS” and “EliseOS”,
+or to the logo and icons, beyond what TRADEMARK.md allows.
+
+
+7. PATENTS
+
+For the uses allowed by this license, the Owner undertakes not to assert against
+You any patents they may hold on the Software. This undertaking ends if You bring
+an action claiming that the Software infringes a patent.
+
+
+8. THIRD-PARTY MATERIAL
+
+Third-party components supplied or installed with the Software keep their own
+license. This license does not limit any right granted by those licenses. See
+NOTICE.md.
+
+
+9. EARLIER AND FUTURE VERSIONS
+
+Versions published before this license, up to and including version 0.1.44, remain
+available under the license they were published with (AGPL-3.0-only). This license
+withdraws no right already granted.
+
+Each version of the Software is subject to the license published with it.
+
+
+10. FAILURE TO COMPLY
+
+If You do not comply with this license, the Owner may notify You in writing. You
+keep Your rights if You correct the situation within 30 days of that first
+notice. Otherwise, or if You fail to comply again, Your rights end and You must
+stop using and passing on the Software.
+
+This does not affect the rights of people who received the Software from You and
+who comply with the license.
+
+
+11. HEALTH AND EMERGENCIES
+
+The Software is not a medical device, an emergency service or a telecare service.
+It may fail to report an event, or report an event that did not happen. It does
+not replace human presence, medical advice or a call to the emergency services.
+
+
+12. WARRANTY AND LIABILITY
+
+The Software is provided free of charge and as is, without warranty. To the
+extent permitted by law, the Owner and the contributors are not liable for damage
+related to its use.
+
+This section does not exclude any warranty or liability that the law does not
+allow to be excluded, in particular towards consumers or in the event of personal
+injury. It does not change the warranties owed by the seller of a device.
+
+
+13. GENERAL PROVISIONS
+
+This license does not limit the rights that the law grants to the user of software
+and that cannot be waived.
+
+If one section cannot apply, the others remain valid.
+
+This license is governed by French law. Consumers keep the protection of the
+mandatory rules of the country where they live.

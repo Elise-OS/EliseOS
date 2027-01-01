@@ -16,8 +16,8 @@ QUÉ PUEDE HACER
 SUS DATOS SE QUEDAN EN CASA
 Élise OS funciona en local: los datos de los sensores y el análisis de los hábitos permanecen en el servidor instalado en el domicilio, no en la nube de un fabricante. Desde fuera, la aplicación se conecta mediante un acceso privado y cifrado. Las cámaras son opcionales, pueden ponerse en modo privado en cualquier momento y sus imágenes nunca se utilizan para analizar el comportamiento.
 
-SOFTWARE LIBRE
-Élise OS es software libre y de código abierto (licencia AGPL-3.0).
+GRATUITO PARA LAS FAMILIAS
+Élise OS es gratuito para las familias y su código fuente es público. El uso profesional requiere una licencia.
 
 REQUISITOS
 Esta aplicación necesita un servidor Élise OS instalado en el domicilio (Raspberry Pi o servidor Ubuntu) y una cuenta creada por el administrador de ese servidor. No funciona por sí sola.

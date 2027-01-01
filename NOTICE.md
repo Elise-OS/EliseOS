@@ -6,28 +6,27 @@ Copyright © 2026 Paul Breton and the Élise OS contributors.
 
 ## License
 
-Élise OS is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License, **version 3 only** (SPDX identifier: `AGPL-3.0-only`), as published by the Free Software Foundation. The complete text is in [LICENSE](LICENSE).
+Élise OS is published under the **Élise OS License 1.0** (identifier: `LicenseRef-Elise-OS-1.0`). The complete text, in French and in English, is in [LICENSE](LICENSE); the French version prevails.
 
-Élise OS is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See the license for details.
+The source code is public. Use is free of charge for families. Professional use, by a business or an organisation, requires a professional license, which is included with each Élise box supplied by Paul Breton. See [COMMERCIAL.md](COMMERCIAL.md).
 
-If you distribute Élise OS or a modified version, or let people use a modified version over a network, the license requires you to give them the corresponding source code under the same license.
+Élise OS is distributed in the hope that it will be useful, but **without any warranty**, to the extent permitted by law. It is not a medical device or an emergency service.
 
-## Additional terms under section 7 of the license
+## Earlier versions
 
-As sections 7(b) to 7(e) of the license allow, the following terms supplement it for the material of Élise OS:
+Versions published before this license, up to and including v0.1.44, remain available under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`), with the [notice](https://github.com/Elise-OS/EliseOS/blob/c091fc4/NOTICE.md) and the [complete text](https://github.com/Elise-OS/EliseOS/blob/c091fc4/LICENSE) published at the time. The same applies to the source code published in this repository up to commit `c091fc4`. Rights already granted with them are not affected.
 
-1. **Attribution (7b).** Keep this file and the copyright notices. In a modified version, also show “Based on Élise OS, created by Paul Breton — https://github.com/Elise-OS/EliseOS” in the source code and in the legal notices displayed by the program.
-2. **Origin (7c).** Do not misrepresent the origin of the material. Mark a modified version clearly as different from the original.
-3. **Names of the authors (7d).** Do not use the names of the author or the contributors to promote a product or service without written permission.
-4. **Names and logo (7e).** The license grants no right under trademark law to the names “Élise OS”, “Elise OS” and “EliseOS” or to the Élise OS logo. See [TRADEMARK.md](TRADEMARK.md).
+## Attribution
+
+Keep this file and the copyright notices. In a modified version, also show “Based on Élise OS, created by Paul Breton — https://github.com/Elise-OS/EliseOS” in the source code and in the legal notices displayed by the program.
 
 ## Logo and app icons
 
-The Élise OS logo and app icons are not covered by the AGPL. You may redistribute them unchanged as part of an unmodified copy of Élise OS. Any other use follows [TRADEMARK.md](TRADEMARK.md). Rights already granted with earlier published versions are not affected.
+You may redistribute the Élise OS logo and app icons unchanged as part of an unmodified copy of Élise OS. Any other use follows [TRADEMARK.md](TRADEMARK.md). Rights already granted with earlier published versions are not affected.
 
 ## Third-party material
 
-Third-party components keep their own licenses and owners, and the terms above do not apply to them. In particular:
+Third-party components keep their own licenses and owners, and the Élise OS License does not apply to them. In particular:
 
 - television channel logos: [THIRD_PARTY_LOGOS.md](THIRD_PARTY_LOGOS.md);
 - Jitsi configuration files: Apache License 2.0, [docker/jitsi/upstream/LICENSE](docker/jitsi/upstream/LICENSE);

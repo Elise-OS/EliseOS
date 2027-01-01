@@ -13,7 +13,7 @@ Bonjour,
 
 Je vous contacte au sujet de votre programme partenaires, qui prévoit notamment le prêt d’échantillons pour des tests et des présentations.
 
-Je développe Élise OS, une plateforme open source et locale destinée à rassurer les familles et les proches aidants de personnes âgées vivant à domicile. Elle utilise des capteurs non intrusifs pour repérer avec prudence certaines situations inhabituelles : absence prolongée de mouvement, porte laissée ouverte, température anormale, fuite d’eau, batterie faible ou déclenchement d’un bouton SOS.
+Je développe Élise OS, une plateforme locale, au code source public, destinée à rassurer les familles et les proches aidants de personnes âgées vivant à domicile. Elle utilise des capteurs non intrusifs pour repérer avec prudence certaines situations inhabituelles : absence prolongée de mouvement, porte laissée ouverte, température anormale, fuite d’eau, batterie faible ou déclenchement d’un bouton SOS.
 
 Une première version fonctionnelle existe déjà, avec Home Assistant, Zigbee2MQTT, traitement local, alertes et tableau de bord familial. Je souhaite maintenant constituer un appartement pilote avec du matériel réel et documenter précisément chaque intégration.
 
@@ -37,7 +37,7 @@ Paul Breton
 
 Bonjour Monsieur Blaise,
 
-Je développe Élise OS, une plateforme française open source et locale conçue pour aider les familles à veiller avec discrétion sur un proche âgé vivant à domicile.
+Je développe Élise OS, une plateforme française locale, au code source public, conçue pour aider les familles à veiller avec discrétion sur un proche âgé vivant à domicile.
 
 Le projet s’appuie sur Home Assistant et Zigbee2MQTT comme couche de compatibilité, puis transforme les événements de capteurs en informations compréhensibles pour les proches : activité habituelle, ouvrant laissé ouvert, température inhabituelle, équipement silencieux ou besoin d’assistance. Les données restent dans le logement et Élise OS n’est présenté ni comme un dispositif médical ni comme un service d’urgence.
 
@@ -63,7 +63,7 @@ Paul Breton
 
 Bonjour Monsieur Gauthier,
 
-Je me permets de vous présenter Élise OS, un projet open source français qui met la domotique locale au service d’un enjeu très concret : permettre aux personnes âgées de rester chez elles tout en rassurant leurs proches.
+Je me permets de vous présenter Élise OS, un projet français, au code source public, qui met la domotique locale au service d’un enjeu très concret : permettre aux personnes âgées de rester chez elles tout en rassurant leurs proches.
 
 L’objectif n’est pas de surveiller la personne ni de remplacer les professionnels. Élise OS apprend les routines à partir de capteurs non intrusifs et signale seulement les écarts utiles : absence inhabituelle de mouvement, porte restée ouverte, température préoccupante, fuite ou bouton SOS. L’ensemble fonctionne localement, sans dépendance obligatoire à un cloud, avec une attention forte portée à la vie privée et au consentement.
 
@@ -90,7 +90,7 @@ Paul Breton
 
 Bonjour,
 
-Je développe Élise OS, une plateforme open source et locale destinée aux familles et aux proches aidants de personnes âgées vivant à domicile.
+Je développe Élise OS, une plateforme locale, au code source public, destinée aux familles et aux proches aidants de personnes âgées vivant à domicile.
 
 Le système repose principalement sur des capteurs non visuels. Une caméra peut être ajoutée de manière strictement facultative, après consentement explicite, uniquement pour vérifier une alerte ou établir une communication. La vidéo reste locale : aucun média n’est utilisé pour apprendre les habitudes, l’enregistrement continu est désactivé et les éventuelles captures d’alerte sont supprimées automatiquement.
 
@@ -112,11 +112,11 @@ Paul Breton
 ## 5. Aqara Europe — marketing et relations publiques
 
 **Destinataire :** media@aqara.com  
-**Objet :** Proposition de kit pilote Aqara pour un projet open source d’autonomie à domicile
+**Objet :** Proposition de kit pilote Aqara pour un projet français d’autonomie à domicile
 
 Bonjour,
 
-Je vous contacte pour vous présenter Élise OS, une plateforme open source et locale qui aide les familles à rester attentives au bien-être d’un proche âgé vivant seul, sans installer un environnement médicalisé ou intrusif.
+Je vous contacte pour vous présenter Élise OS, une plateforme locale, au code source public, qui aide les familles à rester attentives au bien-être d’un proche âgé vivant seul, sans installer un environnement médicalisé ou intrusif.
 
 Élise OS exploite des événements simples — mouvement, présence, ouverture, température, humidité, fuite d’eau et bouton d’assistance — afin d’identifier prudemment des situations inhabituelles. Les données sont traitées dans le logement via Home Assistant et Zigbee2MQTT ; aucune connexion cloud n’est obligatoire pour le cœur du service.
 
@@ -140,7 +140,7 @@ Paul Breton
 
 Bonjour Madame Camilleri,
 
-Je développe Élise OS, une plateforme open source et locale destinée à rassurer les familles et les proches aidants de personnes âgées vivant à domicile.
+Je développe Élise OS, une plateforme locale, au code source public, destinée à rassurer les familles et les proches aidants de personnes âgées vivant à domicile.
 
 Le projet associe des capteurs non intrusifs à une interface familiale très simple. Il apprend progressivement les routines du logement et attire l’attention sur des situations inhabituelles : absence prolongée de mouvement, porte ouverte, température anormale, fuite d’eau, batterie faible ou bouton SOS. Toutes les données essentielles restent dans le logement et le produit ne se présente ni comme un dispositif médical ni comme un service d’urgence.
 
@@ -168,7 +168,7 @@ Bonjour Madame Gatin,
 
 Je me permets de vous contacter dans le cadre de la démarche RSE de Legrand et de ses engagements en faveur de solutions utiles et inclusives.
 
-Je développe Élise OS, un projet open source français conçu pour aider les personnes âgées à rester chez elles dans de bonnes conditions, tout en donnant à leurs proches des informations simples et rassurantes. Le système utilise des capteurs non intrusifs pour reconnaître les habitudes du logement et signaler avec prudence certaines situations inhabituelles, sans captation permanente ni dépendance obligatoire à un service cloud.
+Je développe Élise OS, un projet français, au code source public, conçu pour aider les personnes âgées à rester chez elles dans de bonnes conditions, tout en donnant à leurs proches des informations simples et rassurantes. Le système utilise des capteurs non intrusifs pour reconnaître les habitudes du logement et signaler avec prudence certaines situations inhabituelles, sans captation permanente ni dépendance obligatoire à un service cloud.
 
 Notre démarche repose sur trois principes : respect de la vie privée, autonomie de la personne et accessibilité économique. Élise OS ne remplace ni les aidants ni les services d’urgence et ne revendique aucune fonction médicale. Il cherche à créer un filet de réassurance discret autour de la vie quotidienne.
 
@@ -192,7 +192,7 @@ Paul Breton
 
 Bonjour,
 
-Je développe Élise OS, une plateforme open source et locale destinée aux familles accompagnant une personne âgée vivant à domicile.
+Je développe Élise OS, une plateforme locale, au code source public, destinée aux familles accompagnant une personne âgée vivant à domicile.
 
 Le projet utilise la domotique comme un outil de réassurance : capteurs de mouvement et d’ouverture, température, commandes simples et bouton d’assistance. Les informations sont reformulées pour la famille sans jargon technique et les données restent dans le logement. Le système ne se présente ni comme un dispositif médical ni comme un remplacement de la téléassistance professionnelle.
 
@@ -219,7 +219,7 @@ Paul Breton
 
 Bonjour,
 
-Je vous contacte afin de présenter Élise OS, une plateforme open source et locale qui utilise la domotique pour rassurer les familles et les proches aidants de personnes âgées vivant chez elles.
+Je vous contacte afin de présenter Élise OS, une plateforme locale, au code source public, qui utilise la domotique pour rassurer les familles et les proches aidants de personnes âgées vivant chez elles.
 
 La solution analyse uniquement des événements utiles issus de capteurs non intrusifs : mouvement, ouverture, température, humidité, énergie, fuite ou bouton SOS. Elle apprend progressivement les habitudes du logement et signale avec précaution les écarts significatifs. Le traitement s’effectue localement et aucune promesse médicale ou de sécurité absolue n’est formulée.
 
@@ -245,7 +245,7 @@ Paul Breton
 
 Bonjour,
 
-Je développe en France Élise OS, une plateforme open source et local-first destinée à rassurer les familles de personnes âgées vivant à domicile.
+Je développe en France Élise OS, une plateforme locale, au code source public, destinée à rassurer les familles de personnes âgées vivant à domicile.
 
 Le projet fonctionne avec Home Assistant et accepte les équipements selon leurs capacités plutôt que selon leur marque. Il analyse des événements domestiques simples — présence, ouverture, température, consommation et bouton d’assistance — puis les transforme en informations humaines pour les proches. Les données sensibles restent dans le logement et le fonctionnement essentiel ne dépend pas d’un cloud.
 
@@ -269,7 +269,7 @@ Paul Breton
 
 Bonjour,
 
-Je développe Élise OS, une plateforme open source française destinée aux familles et aux proches aidants de personnes âgées vivant à domicile.
+Je développe Élise OS, une plateforme française, au code source public, destinée aux familles et aux proches aidants de personnes âgées vivant à domicile.
 
 Élise OS s’appuie actuellement sur Home Assistant comme couche universelle de compatibilité, mais son architecture est centrée sur des capacités domotiques génériques : mouvement, présence, ouverture, température, énergie, batterie et bouton SOS. L’objectif est de rester ouvert aux écosystèmes existants et d’éviter toute dépendance à un fabricant ou à un cloud.
 
