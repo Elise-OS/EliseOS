@@ -290,6 +290,12 @@
     "never": "Mai",
     "open": "Aperto"
   },
+  "installerCheck": {
+    "title": "Installato da un professionista?",
+    "detail": "Élise OS è gratuito per le famiglie. Se ha pagato l’installazione, verifichi il numero di licenza del box.",
+    "action": "Verificare l’installatore",
+    "url": "https://eliseos.paulbreton.dev/it/verify/"
+  },
   "mobileCalendarPanel": {
     "add": "Aggiungi",
     "addAnAppointmentForThe": "Aggiunga un appuntamento per la casa.",

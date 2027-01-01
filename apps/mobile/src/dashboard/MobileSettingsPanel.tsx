@@ -8,6 +8,7 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import {
   Activity,
+  BadgeCheck,
   BellRing,
   ChevronDown,
   ChevronRight,
@@ -947,6 +948,13 @@ export function MobileSettingsPanel({
                 title={t('mobileSettingsPanel.legalInformation')}
                 detail={t('mobileSettingsPanel.publisherLicenceAndAppleEula')}
                 onPress={() => setSection('legal')}
+              />
+              <Row
+                icon={BadgeCheck}
+                title={t('installerCheck.title')}
+                detail={t('installerCheck.detail')}
+                accessibilityLabel={`${t('installerCheck.title')} ${t('installerCheck.action')}`}
+                onPress={() => void Linking.openURL(t('installerCheck.url'))}
               />
             </Card>
             <Card>

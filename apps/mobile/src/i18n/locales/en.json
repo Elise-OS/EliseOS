@@ -283,6 +283,12 @@
     "never": "Never",
     "open": "Open"
   },
+  "installerCheck": {
+    "title": "Installed by a professional?",
+    "detail": "Élise OS is free for families. If you paid for the installation, check the licence number of the box.",
+    "action": "Check the installer",
+    "url": "https://eliseos.paulbreton.dev/en/verify/"
+  },
   "mobileCalendarPanel": {
     "add": "Add",
     "addAnAppointmentForThe": "Add an appointment for the home.",
