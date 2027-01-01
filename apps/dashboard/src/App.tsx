@@ -63,6 +63,7 @@ import { RemoteAccessCard } from './RemoteAccessCard';
 import { HeatwavePanel } from './heatwave/HeatwavePanel';
 import { ActivityPage } from './ActivityPage';
 import { UpdateCard } from './UpdateCard';
+import { InstallerCheck } from './InstallerCheck';
 import type { UpdateStatus } from '@elise/contracts';
 import { createId } from './lib/createId';
 import { visibleSettingsTabs, type SettingsTab } from './box-health-view';
@@ -1676,6 +1677,7 @@ export function App() {
                     onInstall={(version) => void installUpdate(version)}
                   />
                 )}
+              {settingsTab === 'general' && <InstallerCheck className="is-settings" />}
               {settingsTab === 'heatwave' && <HeatwavePanel />}
               {settingsTab === 'zigbee' &&
                 currentAccess.capabilities.includes('configuration:manage') && <ZigbeeKeyPanel />}

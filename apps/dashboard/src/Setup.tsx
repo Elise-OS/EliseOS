@@ -31,6 +31,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FlagIcon } from './FlagIcons';
 import { dashboardLanguages, type Locale, t, textBlock } from './i18n';
+import { InstallerCheck } from './InstallerCheck';
 import { RemoteAccessCard } from './RemoteAccessCard';
 import { generateUsername, typedUsername } from './setup-username';
 import './setup.css';
@@ -1547,6 +1548,7 @@ function Welcome({ onStart }: { locale: Locale; onStart: () => void }) {
           <HeartHandshake /> {t('setup.designedForCaregivers')}
         </span>
       </div>
+      <InstallerCheck className="is-setup" />
     </div>
   );
 }

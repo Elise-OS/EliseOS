@@ -1561,6 +1561,12 @@
     "documentDescription": "Élise OS demo: the caregiver space and the TV of a fictional home, frozen at one moment of the day.",
     "documentTitle": "Demo — Élise OS"
   },
+  "installerCheck": {
+    "title": "Installed by a professional?",
+    "detail": "Élise OS is free for families. If you paid for the installation, check the licence number of the box.",
+    "action": "Check the installer",
+    "url": "https://eliseos.paulbreton.dev/en/verify/"
+  },
   "journalPage": {
     "aSharedSpace": "A shared space",
     "atAGlance": "At a glance",

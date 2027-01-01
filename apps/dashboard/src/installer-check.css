@@ -1,0 +1,57 @@
+/* Where a family checks the professional it paid: in the settings and on the first setup screen */
+.installer-check {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 18px;
+  color: var(--ink);
+}
+.installer-check.is-settings {
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 20px;
+  padding: 26px 0;
+}
+.installer-check.is-setup {
+  grid-column: 1 / -1;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.installer-check > svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  color: var(--ink-3);
+  stroke-width: 1.75;
+}
+.installer-check :is(h2, h3) {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.installer-check p {
+  max-width: 62ch;
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.installer-check a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.installer-check a > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (max-width: 700px) {
+  .installer-check.is-settings {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 14px;
+  }
+}

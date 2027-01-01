@@ -23,6 +23,8 @@
 
 Une licence professionnelle est **comprise dans chaque boîtier Élise** fourni par Paul Breton : un boîtier, un logement. Vous pouvez le revendre ou le louer, le poser, le configurer, l’entretenir et facturer votre travail. Il n’y a pas d’autre licence à acheter pour ce logement.
 
+Chaque boîtier porte un **numéro de licence**. La famille peut le vérifier, et voir la liste des installateurs autorisés, sur [eliseos.paulbreton.dev/verifier](https://eliseos.paulbreton.dev/verifier/). Cette page sert aussi à signaler une installation payante sans licence.
+
 ## Associations, collectivités et établissements
 
 Écrivez-nous avant le premier logement. Un projet pilote peut faire l’objet d’un accord gratuit, au cas par cas.
@@ -55,6 +57,8 @@ Une licence professionnelle est **comprise dans chaque boîtier Élise** fourni 
 ## Installers
 
 A professional license is **included with each Élise box** supplied by Paul Breton: one box, one home. You may resell it or rent it out, install it, configure it, maintain it and charge for your work. There is no other license to buy for that home.
+
+Each box carries a **license number**. The family can check it, and see the list of authorised installers, at [eliseos.paulbreton.dev/en/verify](https://eliseos.paulbreton.dev/en/verify/). The same page is used to report a paid installation without a license.
 
 ## Associations, local authorities and care facilities
 

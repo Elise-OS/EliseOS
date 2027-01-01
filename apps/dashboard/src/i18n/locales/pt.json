@@ -1602,6 +1602,12 @@
     "documentDescription": "Demonstração do Élise OS: o espaço do cuidador e a televisão de uma casa fictícia, fixados num momento do dia.",
     "documentTitle": "Demonstração — Élise OS"
   },
+  "installerCheck": {
+    "title": "Instalado por um profissional?",
+    "detail": "O Élise OS é gratuito para as famílias. Se pagou a instalação, verifique o número de licença da caixa.",
+    "action": "Verificar o instalador",
+    "url": "https://eliseos.paulbreton.dev/pt/verify/"
+  },
   "journalPage": {
     "aSharedSpace": "Um espaço partilhado",
     "atAGlance": "A reter",

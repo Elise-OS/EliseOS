@@ -1,5 +1,6 @@
 import type { Installation, RemoteAccessStatus } from '@elise/contracts';
 import {
+  BadgeCheck,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -18,6 +19,7 @@ import {
   Animated,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -37,6 +39,7 @@ import { colors, radius } from '../theme';
 import { currentLanguage, type Language, t as i18nT, textBlock } from '../i18n';
 import { habitLabel, RELATIONS, relationLabel } from './labels';
 import { Field } from '../ui/Field';
+import { Row } from '../ui/panel';
 import { Text } from '../ui/Text';
 
 export type Locale = Language;
@@ -488,6 +491,18 @@ export function MobileSetup({
               ))}
             </View>
           ) : null}
+          {step === 0 ? (
+            <View style={[styles.card, styles.installer]}>
+              <Row
+                first
+                icon={BadgeCheck}
+                title={i18nT('installerCheck.title')}
+                detail={i18nT('installerCheck.detail')}
+                accessibilityLabel={`${i18nT('installerCheck.title')} ${i18nT('installerCheck.action')}`}
+                onPress={() => void Linking.openURL(i18nT('installerCheck.url')).catch(() => {})}
+              />
+            </View>
+          ) : null}
 
           {step === 1 ? (
             <View style={styles.form}>
@@ -765,6 +780,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '600' },
   intro: { color: colors.ink2, fontSize: 16, lineHeight: 24, marginTop: 10, marginBottom: 24 },
   card: { borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' },
+  installer: { marginTop: 16 },
   divided: { borderTopWidth: 1, borderTopColor: colors.line },
   server: { padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 },
   serverLogo: { width: 52, height: 52 },

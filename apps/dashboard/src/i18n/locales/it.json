@@ -1602,6 +1602,12 @@
     "documentDescription": "Demo di Élise OS: l’area caregiver e la televisione di una casa fittizia, ferme a un momento della giornata.",
     "documentTitle": "Demo — Élise OS"
   },
+  "installerCheck": {
+    "title": "Installato da un professionista?",
+    "detail": "Élise OS è gratuito per le famiglie. Se ha pagato l’installazione, verifichi il numero di licenza del box.",
+    "action": "Verificare l’installatore",
+    "url": "https://eliseos.paulbreton.dev/it/verify/"
+  },
   "journalPage": {
     "aSharedSpace": "Uno spazio condiviso",
     "atAGlance": "Da ricordare",

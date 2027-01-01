@@ -1602,6 +1602,12 @@
     "documentDescription": "Démonstration d’Élise OS : l’espace aidant et la télévision d’une maison fictive, figés à un instant de la journée.",
     "documentTitle": "Démonstration — Élise OS"
   },
+  "installerCheck": {
+    "title": "Installé par un professionnel ?",
+    "detail": "Élise OS est gratuit pour les familles. Si vous avez payé l’installation, vérifiez le numéro de licence du boîtier.",
+    "action": "Vérifier l’installateur",
+    "url": "https://eliseos.paulbreton.dev/verifier/"
+  },
   "journalPage": {
     "aSharedSpace": "Un espace partagé",
     "atAGlance": "À retenir",
