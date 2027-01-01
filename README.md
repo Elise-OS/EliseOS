@@ -4,12 +4,12 @@
 
 # Élise OS
 
-**La plateforme de réassurance à domicile, locale et open source, pour les familles et les aidants.**
+**La plateforme de réassurance à domicile, locale et gratuite pour les familles et les aidants.**
 
 Élise apprend les habitudes d’une maison grâce à des capteurs discrets, signale ce qui sort de l’ordinaire
 et relie le proche âgé à sa famille par la télévision du salon — sans jamais envoyer ses données dans le cloud.
 
-[![Licence : AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0--only-12385f)](LICENSE)
+[![Licence : Élise OS 1.0](https://img.shields.io/badge/licence-%C3%89lise%20OS%201.0-12385f)](LICENSE)
 ![Version](https://img.shields.io/badge/version-0.1.44-12385f)
 ![Raspberry Pi 4/5](https://img.shields.io/badge/Raspberry%20Pi-4%20%7C%205-c51a4a)
 ![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04-e95420)
@@ -445,11 +445,12 @@ Chaque push exécute `format:check`, `lint`, `typecheck`, `test` et `build` sur 
 
 - **Contribuer** : lisez [CONTRIBUTING.md](CONTRIBUTING.md). Toute modification structurelle, de confidentialité ou de sécurité commence par un ADR. Les commits suivent [Conventional Commits](https://www.conventionalcommits.org/fr/).
 - **Sécurité** : ne publiez jamais une vulnérabilité dans une issue ; suivez [SECURITY.md](SECURITY.md).
-- **Licence** : [AGPL-3.0-only](LICENSE). © 2026 Paul Breton et les contributeurs d’Élise OS. Voir les [mentions légales](NOTICE.md).
+- **Licence** : [Licence Élise OS 1.0](LICENSE). Le code source est public et l’usage est gratuit pour les familles. Les versions jusqu’à la 0.1.44 restent sous AGPL-3.0. © 2026 Paul Breton et les contributeurs d’Élise OS. Voir les [mentions légales](NOTICE.md).
+- **Installateurs, associations, organismes** : il vous faut une licence professionnelle, comprise dans chaque boîtier Élise fourni par Paul Breton. Lisez [COMMERCIAL.md](COMMERCIAL.md).
 - **Nom et logo** : la licence du code ne couvre pas le nom « Élise OS » ni le logo ; lisez [TRADEMARK.md](TRADEMARK.md).
 
 <div align="center">
 <sub>Fait avec soin, pour Élise et pour toutes les familles qui veillent sur un proche.</sub>
 
-<a href="https://buymeacoffee.com/drsamourai">☕ Élise OS est gratuit et open source : vous pouvez soutenir son développement sur Buy Me a Coffee.</a>
+<a href="https://buymeacoffee.com/drsamourai">☕ Élise OS est gratuit pour les familles : vous pouvez soutenir son développement sur Buy Me a Coffee.</a>
 </div>

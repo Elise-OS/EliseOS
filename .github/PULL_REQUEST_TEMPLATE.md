@@ -8,4 +8,4 @@
 
 ## Contributor agreement
 
-- [ ] I accept the [Élise OS contributor license agreement](https://github.com/Elise-OS/EliseOS/blob/main/CLA.md), version 1.0.
+- [ ] I accept the [Élise OS contributor license agreement](https://github.com/Elise-OS/EliseOS/blob/main/CLA.md), version 1.1.

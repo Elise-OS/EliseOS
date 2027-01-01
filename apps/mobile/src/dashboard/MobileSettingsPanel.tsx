@@ -994,8 +994,8 @@ export function MobileSettingsPanel({
             </Card>
             <Card>
               <CardTitle
-                title="AGPL-3.0-only"
-                detail={t('mobileSettingsPanel.eliseOsIsOpenSource')}
+                title={t('mobileSettingsPanel.eliseOsLicense')}
+                detail={t('mobileSettingsPanel.eliseOsLicenseDetail')}
               />
             </Card>
             <Card style={s.block}>

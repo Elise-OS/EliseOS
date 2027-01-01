@@ -884,8 +884,8 @@ Ce qui compte à la relecture : aucune formule alarmiste, aucun diagnostic (Éli
   - FR : sont traités au domicile.
   - ES : se tratan en el domicilio.
 - landing · `privacy.intro`
-  - FR : Cette page présente les traitements prévus par le code ouvert d’Élise OS et par le site public. Le fonctionnement réel dépend de la configuration et de l’hébergement de chaque installation.
-  - ES : Esta página presenta los tratamientos previstos por el código abierto de Élise OS y por el sitio público. El funcionamiento real depende de la configuración y del alojamiento de cada instalación.
+  - FR : Cette page présente les traitements prévus par le code source public d’Élise OS et par le site public. Le fonctionnement réel dépend de la configuration et de l’hébergement de chaque installation.
+  - ES : Esta página presenta los tratamientos previstos por el código fuente público de Élise OS y por el sitio público. El funcionamiento real depende de la configuración y del alojamiento de cada instalación.
 - landing · `privacy.updated`
   - FR : Dernière mise à jour : 30 septembre 2026
   - ES : Última actualización: 30 de septiembre de 2026
@@ -893,8 +893,8 @@ Ce qui compte à la relecture : aucune formule alarmiste, aucun diagnostic (Éli
   - FR : Périmètre et responsable
   - ES : Ámbito y responsable
 - landing · `privacy.sections.0.paragraphs.0`
-  - FR : Élise OS est un logiciel libre, distribué sous licence AGPL-3.0-only et conçu pour être installé au domicile. Le projet ne reçoit pas automatiquement les données produites par une installation. Chaque personne ou organisation qui configure un logement détermine les usages et les accès : elle doit informer les personnes concernées et leur indiquer le responsable de traitement à contacter.
-  - ES : Élise OS es un software libre, distribuido bajo licencia AGPL-3.0-only y diseñado para instalarse en el domicilio. El proyecto no recibe automáticamente los datos que genera una instalación. Cada persona u organización que configura una vivienda determina los usos y los accesos: debe informar a las personas afectadas e indicarles el responsable del tratamiento al que pueden dirigirse.
+  - FR : Élise OS est un logiciel au code source public, distribué sous la licence Élise OS 1.0 et conçu pour être installé au domicile. Le projet ne reçoit pas automatiquement les données produites par une installation. Chaque personne ou organisation qui configure un logement détermine les usages et les accès : elle doit informer les personnes concernées et leur indiquer le responsable de traitement à contacter.
+  - ES : Élise OS es un software con código fuente público, distribuido bajo la licencia Élise OS 1.0 y diseñado para instalarse en el domicilio. El proyecto no recibe automáticamente los datos que genera una instalación. Cada persona u organización que configura una vivienda determina los usos y los accesos: debe informar a las personas afectadas e indicarles el responsable del tratamiento al que pueden dirigirse.
 - landing · `privacy.sections.0.paragraphs.1`
   - FR : Pour le site public, le projet est porté individuellement en France par Paul Breton. Contact : contact@paulbreton.dev. L’hébergeur du site peut traiter des données techniques de connexion pour délivrer et sécuriser les pages ; son identité et la durée de ses journaux dépendent de l’hébergement en service.
   - ES : En lo que respecta al sitio público, el proyecto lo lleva a título individual en Francia Paul Breton. Contacto: contact@paulbreton.dev. El proveedor de alojamiento del sitio puede tratar datos técnicos de conexión para servir y proteger las páginas; su identidad y el plazo de conservación de sus registros dependen del alojamiento en uso.
@@ -983,8 +983,8 @@ Ce qui compte à la relecture : aucune formule alarmiste, aucun diagnostic (Éli
   - FR : Déposer une plainte auprès de la CNIL
   - ES : Presentar una reclamación ante la CNIL
 - landing · `privacy.note`
-  - FR : Cette page décrit le fonctionnement technique de référence du logiciel libre ; elle ne constitue pas un conseil juridique ni une certification de conformité au RGPD. Chaque responsable d’installation doit vérifier les traitements réellement activés, leur base juridique, les prestataires et les informations à fournir aux personnes concernées.
-  - ES : Esta página describe el funcionamiento técnico de referencia del software libre; no constituye asesoramiento jurídico ni una certificación de conformidad con el RGPD. Cada responsable de instalación debe comprobar los tratamientos realmente activados, su base jurídica, los proveedores y la información que debe facilitarse a las personas afectadas.
+  - FR : Cette page décrit le fonctionnement technique de référence du logiciel ; elle ne constitue pas un conseil juridique ni une certification de conformité au RGPD. Chaque responsable d’installation doit vérifier les traitements réellement activés, leur base juridique, les prestataires et les informations à fournir aux personnes concernées.
+  - ES : Esta página describe el funcionamiento técnico de referencia del software; no constituye asesoramiento jurídico ni una certificación de conformidad con el RGPD. Cada responsable de instalación debe comprobar los tratamientos realmente activados, su base jurídica, los proveedores y la información que debe facilitarse a las personas afectadas.
 
 ## Accès à distance (115)
 

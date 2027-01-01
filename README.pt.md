@@ -4,12 +4,12 @@
 
 # Élise OS
 
-**A plataforma de tranquilidade em casa, local e de código aberto, para famílias e cuidadores.**
+**A plataforma de tranquilidade em casa, local e gratuita para famílias e cuidadores.**
 
 Élise aprende os hábitos de uma casa graças a sensores discretos, assinala o que foge ao habitual
 e liga o familiar idoso à sua família através da televisão da sala — sem nunca enviar os seus dados para a nuvem.
 
-[![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0--only-12385f)](LICENSE)
+[![Licença: Élise OS 1.0](https://img.shields.io/badge/licen%C3%A7a-%C3%89lise%20OS%201.0-12385f)](LICENSE)
 ![Version](https://img.shields.io/badge/version-0.1.18-12385f)
 ![Raspberry Pi 4/5](https://img.shields.io/badge/Raspberry%20Pi-4%20%7C%205-c51a4a)
 ![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04-e95420)
@@ -445,11 +445,12 @@ Cada push executa `format:check`, `lint`, `typecheck`, `test` e `build` em todo 
 
 - **Contribuir**: leia [CONTRIBUTING.md](CONTRIBUTING.md). Qualquer alteração estrutural, de privacidade ou de segurança começa por um ADR. Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/).
 - **Segurança**: nunca publique uma vulnerabilidade numa issue; siga [SECURITY.md](SECURITY.md).
-- **Licença**: [AGPL-3.0-only](LICENSE). © 2026 Paul Breton e os colaboradores do Élise OS. Consulte o [aviso legal](NOTICE.md).
+- **Licença**: [Licença Élise OS 1.0](LICENSE). O código-fonte é público e a utilização é gratuita para as famílias. As versões até à 0.1.44 mantêm-se sob AGPL-3.0. © 2026 Paul Breton e os colaboradores do Élise OS. Consulte o [aviso legal](NOTICE.md).
+- **Instaladores, associações, organismos**: precisam de uma licença profissional, incluída em cada box Élise fornecida por Paul Breton. Leia [COMMERCIAL.md](COMMERCIAL.md).
 - **Nome e logótipo**: a licença do código não abrange o nome «Élise OS» nem o logótipo; leia [TRADEMARK.md](TRADEMARK.md).
 
 <div align="center">
 <sub>Feito com carinho, para Élise e para todas as famílias que cuidam de uma pessoa querida.</sub>
 
-<a href="https://buymeacoffee.com/drsamourai">☕ O Élise OS é gratuito e de código aberto: pode apoiar o seu desenvolvimento no Buy Me a Coffee.</a>
+<a href="https://buymeacoffee.com/drsamourai">☕ O Élise OS é gratuito para as famílias: pode apoiar o seu desenvolvimento no Buy Me a Coffee.</a>
 </div>

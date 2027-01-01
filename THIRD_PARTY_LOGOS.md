@@ -1,6 +1,6 @@
 # Logos de tiers
 
-Les logos des chaînes de télévision ne font pas partie d’Élise OS et ne sont pas couverts par sa licence (AGPL-3.0-only). Ce sont des **marques de leurs propriétaires respectifs**. Élise OS les affiche uniquement pour désigner la chaîne que l’on regarde ou choisit (usage nominatif) ; cela n’implique ni partenariat ni approbation de ces chaînes.
+Les logos des chaînes de télévision ne font pas partie d’Élise OS et ne sont pas couverts par sa [licence](LICENSE). Ce sont des **marques de leurs propriétaires respectifs**. Élise OS les affiche uniquement pour désigner la chaîne que l’on regarde ou choisit (usage nominatif) ; cela n’implique ni partenariat ni approbation de ces chaînes.
 
 Ils sont embarqués dans le dépôt (aucun chargement depuis Internet) :
 

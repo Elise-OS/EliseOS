@@ -16,8 +16,8 @@ WHAT YOU CAN DO
 YOUR DATA STAYS AT HOME
 Élise OS runs locally: sensor data and routine analysis stay on the server installed in the home, not in a manufacturer’s cloud. When you are away, the app connects through a private, encrypted access. Cameras are optional, can be switched to private mode at any time, and their images are never used to analyse behaviour.
 
-FREE SOFTWARE
-Élise OS is free and open source software (AGPL-3.0 licence).
+FREE FOR FAMILIES
+Élise OS is free for families and its source code is public. Professional use requires a licence.
 
 REQUIREMENTS
 This app requires an Élise OS server installed in the home (Raspberry Pi or Ubuntu server) and an account created by that server’s administrator. It does not work on its own.
