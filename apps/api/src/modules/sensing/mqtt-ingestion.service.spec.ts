@@ -193,6 +193,59 @@ describe('MqttIngestionService Zigbee pairing', () => {
     service.onModuleDestroy();
   });
 
+  const zigbeeEvent = (client: EventEmitter, type: string, data: Record<string, unknown> = {}) =>
+    client.emit(
+      'message',
+      'zigbee2mqtt/bridge/event',
+      Buffer.from(JSON.stringify({ type, data: { ieee_address: '0x00124B0023456789', ...data } })),
+    );
+
+  it('treats a half-paired device interviewed again during a search as a new join', () => {
+    const { client, service } = connectedService();
+    const startedAt = new Date(Date.now() - 1_000);
+    // Outside a search, an interview is not somebody adding a sensor.
+    zigbeeEvent(client, 'device_interview', { status: 'started' });
+    expect(service.zigbeeDevicesJoinedSince(startedAt)).toEqual([]);
+
+    service.setZigbeePairing(true, 240);
+    zigbeeEvent(client, 'device_interview', { status: 'started' });
+    expect(service.zigbeeDevicesJoinedSince(startedAt)).toEqual(['0x00124b0023456789']);
+    service.onModuleDestroy();
+  });
+
+  it('remembers a finished interview and whether the model is known', () => {
+    const { client, service } = connectedService();
+    const startedAt = new Date(Date.now() - 1_000);
+    zigbeeEvent(client, 'device_interview', { status: 'successful', supported: false });
+    expect(service.zigbeeInterviewsSince(startedAt)).toMatchObject([
+      { identifier: '0x00124b0023456789', supported: false },
+    ]);
+    // A new join starts over.
+    zigbeeEvent(client, 'device_joined');
+    expect(service.zigbeeInterviewsSince(startedAt)).toEqual([]);
+    zigbeeEvent(client, 'device_interview', { status: 'successful' });
+    expect(service.zigbeeInterviewsSince(startedAt)).toMatchObject([{ supported: true }]);
+    expect(service.zigbeeInterviewsSince(new Date(Date.now() + 1_000))).toEqual([]);
+    service.onModuleDestroy();
+  });
+
+  it('notes a known device that comes back during a search, and only then', () => {
+    const { client, service } = connectedService();
+    const startedAt = new Date(Date.now() - 1_000);
+    zigbeeEvent(client, 'device_announce');
+    expect(service.zigbeeDevicesAnnouncedSince(startedAt)).toEqual([]);
+
+    service.setZigbeePairing(true, 240);
+    zigbeeEvent(client, 'device_announce');
+    expect(service.zigbeeDevicesAnnouncedSince(startedAt)).toMatchObject([
+      { identifier: '0x00124b0023456789' },
+    ]);
+    // A device that really joined is already followed as such.
+    zigbeeEvent(client, 'device_joined');
+    expect(service.zigbeeDevicesAnnouncedSince(startedAt)).toEqual([]);
+    service.onModuleDestroy();
+  });
+
   it('serializes MQTT event ingestion so reports cannot exhaust the database pool', async () => {
     let finishFirst!: (value: { accepted: boolean }) => void;
     const first = new Promise<{ accepted: boolean }>((resolve) => {

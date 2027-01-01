@@ -25,6 +25,7 @@ import {
   pairingIntentApplies,
   pairingNameSuggestions,
   pairingProblems,
+  pairingWasInterrupted,
   pendingDeviceCount,
   searchTimedOut,
   secondsUntil,
@@ -80,7 +81,7 @@ const EMPTY_QUEUE: Queue = { installed: 0, intentUsed: false, previous: null };
 
 type Phase = 'LOADING' | 'PREPARE' | 'SEARCH' | 'FOUND' | 'DONE';
 type Failure = {
-  reason: 'TIMEOUT' | 'REJECTED' | 'CANCELLED' | 'UNSUPPORTED';
+  reason: 'TIMEOUT' | 'REJECTED' | 'INTERRUPTED' | 'CANCELLED' | 'UNSUPPORTED';
   message?: string | null | undefined;
 };
 
@@ -214,7 +215,11 @@ export function SensorPairingFlow({
         if (next.status === 'DEVICE_FOUND' && next.detectedDevice) return adopt(next);
         setSession(next);
         if (next.status === 'FAILED')
-          return setFailure({ reason: 'REJECTED', message: next.errorMessage });
+          return setFailure(
+            pairingWasInterrupted(next)
+              ? { reason: 'INTERRUPTED' }
+              : { reason: 'REJECTED', message: next.errorMessage },
+          );
         if (next.status === 'EXPIRED')
           return setFailure({ reason: deviceSeen.current ? 'UNSUPPORTED' : 'TIMEOUT' });
         if (next.status === 'CANCELLED' || next.status === 'COMPLETED')
@@ -339,8 +344,9 @@ export function SensorPairingFlow({
   const product = intent ? productChoice : undefined;
   const target = intent ? initialTarget : undefined;
   useEffect(() => {
-    // The next device of the same search gets its own default name and opening type.
-    if (phase !== 'FOUND' || !device || queue.installed === 0) return;
+    // The next device of the same search gets its own default name and opening type, and so
+    // does a device that is not what the person came for.
+    if (phase !== 'FOUND' || !device || (intent && queue.installed === 0)) return;
     setName(product ? productTexts(product).name : device.name);
     setOpeningType(intent ? (contactRole ?? '') : '');
   }, [phase, session?.id]);
@@ -351,6 +357,11 @@ export function SensorPairingFlow({
     : { mismatch: false, wrongTarget: false };
   const { mismatch, wrongTarget } = problems;
   const unsupported = !!device && deviceLooksUnsupported(device);
+  // Not the kind the person came for: it is installed with what it really measures.
+  const other =
+    !!device && !intent && !unsupported && pending === 0 && queue.installed === 0
+      ? pairingProblems(device, { category: categoryChoice, targetType: initialTarget?.type })
+      : { mismatch: false, wrongTarget: false };
   const canFinish =
     !!device &&
     !unsupported &&
@@ -554,6 +565,16 @@ export function SensorPairingFlow({
         {!mismatch && wrongTarget && (
           <SetupNotice tone="danger">{t('sensorSetup.wrongTarget')}</SetupNotice>
         )}
+        {other.mismatch && categoryChoice && (
+          <SetupNotice tone="warning">
+            {t('sensorSetup.otherKindInstalled', {
+              categoryLabel: sensorCategoryLabel(categoryChoice),
+            })}
+          </SetupNotice>
+        )}
+        {!other.mismatch && other.wrongTarget && (
+          <SetupNotice tone="warning">{t('sensorSetup.otherPlaceInstalled')}</SetupNotice>
+        )}
         {modelMatch === false && (
           <SetupNotice tone="warning">
             {t('sensorSetup.differentModelDetectedYouSelected', {
@@ -672,20 +693,24 @@ export function SensorPairingFlow({
           title={
             failure.reason === 'REJECTED'
               ? t('sensorSetup.pairingRejected')
-              : failure.reason === 'CANCELLED'
-                ? t('sensorSetup.searchStopped')
-                : failure.reason === 'UNSUPPORTED'
-                  ? t('sensorSetup.unsupportedTitle')
-                  : t('sensorSetup.noSensorFound')
+              : failure.reason === 'INTERRUPTED'
+                ? t('sensorSetup.pairingInterrupted')
+                : failure.reason === 'CANCELLED'
+                  ? t('sensorSetup.searchStopped')
+                  : failure.reason === 'UNSUPPORTED'
+                    ? t('sensorSetup.unsupportedTitle')
+                    : t('sensorSetup.noSensorFound')
           }
           subtitle={
             failure.reason === 'REJECTED'
               ? (failure.message ?? t('sensorSetup.pairingRejectedText'))
-              : failure.reason === 'CANCELLED'
-                ? t('sensorSetup.searchStoppedText')
-                : failure.reason === 'UNSUPPORTED'
-                  ? t('sensorSetup.unsupportedText')
-                  : t('sensorSetup.noDeviceFoundYouCan')
+              : failure.reason === 'INTERRUPTED'
+                ? t('sensorSetup.pairingInterruptedText')
+                : failure.reason === 'CANCELLED'
+                  ? t('sensorSetup.searchStoppedText')
+                  : failure.reason === 'UNSUPPORTED'
+                    ? t('sensorSetup.unsupportedText')
+                    : t('sensorSetup.noDeviceFoundYouCan')
           }
           hero={
             <span className="ss-hero-icon is-warning">

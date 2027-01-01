@@ -7,6 +7,9 @@ import pathlib
 import re
 import subprocess
 import tempfile
+import termios
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -143,7 +146,7 @@ class IdentificationTests(unittest.TestCase):
             ("slzb-06p7", "smlight-slzb-06p7", "zstack"),
             ("tubeszb-efr32-poe", "tubeszb-efr32", "ember"),
             ("tubeszb-cc2652-poe", "tubeszb-cc2652p", "zstack"),
-            ("uzg-01", "zigstar-uzg-01", "ember"),
+            ("uzg-01", "zigstar-uzg-01", "zstack"),
         ):
             with self.subTest(name=name):
                 result = identify(None, None, name)
@@ -672,6 +675,7 @@ class InstallHarness:
             patch.object(agent, "start_z2m", side_effect=fake_start),
             patch.object(agent, "wait_for_z2m", side_effect=fake_wait),
             patch.object(agent.os.path, "realpath", side_effect=lambda value, *a, **k: value),
+            patch.object(agent, "key_reachable", return_value=True),
         ]
         for item in self.patches:
             item.start()
@@ -952,7 +956,7 @@ class AutoTests(unittest.TestCase):
             self.assertEqual(len(ran), 1)
             self.assertEqual((ran[0]["adapter"], ran[0]["baudrate"]), ("ember", 115200))
 
-    def test_auto_never_guesses_an_ambiguous_key_or_overrides_a_chosen_one(self):
+    def test_auto_leaves_a_silent_generic_device_alone_and_never_overrides_a_chosen_key(self):
         with tempfile.TemporaryDirectory() as folder, FakeTree(Path(folder)) as tree:
             root = Path(folder)
             tree.plug("ttyUSB0", "usb-1a86_USB_Serial-if00-port0", {**DONGLE, "vid": "1a86", "pid": "7523", "product": "USB Serial"})
@@ -962,7 +966,7 @@ class AutoTests(unittest.TestCase):
                 agent, "STATE_DIR", root / "state"
             ), patch.object(agent, "run_install", side_effect=lambda target: ran.append(target)), patch.object(
                 agent, "build_current", return_value=None
-            ), patch.object(agent.subprocess, "run"):
+            ), patch.object(agent.subprocess, "run"), patch.object(agent, "PROBE_SETTLE_SECONDS", 0):
                 agent.auto()
                 self.assertEqual(ran, [])
                 tree.plug("ttyUSB1", "usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_abc-if00-port0", DONGLE)
@@ -1006,7 +1010,8 @@ class AutoTests(unittest.TestCase):
 
     def test_a_key_chosen_at_installation_restarts_zigbee2mqtt_when_plugged_back(self):
         automatic = "ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER={port}\nZIGBEE_ADAPTER_TYPE=zstack\n"
-        self.assertEqual(self.run_auto(automatic, "stopped"), ["start"])
+        with patch.object(agent, "key_works", return_value=True):
+            self.assertEqual(self.run_auto(automatic, "stopped"), ["start"])
 
     def test_an_unplugged_key_stops_zigbee2mqtt_instead_of_a_restart_loop(self):
         for mode in ("manual", "auto"):
@@ -1020,6 +1025,299 @@ class AutoTests(unittest.TestCase):
         self.assertEqual(self.run_auto(env, "missing", plug=False), ["stop"])
 
 
+class SerialKey:
+    """A Zigbee key on a real pseudo serial port: it only answers its own protocol, at its own speed."""
+
+    ANSWERS = {
+        "zstack": (agent.MT_PING, bytes([0xFE, 0x02, 0x61, 0x01, 0x79, 0x07, 0x1D])),
+        "ember": (agent.ASH_RESET, bytes([0x1A, 0xC1, 0x02, 0x0B, 0x0A, 0x52, 0x7E])),
+        "deconz": (agent.deconz_version_frame(), bytes([0xC0, 0x0D, 0x01, 0x00, 0x09, 0x00, 0x00, 0x07, 0x78, 0x26, 0xC0])),
+        "zigate": (agent.ZIGATE_VERSION, bytes([0x01, 0x80, 0x10, 0x02, 0x10, 0x02, 0x15, 0x03])),
+    }
+
+    def __init__(self, technology, baudrate=115200, rtscts=False, bootloader=False, silent=False):
+        self.technology, self.baudrate, self.rtscts = technology, baudrate, rtscts
+        self.asleep, self.silent = bootloader, silent
+        self.master, self.slave = os.openpty()
+        attrs = termios.tcgetattr(self.slave)
+        attrs[0] = attrs[1] = attrs[3] = 0
+        termios.tcsetattr(self.slave, termios.TCSANOW, attrs)
+        self.path = os.ttyname(self.slave)
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    def serve(self):
+        request, answer = self.ANSWERS.get(self.technology, (None, b""))
+        received = b""
+        while True:
+            try:
+                received = (received + os.read(self.master, 256))[-64:]
+                if self.asleep:
+                    if b"\xef" in received:
+                        self.asleep, received = False, b""
+                    continue
+                speed = termios.tcgetattr(self.slave)[5]
+                if request and request in received and not self.silent and speed == getattr(termios, f"B{self.baudrate}"):
+                    received = b""
+                    os.write(self.master, answer)
+            except OSError:
+                return
+
+    def close(self):
+        os.close(self.master)
+        os.close(self.slave)
+
+
+class PluggedBox:
+    """A box whose Zigbee2MQTT only starts with the very settings the plugged key needs."""
+
+    def __init__(self, env="ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER=/dev/null\n"):
+        self.env_text, self.keys, self.starts = env, {}, []
+
+    def __enter__(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.root = Path(self.folder.name)
+        self.tree = FakeTree(self.root)
+        self.tree.__enter__()
+        (self.root / "current").mkdir()
+        self.env = self.root / "elise.env"
+        self.env.write_text(self.env_text)
+        (self.root / "z2m").mkdir()
+        self.state = "missing"
+        real = agent.SerialTransport
+        online = {"state": "online", "coordinator": {"type": "x", "firmware": None, "meta": {}}, "deviceCount": 0}
+        offline = {"state": "offline", "coordinator": None, "deviceCount": None}
+
+        def works():
+            env = agent.read_env()
+            key = self.keys.get(env.get("ZIGBEE_ADAPTER"))
+            if key is None or self.state != "running":
+                return False
+            # Empty settings let Zigbee2MQTT use its own, right for a key it knows.
+            speed, flow = env.get("ZIGBEE_BAUDRATE"), env.get("ZIGBEE_RTSCTS")
+            return (
+                env.get("ZIGBEE_ADAPTER_TYPE") == key.technology
+                and (not speed or int(speed) == key.baudrate)
+                and (not flow or (flow == "true") == key.rtscts)
+            )
+
+        def start():
+            env = agent.read_env()
+            self.starts.append((env.get("ZIGBEE_ADAPTER_TYPE"), env.get("ZIGBEE_BAUDRATE"), env.get("ZIGBEE_RTSCTS")))
+            self.state = "running"
+
+        self.patches = [
+            patch.object(agent, "ENV_FILE", self.env),
+            patch.object(agent, "ROOT_DIR", self.root),
+            patch.object(agent, "STATE_DIR", self.root / "state"),
+            patch.object(agent, "Z2M_DATA_DIR_OVERRIDE", str(self.root / "z2m")),
+            patch.object(agent, "PROBE_READ_SECONDS", 0.06),
+            patch.object(agent, "WAKE_SECONDS", 0.05),
+            patch.object(agent, "PROBE_SETTLE_SECONDS", 0),
+            patch.object(agent, "BUSY_WAIT_SECONDS", 5),
+            patch.object(agent, "POLL_SECONDS", 0.02),
+            patch.object(agent, "SerialTransport", side_effect=lambda port, speed: real(self.keys[port].path, speed)),
+            patch.object(agent, "compose_base", return_value=["docker"]),
+            patch.object(agent.shutil, "which", return_value="/usr/bin/docker"),
+            patch.object(agent, "container_id", return_value="z2m"),
+            patch.object(agent, "container_state", side_effect=lambda _: self.state),
+            patch.object(agent, "container_logs", return_value=""),
+            patch.object(agent, "read_bridge", side_effect=lambda force=False: online if works() else offline),
+            patch.object(agent, "start_z2m", side_effect=start),
+            patch.object(agent, "stop_z2m", side_effect=lambda: setattr(self, "state", "stopped")),
+            patch.object(agent, "key_works", side_effect=lambda _: works()),
+            patch.object(
+                agent, "wait_for_z2m", side_effect=lambda _: (True, None, None, online) if works() else (False, "NO_ANSWER", None, None)
+            ),
+            patch.object(agent.subprocess, "run"),
+        ]
+        for item in self.patches:
+            item.start()
+        self.works = works
+        return self
+
+    def __exit__(self, *_):
+        for item in reversed(self.patches):
+            item.stop()
+        for key in self.keys.values():
+            key.close()
+        self.tree.__exit__()
+        self.folder.cleanup()
+
+    def plug(self, by_id, descriptor, key, tty="ttyUSB0"):
+        self.tree.plug(tty, by_id, descriptor)
+        port = str(self.tree.dev / "serial" / "by-id" / by_id)
+        self.keys[port] = key
+        return port
+
+
+# Every USB key Zigbee2MQTT 2.13 knows by name: descriptor, by-id name, technology, speed, flow control.
+KNOWN_KEYS = [
+    ("1cf1", "0030", "ConBee II", "usb-dresden_elektronik_ingenieurtechnik_GmbH_ConBee_II_DE2132111-if00", "deconz", 115200, False),
+    ("0403", "6015", "ConBee III", "usb-dresden_elektronik_ConBee_III_DE03188111-if00-port0", "deconz", 115200, False),
+    ("10c4", "ea60", "SkyConnect v1.0", "usb-Nabu_Casa_SkyConnect_v1.0_3abe54797c91ed11-if00-port0", "ember", 115200, True),
+    ("10c4", "ea60", "Home Assistant Connect ZBT-1", "usb-Nabu_Casa_Home_Assistant_Connect_ZBT-1_3abe5479-if00-port0", "ember", 115200, True),
+    ("303a", "4001", "ZBT-2", "usb-Nabu_Casa_ZBT-2_10B41DE58D6C-if00", "ember", 460800, True),
+    ("10c4", "ea60", "SMLIGHT SLZB-06M", "usb-SMLIGHT_SMLIGHT_SLZB-06M_be9faa07-if00-port0", "ember", 115200, False),
+    ("10c4", "ea60", "SMLIGHT SLZB-07", "usb-SMLIGHT_SMLIGHT_SLZB-07_be9faa0786e1ea11-if00-port0", "ember", 115200, True),
+    ("10c4", "ea60", "SMLIGHT SLZB-07mg24", "usb-SMLIGHT_SMLIGHT_SLZB-07mg24_be9faa07-if00-port0", "ember", 115200, True),
+    ("1a86", "55d4", "SONOFF Zigbee 3.0 USB Dongle Plus V2", "usb-ITEAD_SONOFF_Zigbee_3.0_USB_Dongle_Plus_V2_20240122184111-if00", "ember", 115200, False),
+    ("1a86", "55d4", "Sonoff Zigbee 3.0 USB Dongle Plus", "usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_186ff44314e2ed11-if00-port0", "ember", 115200, False),
+    ("10c4", "ea60", "Sonoff Zigbee 3.0 USB Dongle Plus V2", "usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_a6ee897e-if00-port0", "ember", 115200, False),
+    ("10c4", "ea60", "SONOFF Dongle Max MG24", "usb-SONOFF_SONOFF_Dongle_Max_MG24_08965d6b-if00-port0", "ember", 115200, False),
+    ("10c4", "ea60", "SONOFF Dongle Plus MG24", "usb-SONOFF_SONOFF_Dongle_Plus_MG24_b023a583-if00-port0", "ember", 115200, False),
+    ("10c4", "ea60", "SONOFF Dongle Lite MG21", "usb-SONOFF_SONOFF_Dongle_Lite_MG21_c82fc0a1-if00-port0", "ember", 115200, False),
+    ("0403", "6015", "FT230X Basic UART", "usb-Electrolama_FT230X_Basic_UART_D30A1-if00-port0", "zstack", 115200, False),
+    ("10c4", "ea60", "slae.sh cc2652rb stick - slaesh's iot stuff", "usb-Silicon_Labs_slae.sh_cc2652rb_stick_-_slaesh_s_iot_stuff_00_12-if00-port0", "zstack", 115200, False),
+    ("10c4", "ea60", "SONOFF Dongle Plus CC2674P10", "usb-SONOFF_SONOFF_Dongle_Plus_CC2674P10_141ff85f-if00-port0", "zstack", 115200, False),
+    ("10c4", "ea60", "Sonoff Zigbee 3.0 USB Dongle Plus", "usb-Silicon_Labs_Sonoff_Zigbee_3.0_USB_Dongle_Plus_0111-if00-port0", "zstack", 115200, False),
+    ("0451", "16c8", "CC2538 USB CDC", "usb-Texas_Instruments_CC2538_USB_CDC-if00", "zstack", 115200, False),
+    ("0451", "16a8", "TI CC2531 USB CDC", "usb-Texas_Instruments_TI_CC2531_USB_CDC___0X00124B0018ED1111-if00", "zstack", 115200, False),
+    ("0451", "bef3", "XDS110 (03.00.00.20) Embed with CMSIS-DAP", "usb-Texas_Instruments_XDS110__03.00.00.20__Embed_with_CMSIS-DAP_L1-if00", "zstack", 115200, False),
+    ("10c4", "ea60", "SMLIGHT SLZB-07p7", "usb-SMLIGHT_SMLIGHT_SLZB-07p7_be9faa07-if00-port0", "zstack", 115200, False),
+    ("10c4", "ea60", "SMLIGHT SLZB-06p7", "usb-SMLIGHT_SMLIGHT_SLZB-06p7_82e43faf-if00-port0", "zstack", 115200, False),
+    ("10c4", "ea60", "SMLIGHT SLZB-06p10", "usb-SMLIGHT_SMLIGHT_SLZB-06p10_40df2f3e-if00-port0", "zstack", 115200, False),
+    ("10c4", "ea60", "TubesZB", "usb-Silicon_Labs_TubesZB_0001-if00-port0", "zstack", 115200, False),
+    ("1a86", "7523", "TubesZB", "usb-1a86_TubesZB-if00-port0", "zstack", 115200, False),
+    ("1a86", "7523", "ZigStar Stick", "usb-1a86_ZigStar_Stick-if00-port0", "zstack", 115200, False),
+    ("2fe3", "0100", "Zigbee NCP", "usb-ZEPHYR_Zigbee_NCP_54ACCFAFA6DAD111-if00", "zboss", 115200, False),
+    ("067b", "2303", "ZiGate", "usb-zigate_PL2303_ZiGate-if00-port0", "zigate", 115200, False),
+    ("10c4", "ea60", "ZiGate", "usb-zigate_cp2102_ZiGate-if00-port0", "zigate", 115200, False),
+    ("0403", "6015", "ZiGate", "usb-FTDI_ZiGate_ZIGATE+-if00-port0", "zigate", 115200, False),
+]
+GENERIC_CP210X = ("10c4", "ea60", "CP2102N USB to UART Bridge Controller", "usb-Silicon_Labs_CP2102N_USB_to_UART_Bridge_Controller_a215-if00-port0")
+GENERIC_CH340 = ("1a86", "7523", "USB Serial", "usb-1a86_USB_Serial-if00-port0")
+GENERIC_CH9102 = ("1a86", "55d4", "USB Single Serial", "usb-1a86_USB_Single_Serial_5479-if00")
+
+
+class PlugAndPlayTests(unittest.TestCase):
+    """Plugging a key is enough: the right driver, speed and flow control are found without the app."""
+
+    def assert_ready(self, box, port, technology):
+        env = agent.read_env()
+        self.assertTrue(box.works(), (env, box.starts))
+        self.assertEqual((env["ZIGBEE_ADAPTER"], env["ZIGBEE_ADAPTER_TYPE"]), (port, technology))
+        self.assertEqual(env["ZIGBEE_ADAPTER_MODE"], "auto")
+        self.assertIn(f"{port}={technology}", (self.state(box) / "adapters").read_text().splitlines())
+
+    def state(self, box):
+        return box.root / "state"
+
+    def test_every_key_zigbee2mqtt_knows_starts_when_it_is_plugged(self):
+        for vid, pid, product, by_id, technology, speed, flow in KNOWN_KEYS:
+            with self.subTest(by_id), PluggedBox() as box:
+                port = box.plug(by_id, usb(vid, pid, product), SerialKey(technology, speed, flow))
+                self.assertEqual(agent.auto(), 0)
+                self.assert_ready(box, port, technology)
+                self.assertEqual(len(box.starts), 1, "the right settings must be the first ones tried")
+
+    def test_keys_without_a_name_are_asked_what_they_are(self):
+        for generic in (GENERIC_CP210X, GENERIC_CH340, GENERIC_CH9102):
+            for technology, speed in (("zstack", 115200), ("ember", 115200), ("ember", 460800), ("deconz", 38400), ("zigate", 115200)):
+                with self.subTest(generic[3], technology=technology, speed=speed), PluggedBox() as box:
+                    port = box.plug(generic[3], usb(*generic[:3]), SerialKey(technology, speed))
+                    agent.auto()
+                    self.assert_ready(box, port, technology)
+
+    def test_an_unnamed_key_with_hardware_flow_control(self):
+        with PluggedBox() as box:
+            port = box.plug(GENERIC_CP210X[3], usb(*GENERIC_CP210X[:3]), SerialKey("ember", 115200, True))
+            agent.auto()
+            self.assert_ready(box, port, "ember")
+            self.assertEqual(agent.read_env()["ZIGBEE_RTSCTS"], "true")
+
+    def test_a_texas_instruments_key_waiting_in_its_bootloader(self):
+        with PluggedBox() as box:
+            port = box.plug(GENERIC_CH340[3], usb(*GENERIC_CH340[:3]), SerialKey("zstack", bootloader=True))
+            agent.auto()
+            self.assert_ready(box, port, "zstack")
+
+    def test_a_silent_sonoff_key_is_settled_by_zigbee2mqtt(self):
+        for technology in ("zstack", "ember"):
+            with self.subTest(technology), PluggedBox() as box:
+                port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey(technology, silent=True))
+                agent.auto()
+                self.assert_ready(box, port, technology)
+
+    def test_a_key_reflashed_with_another_firmware(self):
+        with PluggedBox() as box:
+            port = box.plug("usb-SMLIGHT_SMLIGHT_SLZB-07_be9f-if00-port0", usb("10c4", "ea60", "SMLIGHT SLZB-07"), SerialKey("ember", 460800))
+            agent.auto()
+            self.assert_ready(box, port, "ember")
+            self.assertEqual(agent.read_env()["ZIGBEE_BAUDRATE"], "460800")
+
+    def test_the_zigbee_key_is_found_among_other_serial_devices(self):
+        with PluggedBox() as box:
+            box.plug("usb-Arduino_Uno-if00", usb("1a86", "7523", "USB Serial"), SerialKey("none"), "ttyUSB1")
+            port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("zstack"))
+            agent.auto()
+            self.assert_ready(box, port, "zstack")
+
+    def test_two_zigbee_keys_are_left_to_the_family(self):
+        with PluggedBox() as box:
+            box.plug(GENERIC_CH340[3], usb(*GENERIC_CH340[:3]), SerialKey("zstack"), "ttyUSB1")
+            box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("zstack"))
+            agent.auto()
+            self.assertEqual(agent.read_env()["ZIGBEE_ADAPTER"], "/dev/null")
+
+    def test_a_device_that_is_not_a_zigbee_key_changes_nothing(self):
+        with PluggedBox() as box:
+            box.plug(GENERIC_CH340[3], usb(*GENERIC_CH340[:3]), SerialKey("none"))
+            before = box.env.read_text()
+            agent.auto()
+            self.assertEqual((box.starts, box.env.read_text()), ([], before))
+
+    def test_a_port_held_for_a_moment_is_waited_for(self):
+        with PluggedBox() as box:
+            port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("zstack"))
+            box.tree.hold(4242, "ttyUSB0", "ModemManager")
+            release = threading.Timer(0.4, lambda: agent.shutil.rmtree(box.tree.proc / "4242"))
+            release.start()
+            agent.auto()
+            release.join()
+            self.assert_ready(box, port, "zstack")
+
+    def test_a_key_plugged_during_an_install_waits_for_its_turn(self):
+        with PluggedBox() as box:
+            port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("zstack"))
+            (self.state(box)).mkdir()
+            handle = (self.state(box) / ".lock").open("a+")
+            agent.fcntl.flock(handle.fileno(), agent.fcntl.LOCK_EX)
+            release = threading.Timer(0.4, handle.close)
+            release.start()
+            agent.auto()
+            release.join()
+            self.assert_ready(box, port, "zstack")
+
+    def test_a_wrong_driver_written_at_installation_is_corrected(self):
+        # A ZBDongle-E without "V2" in its name: the installer takes it for a ZBDongle-P.
+        for written in ("zstack", "auto"):
+            with self.subTest(written), PluggedBox() as box:
+                port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("ember"))
+                box.env.write_text(f"ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER={port}\nZIGBEE_ADAPTER_TYPE={written}\n")
+                box.state = "running"
+                agent.auto()
+                self.assert_ready(box, port, "ember")
+
+    def test_a_right_driver_written_at_installation_is_left_alone(self):
+        with PluggedBox() as box:
+            port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("zstack"))
+            box.env.write_text(f"ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER={port}\nZIGBEE_ADAPTER_TYPE=zstack\n")
+            box.state = "running"
+            agent.auto()
+            self.assertEqual(box.starts, [])
+            self.assert_ready(box, port, "zstack")
+            # Once proven, a passing failure never triggers a new search.
+            box.keys[port].technology = "ember"
+            agent.auto()
+            self.assertEqual(box.starts, [])
+
+    def test_a_new_key_replaces_an_unplugged_automatic_one(self):
+        with PluggedBox("ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER=/dev/serial/by-id/usb-gone\nZIGBEE_ADAPTER_TYPE=zstack\n") as box:
+            port = box.plug(DONGLE_P_BY_ID, DONGLE_P, SerialKey("ember"))
+            agent.auto()
+            self.assert_ready(box, port, "ember")
+
+
 FAKE_DOCKER = r"""#!/usr/bin/env bash
 # Records every call and behaves like Docker for the Zigbee2MQTT container only.
 d="$FAKE_DOCKER_DIR"
@@ -1031,6 +1329,15 @@ for ((i = 0; i < ${#args[@]}; i++)); do
 done
 case " $* " in
   *" ps -a -q zigbee2mqtt "* | *" ps -q zigbee2mqtt "*) [[ ! -f "$d/state" ]] || echo z2m ;;
+  *" ps -a -q mosquitto "* | *" ps -q mosquitto "*) echo broker ;;
+  *" inspect -f {{.State.Status}} broker "*) echo running ;;
+  *" exec broker "*)
+    if [[ "$(cat "$d/state" 2>/dev/null)" == running ]]; then
+      echo 'zigbee2mqtt/bridge/state {"state":"online"}'
+      echo 'zigbee2mqtt/bridge/info {"coordinator":{"type":"zStack3x0","ieee_address":"0x1","meta":{"revision":20230507}},"network":{"channel":11}}'
+      echo 'zigbee2mqtt/bridge/devices []'
+    fi
+    ;;
   *" inspect -f {{.State.Status}} z2m "*) [[ ! -f "$d/state" ]] || cat "$d/state" ;;
   *" up "*)
     adapter="$(sed -n 's/^ZIGBEE_ADAPTER=//p' "$env_file" | tail -n 1)"
@@ -1087,6 +1394,8 @@ class UdevReplugTests(unittest.TestCase):
                 "ELISE_PROC_ROOT": str(tree.proc),
                 "ELISE_ZIGBEE_AGENT": str(bin_dir / "elise-zigbee-agent"),
                 "ELISE_ZIGBEE_MODELS_FILE": str(HERE / "elise-zigbee-adapters.json"),
+                "ELISE_ZIGBEE_VERIFY_SECONDS": "5",
+                "ELISE_ZIGBEE_POLL_SECONDS": "0.05",
             }
 
             def udev_event():
@@ -1185,6 +1494,14 @@ class UpdateWithUnpluggedKeyTests(unittest.TestCase):
 
 
 class ServiceFilesTests(unittest.TestCase):
+    def test_modem_manager_never_opens_a_known_key(self):
+        rules = (HERE / "udev" / "90-elise-zigbee.rules").read_text(encoding="utf-8")
+        for model in MODELS["models"]:
+            for rule in model["match"].get("usb", []):
+                with self.subTest(model["id"]):
+                    wanted = f'ATTRS{{idVendor}}=="{rule["vid"]}", ATTRS{{idProduct}}=="{rule["pid"]}"'
+                    self.assertIn(wanted, rules)
+
     def test_service_unit_is_hardened_and_runs_the_agent(self):
         unit = (HERE / "systemd" / "elise-zigbee-agent.service").read_text(encoding="utf-8")
         self.assertIn("ExecStart=/usr/lib/elise/elise-zigbee-agent.py", unit)

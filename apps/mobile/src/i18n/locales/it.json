@@ -1576,6 +1576,8 @@
     "pairingInProgress": "Abbinamento in corso",
     "pairingRejected": "L’abbinamento è stato rifiutato",
     "pairingRejectedText": "La box non è riuscita ad aprire l’abbinamento Zigbee.",
+    "pairingInterrupted": "La connessione si è interrotta",
+    "pairingInterruptedText": "Élise ha visto il sensore, ma non è riuscita a completare la connessione. Lo avvicini alla box, controlli la batteria, lo rimetta in modalità abbinamento e riavvii la ricerca.",
     "power": "Alimentazione",
     "practical": "Info pratiche",
     "preparation": "Preparazione",
@@ -1630,6 +1632,8 @@
     "whereWillYouInstallIt": "Dove desidera installarlo?",
     "whichRoom": "In quale stanza?",
     "wrongTarget": "Questo dispositivo non è adatto alla posizione scelta. Scelga un sensore adatto e riavvii la ricerca.",
+    "otherKindInstalled": "Questo sensore non fornisce «{{categoryLabel}}». Può installarlo comunque: Élise userà le funzioni indicate sopra.",
+    "otherPlaceInstalled": "Questo sensore non è adatto alla posizione scelta. Può installarlo comunque: sarà associato alla stanza.",
     "yourSensorIsReady": "Il Suo sensore è pronto",
     "errors": {
       "noPairingModule": "Per ora la box non trova la sua chiavetta Zigbee. Controlli che sia collegata bene, poi riprovi.",

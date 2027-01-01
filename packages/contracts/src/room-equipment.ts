@@ -234,6 +234,17 @@ const STILL_PRESENCE_MODEL_NAMES = ['SMARTPRESENCESENSORR3', 'MULTIFUNCTIONSMART
 const MOTION_MODELS = new Set(['SNZB-03P', 'SNZB-03', '3RMS16BZ', '3RMS16BZ-NEW', '3RSM0147Z']);
 // Zigbee2MQTT 2.x descriptions, kept for devices recorded before the reference was sent.
 const MOTION_MODEL_NAMES = ['WIRELESSMOTIONSENSOR', 'ZIGBEEPIRSENSOR'];
+// Key fobs and keypads say "presence" when they are in radio range, not when a person is in
+// the room: they never stand for a presence sensor.
+const ARRIVAL_MODEL_NAMES = [
+  'STSPRS251',
+  'STSSPRES001',
+  'KMPCILTAG001',
+  '3450L',
+  'XHK1TC',
+  'XHK1UE',
+  'UEHK2AZ0',
+];
 const BED_OCCUPANCY_MODEL_NAMES = [
   'TS0601BEDPRESENCESENSOR',
   'PRESSURESENSINGSTRAPBEDOCCUPANCYSENSOR',
@@ -249,6 +260,15 @@ export function isBedOccupancySensorModel(model: string | null | undefined): boo
   return BED_OCCUPANCY_MODEL_NAMES.some((name) => normalizedModel.includes(name));
 }
 
+function isKnownMotionModel(model: string | null | undefined): boolean {
+  const reference = model?.trim().toUpperCase() ?? '';
+  const normalizedModel = reference.replace(/[^A-Z0-9]/g, '');
+  return (
+    MOTION_MODELS.has(reference) ||
+    MOTION_MODEL_NAMES.some((name) => normalizedModel.includes(name))
+  );
+}
+
 export type CategoryDevice = { model: string | null; capabilities: Array<{ capability: string }> };
 
 export function presenceCapabilityForDevice(
@@ -256,9 +276,7 @@ export function presenceCapabilityForDevice(
   model: string | null | undefined,
 ): string {
   if (capability !== 'occupancy') return capability;
-  return deviceSupportsCategory({ model: model ?? null, capabilities: [{ capability }] }, 'motion')
-    ? 'motion'
-    : capability;
+  return isKnownMotionModel(model) ? 'motion' : capability;
 }
 
 export function deviceSupportsCategory(
@@ -271,18 +289,23 @@ export function deviceSupportsCategory(
   const stillPresenceModel =
     STILL_PRESENCE_MODELS.has(model) ||
     STILL_PRESENCE_MODEL_NAMES.some((name) => normalizedModel.includes(name));
-  const motionModel =
-    MOTION_MODELS.has(model) || MOTION_MODEL_NAMES.some((name) => normalizedModel.includes(name));
+  const motionModel = isKnownMotionModel(model);
   // Shower activity is inferred from the humidity rise. A leak detector is
   // deliberately not accepted: it must stay dry and reserved for abnormal water.
   if (category === 'shower') return values.has('humidity');
   if (category === 'presence')
     return (
       !motionModel &&
+      !ARRIVAL_MODEL_NAMES.some((name) => normalizedModel.includes(name)) &&
       (values.has('person_presence') || (stillPresenceModel && values.has('occupancy')))
     );
+  // Zigbee2MQTT reports almost every motion detector as occupancy, whatever its brand: a
+  // model Élise does not know is a motion sensor, unless it watches a bed or still presence.
   if (category === 'motion')
-    return values.has('motion') || (motionModel && values.has('occupancy'));
+    return (
+      values.has('motion') ||
+      (values.has('occupancy') && !stillPresenceModel && !isBedOccupancySensorModel(model))
+    );
   if (category === 'contact') return values.has('contact') || values.has('dry_contact');
   if (category === 'bed')
     return (

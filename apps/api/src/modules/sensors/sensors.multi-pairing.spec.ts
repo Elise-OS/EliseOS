@@ -103,6 +103,8 @@ function fakeHub(options: {
   joined: () => string[];
   failedInterviews?: () => string[];
   latestJoinAt?: () => Date | null;
+  interviews?: () => Array<{ identifier: string; at: Date; supported: boolean }>;
+  announced?: () => Array<{ identifier: string; at: Date }>;
 }) {
   const { devices, sensors, sessions } = options;
   let created = 0;
@@ -221,6 +223,8 @@ function fakeHub(options: {
     zigbeeDevicesJoinedSince: vi.fn(() => options.joined()),
     zigbeeInterviewFailedSince: vi.fn(() => (options.failedInterviews?.() ?? []).length > 0),
     zigbeeInterviewFailedDevicesSince: vi.fn(() => options.failedInterviews?.() ?? []),
+    zigbeeInterviewsSince: vi.fn(() => options.interviews?.() ?? []),
+    zigbeeDevicesAnnouncedSince: vi.fn(() => options.announced?.() ?? []),
     zigbeeLatestJoinAt: vi.fn(() => options.latestJoinAt?.() ?? null),
     isZigbeeDeviceJoined: vi.fn(() => true),
     setZigbeePairing: vi.fn(),
@@ -445,5 +449,125 @@ describe('several sensors paired during one search', () => {
       status: 'FAILED',
       errorCode: 'INTERVIEW_FAILED',
     });
+  });
+});
+
+describe('sensors outside the catalogue and sensors already known to the key', () => {
+  const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
+  const silent = (sensors: FakeSensor[]) =>
+    sensors.map((sensor) => ({ ...sensor, lastSeenAt: new Date('2026-01-01T00:00:00.000Z') }));
+  const interviewed = (identifier: string, seconds: number, supported = true) => ({
+    identifier,
+    at: ago(seconds),
+    supported,
+  });
+
+  it('offers a closed door sensor that says nothing until it is opened', async () => {
+    const door = zigbeeDevice('door', '0xa1', 'MCCGQ11LM', ['contact', 'battery'], 30);
+    let seconds = 5;
+    const { service } = fakeHub({
+      devices: [door.device],
+      sensors: silent(door.sensors),
+      sessions: [waitingSession()],
+      joined: () => ['0xa1'],
+      interviews: () => [interviewed('0xa1', seconds)],
+    });
+    await expect(service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'WAITING_FOR_DEVICE',
+    });
+    seconds = 11;
+    await expect(service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'DEVICE_FOUND',
+      detectedDevice: { id: 'door' },
+    });
+  });
+
+  it('waits a moment for every reading of a device that was just described', async () => {
+    const climate = zigbeeDevice('climate', '0xa1', 'WSDCGQ11LM', ['temperature'], 30);
+    let seconds = 1;
+    const { service } = fakeHub({
+      devices: [climate.device],
+      sensors: climate.sensors,
+      sessions: [waitingSession()],
+      joined: () => ['0xa1'],
+      interviews: () => [interviewed('0xa1', seconds)],
+    });
+    await expect(service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'WAITING_FOR_DEVICE',
+    });
+    seconds = 4;
+    await expect(service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'DEVICE_FOUND',
+    });
+  });
+
+  it('offers again a sensor left uninstalled by an earlier attempt', async () => {
+    const left = zigbeeDevice('left', '0xa1', 'E2134', ['occupancy'], 0, {
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    const options = {
+      devices: [left.device],
+      sensors: left.sensors,
+      joined: () => [],
+    };
+    // Nothing shows it is the one the person holds: it stays out.
+    const without = fakeHub({ ...options, sessions: [waitingSession()] });
+    await expect(without.service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'WAITING_FOR_DEVICE',
+    });
+    const back = fakeHub({
+      ...options,
+      sessions: [waitingSession()],
+      announced: () => [{ identifier: '0xa1', at: ago(2) }],
+    });
+    await expect(back.service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'DEVICE_FOUND',
+      detectedDevice: { id: 'left' },
+    });
+  });
+
+  it('shows an installed sensor that was reset only when the search ends with nothing else', async () => {
+    const known = zigbeeDevice('known', '0xb1', 'SNZB-03P', ['motion'], 0, {
+      roomId: ROOM.id,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    const session = waitingSession();
+    const { service } = fakeHub({
+      devices: [known.device],
+      sensors: known.sensors,
+      sessions: [session],
+      joined: () => [],
+      announced: () => [{ identifier: '0xb1', at: ago(20) }],
+    });
+    await expect(service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'WAITING_FOR_DEVICE',
+    });
+    session.expiresAt = ago(1);
+    await expect(service.onboarding('user-1', 'search-1')).resolves.toMatchObject({
+      status: 'DEVICE_FOUND',
+      detectedDevice: { id: 'known', room: { id: ROOM.id } },
+    });
+  });
+
+  it('says quickly that a device cannot be read, without blaming a slow bridge', async () => {
+    const answer = (seconds: number, supported: boolean, devices: FakeDevice[] = []) =>
+      fakeHub({
+        devices,
+        sensors: [],
+        sessions: [waitingSession()],
+        joined: () => ['0xc1'],
+        interviews: () => [interviewed('0xc1', seconds, supported)],
+      }).service.onboarding('user-1', 'search-1');
+
+    await expect(answer(10, false)).resolves.toMatchObject({ status: 'WAITING_FOR_DEVICE' });
+    await expect(answer(31, false)).resolves.toMatchObject({
+      status: 'EXPIRED',
+      errorCode: 'UNSUPPORTED_DEVICE',
+      connection: { deviceDetected: true },
+    });
+    // Zigbee2MQTT knows the model but Home Assistant has not listed it: keep waiting.
+    await expect(answer(31, true)).resolves.toMatchObject({ status: 'WAITING_FOR_DEVICE' });
+    const empty = zigbeeDevice('empty', '0xc1', 'Unknown', [], 30).device;
+    await expect(answer(31, true, [empty])).resolves.toMatchObject({ status: 'EXPIRED' });
   });
 });

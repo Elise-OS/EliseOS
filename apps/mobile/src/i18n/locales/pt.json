@@ -1834,6 +1834,8 @@
     "pairingInProgress": "Emparelhamento em curso",
     "pairingRejected": "O emparelhamento foi recusado",
     "pairingRejectedText": "A box não conseguiu abrir o emparelhamento Zigbee.",
+    "pairingInterrupted": "A ligação foi interrompida",
+    "pairingInterruptedText": "A Élise viu o sensor, mas não conseguiu concluir a ligação. Aproxime-o da box, verifique a pilha, volte a colocá-lo em modo de emparelhamento e pesquise novamente.",
     "power": "Alimentação",
     "practical": "Prático",
     "preparation": "Preparação",
@@ -1890,6 +1892,8 @@
     "whereWillYouInstallIt": "Onde pretende instalá-lo?",
     "whichRoom": "Em que divisão?",
     "wrongTarget": "Este dispositivo não é adequado à localização escolhida. Escolha um sensor adequado e repita a pesquisa.",
+    "otherKindInstalled": "Este sensor não fornece «{{categoryLabel}}». Pode instalá-lo na mesma: a Élise usará as funções indicadas acima.",
+    "otherPlaceInstalled": "Este sensor não é adequado ao local escolhido. Pode instalá-lo na mesma: ficará associado à divisão.",
     "yourSensorIsReady": "O seu sensor está pronto",
     "queue": {
       "previousInstalled": "{{name}} está instalado em {{room}}. Eis o aparelho seguinte encontrado na mesma pesquisa.",

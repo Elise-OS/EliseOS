@@ -149,7 +149,8 @@ L’interface est entièrement responsive et disponible en français, anglais, e
 ### Maison et compatibilité
 
 - **Tout appareil exposé à Home Assistant** : Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
-- Détection automatique de la clé Zigbee (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
+- Clé Zigbee prête dès qu’on la branche : Élise trouve le pilote et les réglages (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
+- Capteur absent de la liste ? « Mon modèle n’est pas dans la liste » lance une recherche, montre ce que le capteur sait mesurer, puis l’installe.
 - Entités inconnues visibles et associables à une capacité bornée (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`), sans code spécifique au modèle.
 - Logement décrit en trois questions, sur ordinateur ou sur téléphone : les pièces, les passages entre elles, les capteurs. Rien à dessiner.
 

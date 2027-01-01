@@ -34,6 +34,8 @@ CAPABILITIES = {
     ("binary_sensor", "vibration"): "vibration",
     ("sensor", "carbon_dioxide"): "co2",
     ("sensor", "volatile_organic_compounds"): "voc",
+    # Same reading, for sensors that give it in ppb or ppm.
+    ("sensor", "volatile_organic_compounds_parts"): "voc",
     ("sensor", "pm25"): "pm25",
     ("sensor", "aqi"): "air_quality",
     ("sensor", "illuminance"): "illuminance",
@@ -57,6 +59,14 @@ def capability(entity_id: str, device_class: str | None) -> str | None:
     # ``*_action`` without a Home Assistant device_class.
     if domain == "event" and entity_id.lower().endswith("_action"):
         return "button"
+    # Zigbee2MQTT gives radars (``presence``) and motion detectors (``occupancy``) the same
+    # Home Assistant class. Only the name of the reading tells that a radar sees a still person.
+    if (
+        domain == "binary_sensor"
+        and device_class == "occupancy"
+        and entity_id.lower().endswith("_presence")
+    ):
+        return "person_presence"
     return CAPABILITIES.get((domain, device_class or ""))
 
 

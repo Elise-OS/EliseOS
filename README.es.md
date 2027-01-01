@@ -149,7 +149,8 @@ La interfaz es totalmente adaptable a cualquier pantalla y está disponible en f
 ### Casa y compatibilidad
 
 - **Cualquier dispositivo expuesto a Home Assistant**: Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
-- Detección automática del adaptador Zigbee (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
+- Adaptador Zigbee listo en cuanto se conecta: Élise encuentra el controlador y los ajustes (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
+- ¿El sensor no está en la lista? «Mi modelo no está en la lista» inicia una búsqueda, muestra lo que el sensor puede medir y lo instala.
 - Las entidades desconocidas son visibles y pueden asociarse a una capacidad acotada (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`), sin código específico para cada modelo.
 - Vivienda descrita en tres preguntas, en el ordenador o en el teléfono: las estancias, los pasos entre ellas y los sensores. Nada que dibujar.
 

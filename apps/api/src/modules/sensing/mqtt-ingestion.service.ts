@@ -27,6 +27,9 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
   private readonly zigbeePairingJoins = new Map<string, Date>();
   private zigbeePairingUntil = 0;
   private readonly zigbeeInterviewFailures = new Map<string, Date>();
+  private readonly zigbeeInterviewSuccesses = new Map<string, { at: Date; supported: boolean }>();
+  /** Devices Zigbee2MQTT already knew, that showed up again during a search. */
+  private readonly zigbeePairingAnnounces = new Map<string, Date>();
   private eventIngestion = Promise.resolve();
   private waitingInventory: { payload: unknown } | null = null;
   private storingInventory = false;
@@ -154,12 +157,26 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
       if (topic === 'zigbee2mqtt/bridge/event') {
         const event = parsed as {
           type?: unknown;
-          data?: { ieee_address?: unknown; status?: unknown };
+          data?: { ieee_address?: unknown; status?: unknown; supported?: unknown };
         };
+        const searching = this.zigbeePairingUntil > Date.now();
         if (event.type === 'device_joined' && typeof event.data?.ieee_address === 'string') {
           const identifier = event.data.ieee_address.toLowerCase();
           this.zigbeePairingJoins.set(identifier, new Date());
           this.zigbeeInterviewFailures.delete(identifier);
+          this.zigbeeInterviewSuccesses.delete(identifier);
+        } else if (
+          event.type === 'device_interview' &&
+          event.data?.status === 'started' &&
+          typeof event.data.ieee_address === 'string'
+        ) {
+          // A device left half-paired by an earlier attempt is interviewed again without a new
+          // "device_joined": for the search in progress, it has just joined.
+          const identifier = event.data.ieee_address.toLowerCase();
+          if (searching && !this.zigbeePairingJoins.has(identifier))
+            this.zigbeePairingJoins.set(identifier, new Date());
+          this.zigbeeInterviewFailures.delete(identifier);
+          this.zigbeeInterviewSuccesses.delete(identifier);
         } else if (
           event.type === 'device_interview' &&
           event.data?.status === 'failed' &&
@@ -171,7 +188,12 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
           event.data?.status === 'successful' &&
           typeof event.data.ieee_address === 'string'
         ) {
-          this.zigbeeInterviewFailures.delete(event.data.ieee_address.toLowerCase());
+          const identifier = event.data.ieee_address.toLowerCase();
+          this.zigbeeInterviewFailures.delete(identifier);
+          this.zigbeeInterviewSuccesses.set(identifier, {
+            at: new Date(),
+            supported: event.data.supported !== false,
+          });
         } else if (event.type === 'device_leave' && typeof event.data?.ieee_address === 'string') {
           this.joinedZigbeeDevices.delete(event.data.ieee_address.toLowerCase());
           void this.equipment
@@ -183,6 +205,8 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
           event.type === 'device_announce' &&
           typeof event.data?.ieee_address === 'string'
         ) {
+          if (searching)
+            this.zigbeePairingAnnounces.set(event.data.ieee_address.toLowerCase(), new Date());
           // A steady occupancy value may not emit a new HA state_changed event after rejoin.
           // Refresh the current HA inventory so its availability is restored.
           if (this.rejoinedDeviceInventoryTimer) clearTimeout(this.rejoinedDeviceInventoryTimer);
@@ -406,6 +430,34 @@ export class MqttIngestionService implements OnModuleInit, OnModuleDestroy {
       if (joinedAt.getTime() < cutoff) this.zigbeePairingJoins.delete(identifier);
     }
     return [...this.zigbeePairingJoins.keys()];
+  }
+
+  /** Devices fully described since `startedAt`, and whether Zigbee2MQTT knows their model. */
+  public zigbeeInterviewsSince(
+    startedAt: Date,
+  ): Array<{ identifier: string; at: Date; supported: boolean }> {
+    const cutoff = startedAt.getTime();
+    for (const [identifier, { at }] of this.zigbeeInterviewSuccesses) {
+      if (at.getTime() < cutoff) this.zigbeeInterviewSuccesses.delete(identifier);
+    }
+    return [...this.zigbeeInterviewSuccesses].map(([identifier, interview]) => ({
+      identifier,
+      ...interview,
+    }));
+  }
+
+  /**
+   * Devices that came back during the search without joining again: Zigbee2MQTT already had
+   * them (an installation given up earlier, or an installed sensor that was reset).
+   */
+  public zigbeeDevicesAnnouncedSince(startedAt: Date): Array<{ identifier: string; at: Date }> {
+    const cutoff = startedAt.getTime();
+    for (const [identifier, at] of this.zigbeePairingAnnounces) {
+      if (at.getTime() < cutoff) this.zigbeePairingAnnounces.delete(identifier);
+    }
+    return [...this.zigbeePairingAnnounces]
+      .filter(([identifier]) => !this.zigbeePairingJoins.has(identifier))
+      .map(([identifier, at]) => ({ identifier, at }));
   }
 
   public zigbeeInterviewFailedSince(startedAt: Date): boolean {

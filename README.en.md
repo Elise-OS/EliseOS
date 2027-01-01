@@ -147,7 +147,8 @@ A calm screen, readable from the sofa: message of the day, clock, weather, appoi
 ### Home and compatibility
 
 - **Any device exposed to Home Assistant**: Zigbee (Zigbee2MQTT), Z-Wave, Matter, Wi-Fi, Bluetooth…
-- Automatic Zigbee adapter detection (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
+- Zigbee adapter ready as soon as it is plugged in: Élise finds the driver and settings (Silicon Labs, Texas Instruments, ZiGate, deCONZ, ZBOSS).
+- Sensor not on the list? “My model is not listed” starts a search, shows what the sensor can measure, then installs it.
 - Unknown entities stay visible and can be mapped to a bounded capability (`ON_OFF`, `OPEN_CLOSED`, `NUMERIC`, `EVENT_ACTION`) without model-specific code.
 - Home described in three questions, on a computer or a phone: the rooms, how they connect, the sensors. Nothing to draw.
 

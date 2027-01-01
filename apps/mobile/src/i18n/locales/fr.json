@@ -1574,6 +1574,8 @@
     "pairingInProgress": "Appairage en cours",
     "pairingRejected": "L’association a été refusée",
     "pairingRejectedText": "La box n’a pas pu ouvrir l’association Zigbee.",
+    "pairingInterrupted": "La connexion s’est interrompue",
+    "pairingInterruptedText": "Élise a vu le capteur, mais n’a pas pu terminer la connexion. Rapprochez-le de la box, vérifiez sa pile, remettez-le en mode association puis relancez la recherche.",
     "power": "Alimentation",
     "practical": "Pratique",
     "preparation": "Préparation",
@@ -1626,6 +1628,8 @@
     "whereWillYouInstallIt": "Où souhaitez-vous l’installer ?",
     "whichRoom": "Dans quelle pièce ?",
     "wrongTarget": "Cet appareil ne convient pas à l’emplacement choisi. Choisissez un capteur adapté puis relancez la recherche.",
+    "otherKindInstalled": "Ce capteur ne fournit pas « {{categoryLabel}} ». Vous pouvez l’installer quand même : Élise utilisera les fonctions indiquées ci-dessus.",
+    "otherPlaceInstalled": "Ce capteur ne convient pas à l’emplacement choisi. Vous pouvez l’installer quand même : il sera rattaché à la pièce.",
     "yourSensorIsReady": "Votre capteur est prêt",
     "errors": {
       "noPairingModule": "La box ne trouve pas sa clé Zigbee pour le moment. Vérifiez qu’elle est bien branchée, puis réessayez.",

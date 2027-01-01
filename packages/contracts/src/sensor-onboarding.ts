@@ -77,6 +77,10 @@ export const deviceLooksUnsupported = (device: { capabilities: Array<{ capabilit
     ({ capability }) => !['battery', 'signal_strength', 'voltage', 'unknown'].includes(capability),
   );
 
+/** The hub saw a sensor but never finished talking with it: ask to bring it closer and retry. */
+export const pairingWasInterrupted = (session: { errorCode?: string | null | undefined }) =>
+  session.errorCode === 'INTERVIEW_FAILED';
+
 /** Name proposals, best first, without duplicates. */
 export function pairingNameSuggestions(parts: {
   productName?: string | undefined;
@@ -118,8 +122,9 @@ export const pendingDeviceCount = (
  * The person came for one kind of sensor (a category, a precise target, a product): that
  * intent belongs to the first device of the search that fits it. Every other device found
  * by the same search is named and placed as a plain sensor, so another model joined at the
- * same time never blocks the queue. With a single device, the intent always applies (and a
- * mismatch is reported as before).
+ * same time never blocks the queue. With a single device, the intent applies (and a mismatch
+ * is reported), except when no product was chosen: an unlisted model is discovered by the
+ * search, so it is installed with the functions it really has instead of being refused.
  */
 export function pairingIntentApplies(
   device: DeviceLike,
@@ -134,7 +139,7 @@ export function pairingIntentApplies(
   },
 ) {
   if (options.intentUsed) return false;
-  if (!options.severalDevices) return true;
+  if (!options.severalDevices && options.product) return true;
   const { mismatch, wrongTarget } = pairingProblems(device, options);
   if (mismatch || wrongTarget) return false;
   return !options.product || productMatchesDetectedModel(options.product, device.model) !== false;

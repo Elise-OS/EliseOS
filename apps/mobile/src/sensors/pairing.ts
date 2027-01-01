@@ -2,6 +2,7 @@ import {
   SENSOR_POLL_MS,
   SENSOR_POLL_RETRY_MS,
   isActiveOnboardingStatus,
+  pairingWasInterrupted,
   searchTimedOut,
   secondsUntil,
   type SensorErrorCode,
@@ -28,7 +29,7 @@ export type PairingApi = {
 
 export type PairingPhase = 'LOADING' | 'PREPARE' | 'SEARCH' | 'FOUND' | 'DONE';
 export type PairingFailure = {
-  reason: 'TIMEOUT' | 'REJECTED' | 'CANCELLED' | 'UNSUPPORTED';
+  reason: 'TIMEOUT' | 'REJECTED' | 'INTERRUPTED' | 'CANCELLED' | 'UNSUPPORTED';
   message?: string | null | undefined;
 };
 /** What went wrong, without wording: the screen picks the translated text. */
@@ -183,7 +184,11 @@ export class PairingController {
       if (next.status === 'DEVICE_FOUND' && next.detectedDevice) return this.adopt(next);
       this.set({ session: next });
       if (next.status === 'FAILED')
-        return this.fail({ reason: 'REJECTED', message: next.errorMessage });
+        return this.fail(
+          pairingWasInterrupted(next)
+            ? { reason: 'INTERRUPTED' }
+            : { reason: 'REJECTED', message: next.errorMessage },
+        );
       if (next.status === 'EXPIRED')
         return this.fail({ reason: this.deviceSeen ? 'UNSUPPORTED' : 'TIMEOUT' });
       if (next.status === 'CANCELLED' || next.status === 'COMPLETED')

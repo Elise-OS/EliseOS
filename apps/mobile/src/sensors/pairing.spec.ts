@@ -228,6 +228,17 @@ describe('pairing controller: while searching', () => {
     expect(controller.getState().failure).toEqual({ reason: 'REJECTED', message: 'refused' });
   });
 
+  it('tells an interrupted connection apart from a refused pairing', async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValue(session({ status: 'FAILED', errorCode: 'INTERVIEW_FAILED' }));
+    const { controller } = setup({ get });
+    await controller.init();
+    await controller.start();
+    await advance(1300);
+    expect(controller.getState().failure).toEqual({ reason: 'INTERRUPTED' });
+  });
+
   it('reports a search replaced by another phone as stopped', async () => {
     const get = vi.fn().mockResolvedValue(session({ status: 'CANCELLED' }));
     const { controller } = setup({ get });

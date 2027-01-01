@@ -1576,6 +1576,8 @@
     "pairingInProgress": "Emparejamiento en curso",
     "pairingRejected": "Se rechazó la vinculación",
     "pairingRejectedText": "La caja no pudo abrir la vinculación Zigbee.",
+    "pairingInterrupted": "La conexión se ha interrumpido",
+    "pairingInterruptedText": "Élise ha visto el sensor, pero no ha podido terminar la conexión. Acérquelo a la caja, compruebe la pila, vuelva a ponerlo en modo de vinculación y reinicie la búsqueda.",
     "power": "Alimentación",
     "practical": "Práctico",
     "preparation": "Preparación",
@@ -1630,6 +1632,8 @@
     "whereWillYouInstallIt": "¿Dónde desea instalarlo?",
     "whichRoom": "¿En qué estancia?",
     "wrongTarget": "Este aparato no es adecuado para el lugar elegido. Elija un sensor adecuado y vuelva a buscar.",
+    "otherKindInstalled": "Este sensor no ofrece «{{categoryLabel}}». Puede instalarlo de todos modos: Élise utilizará las funciones indicadas arriba.",
+    "otherPlaceInstalled": "Este sensor no es adecuado para el lugar elegido. Puede instalarlo de todos modos: quedará asociado a la habitación.",
     "yourSensorIsReady": "Su sensor está listo",
     "errors": {
       "noPairingModule": "La caja no encuentra su llave Zigbee por ahora. Compruebe que está bien conectada y vuelva a intentarlo.",

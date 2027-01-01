@@ -235,7 +235,7 @@ export function SensorPairingFlow({
     if (state.phase !== 'FOUND' || !device) return;
     setName(product ? productTexts(product).name : device.name);
     if (category === 'bed' && isBedOccupancySensorModel(device.model)) setOccupiedWhen('OPEN');
-    if (state.queue.installed > 0) setOpeningType(intent ? (contactRole ?? '') : '');
+    if (!intent || state.queue.installed > 0) setOpeningType(intent ? (contactRole ?? '') : '');
     // One default name per detected sensor, not per refresh of the session.
   }, [state.phase, sessionId]);
 
@@ -255,6 +255,11 @@ export function SensorPairingFlow({
     ? pairingProblems(device, { category, targetType: target?.type })
     : { mismatch: false, wrongTarget: false };
   const unsupported = !!device && deviceLooksUnsupported(device);
+  // Not the kind the person came for: it is installed with what it really measures.
+  const other =
+    !!device && !intent && !unsupported && pending === 0 && state.queue.installed === 0
+      ? pairingProblems(device, { category: categoryChoice, targetType: initialTarget?.type })
+      : { mismatch: false, wrongTarget: false };
   const canFinish =
     !!device &&
     !unsupported &&
@@ -435,6 +440,16 @@ export function SensorPairingFlow({
         {!mismatch && wrongTarget ? (
           <SetupNotice tone="danger">{t('sensorSetup.wrongTarget')}</SetupNotice>
         ) : null}
+        {other.mismatch && categoryChoice ? (
+          <SetupNotice tone="warning">
+            {t('sensorSetup.otherKindInstalled', {
+              categoryLabel: sensorCategoryLabel(categoryChoice),
+            })}
+          </SetupNotice>
+        ) : null}
+        {!other.mismatch && other.wrongTarget ? (
+          <SetupNotice tone="warning">{t('sensorSetup.otherPlaceInstalled')}</SetupNotice>
+        ) : null}
         {modelMatch === false ? (
           <SetupNotice tone="warning">
             {t('sensorSetup.differentModelDetectedYouSelected', {
@@ -538,20 +553,24 @@ export function SensorPairingFlow({
           title={
             failure.reason === 'REJECTED'
               ? t('sensorSetup.pairingRejected')
-              : failure.reason === 'CANCELLED'
-                ? t('sensorSetup.searchStopped')
-                : failure.reason === 'UNSUPPORTED'
-                  ? t('sensorSetup.unsupportedTitle')
-                  : t('sensorSetup.noSensorFound')
+              : failure.reason === 'INTERRUPTED'
+                ? t('sensorSetup.pairingInterrupted')
+                : failure.reason === 'CANCELLED'
+                  ? t('sensorSetup.searchStopped')
+                  : failure.reason === 'UNSUPPORTED'
+                    ? t('sensorSetup.unsupportedTitle')
+                    : t('sensorSetup.noSensorFound')
           }
           subtitle={
             failure.reason === 'REJECTED'
               ? (failure.message ?? t('sensorSetup.pairingRejectedText'))
-              : failure.reason === 'CANCELLED'
-                ? t('sensorSetup.searchStoppedText')
-                : failure.reason === 'UNSUPPORTED'
-                  ? t('sensorSetup.unsupportedText')
-                  : t('sensorSetup.noDeviceFoundYouCan')
+              : failure.reason === 'INTERRUPTED'
+                ? t('sensorSetup.pairingInterruptedText')
+                : failure.reason === 'CANCELLED'
+                  ? t('sensorSetup.searchStoppedText')
+                  : failure.reason === 'UNSUPPORTED'
+                    ? t('sensorSetup.unsupportedText')
+                    : t('sensorSetup.noDeviceFoundYouCan')
           }
           hero={
             <HeroIcon warning>

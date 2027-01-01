@@ -57,6 +57,18 @@ class RealZigbeePayloadTests(unittest.TestCase):
     def test_sonoff_snzb_06p_presence(self):
         self.assertEqual(mapping.payload("occupancy", "off", {}), {"active": False})
 
+    def test_radar_and_motion_detector_are_told_apart(self):
+        # Zigbee2MQTT sends both with the "occupancy" class; the reading name differs.
+        self.assertEqual(
+            mapping.capability("binary_sensor.0x54ef4410001_presence", "occupancy"), "person_presence"
+        )
+        self.assertEqual(
+            mapping.capability("binary_sensor.0x54ef4410001_occupancy", "occupancy"), "occupancy"
+        )
+
+    def test_voc_in_parts_is_an_air_quality_reading(self):
+        self.assertEqual(mapping.capability("sensor.air_voc", "volatile_organic_compounds_parts"), "voc")
+
     def test_third_reality_plug_measurements(self):
         self.assertEqual(mapping.payload("power", 43.2, {"unit_of_measurement": "W"})["value"], 43.2)
         self.assertEqual(mapping.payload("energy", 1.84, {"unit_of_measurement": "kWh"})["value"], 1.84)

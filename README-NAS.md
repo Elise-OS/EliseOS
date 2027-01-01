@@ -305,7 +305,7 @@ test -e "$adapter" && docker compose up -d zigbee2mqtt
 ```
 
 La détection reconnaît notamment les familles Texas Instruments (`zstack`), Silicon Labs
-(`ember`), ConBee (`deconz`), ZiGate et ZBOSS. Lorsqu'une seule clé inconnue est branchée,
+(`ember`), ConBee (`deconz`), ZiGate et ZBOSS, avec leur débit et leur contrôle de flux. Lorsqu'une seule clé inconnue est branchée,
 le pilote est confié à l'auto-détection native de Zigbee2MQTT. Si plusieurs ports série sont
 présents, l'installation s'arrête avant toute suppression et demande un choix explicite.
 

@@ -15,6 +15,8 @@ import {
   searchTimedOut,
   secondsUntil,
   sensorErrorCode,
+  deviceSupportsCategory,
+  pairingWasInterrupted,
 } from '../dist/index.js';
 
 const device = (...capabilities) => ({
@@ -101,8 +103,17 @@ test('the chosen kind goes to the device of the search that provides it', () => 
   const contact = device('contact');
   const motion = device('motion');
   const alone = { category: 'motion', severalDevices: false, intentUsed: false };
-  // A single device keeps the choice, so its mismatch is still reported.
-  assert.equal(pairingIntentApplies(contact, alone), true);
+  // A single device of another kind is installed with what it really measures, not refused.
+  assert.equal(pairingIntentApplies(contact, alone), false);
+  assert.equal(pairingIntentApplies(motion, alone), true);
+  // With a chosen product the choice stays, so the mismatch is reported.
+  assert.equal(
+    pairingIntentApplies(contact, {
+      ...alone,
+      product: SENSOR_PRODUCTS.find(({ model }) => model === '3RMS16BZ'),
+    }),
+    true,
+  );
   const several = { ...alone, severalDevices: true };
   assert.equal(pairingIntentApplies(contact, several), false);
   assert.equal(pairingIntentApplies(motion, several), true);
@@ -130,4 +141,32 @@ test('the chosen kind goes to the device of the search that provides it', () => 
     ),
     true,
   );
+});
+
+test('an interrupted interview is told apart from a refused pairing', () => {
+  assert.equal(pairingWasInterrupted({ errorCode: 'INTERVIEW_FAILED' }), true);
+  assert.equal(pairingWasInterrupted({ errorCode: null }), false);
+  assert.equal(pairingWasInterrupted({}), false);
+});
+
+test('a motion detector outside the catalogue can be installed as movement', () => {
+  const occupancy = (model) => ({ model, capabilities: [{ capability: 'occupancy' }] });
+  // IKEA, Aqara, Philips Hue, Tuya, and a device without any model.
+  for (const model of ['E2134', 'RTCGQ11LM', '9290012607', 'TS0202', null]) {
+    assert.equal(deviceSupportsCategory(occupancy(model), 'motion'), true, String(model));
+    assert.equal(deviceSupportsCategory(occupancy(model), 'presence'), false, String(model));
+  }
+  // A radar stays a presence sensor and the bed strap stays a bed sensor.
+  assert.equal(deviceSupportsCategory(occupancy('SNZB-06P'), 'motion'), false);
+  assert.equal(deviceSupportsCategory(occupancy('SNZB-06P'), 'presence'), true);
+  assert.equal(
+    deviceSupportsCategory(occupancy('Pressure sensing strap bed occupancy sensor'), 'motion'),
+    false,
+  );
+});
+
+test('a radar outside the catalogue is a presence sensor, a key fob is not', () => {
+  const presence = (model) => ({ model, capabilities: [{ capability: 'person_presence' }] });
+  assert.equal(deviceSupportsCategory(presence('RTCZCGQ11LM'), 'presence'), true);
+  assert.equal(deviceSupportsCategory(presence('STS-PRS-251'), 'presence'), false);
 });

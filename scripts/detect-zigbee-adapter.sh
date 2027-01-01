@@ -138,7 +138,18 @@ for candidate in "${candidates[@]}"; do
   [[ "$adapter_type" != "auto" ]] && known_candidates+=("$candidate")
 done
 
-if ((${#candidates[@]} == 1)); then
+configured=""
+[[ -n "$ENV_FILE" && -f "$ENV_FILE" ]] \
+  && configured="$(sed -n 's/^ZIGBEE_ADAPTER=//p' "$ENV_FILE" | tail -n 1)"
+
+selected=""
+# The key already in use stays in use: another serial device never takes its place.
+for candidate in "${candidates[@]}"; do
+  [[ "$candidate" == "$configured" ]] && selected="$candidate"
+done
+if [[ -n "$selected" ]]; then
+  :
+elif ((${#candidates[@]} == 1)); then
   selected="${candidates[0]}"
 elif ((${#known_candidates[@]} == 1)); then
   selected="${known_candidates[0]}"
@@ -150,11 +161,18 @@ else
 fi
 
 selected_type="$(classify_adapter "$(basename "$selected")")"
-if [[ "$selected_type" == "auto" && -r "$CACHE_FILE" ]]; then
+# The driver that really started on this key always wins over a guess made from its name.
+if [[ -r "$CACHE_FILE" ]]; then
   cached_type="$(awk -v key="$selected" 'index($0, key "=") == 1 { value = substr($0, length(key) + 2) } END { print value }' "$CACHE_FILE")"
   case "$cached_type" in zstack | ember | deconz | zigate | zboss) selected_type="$cached_type" ;; esac
 fi
 if [[ -n "$ENV_FILE" ]]; then
+  if [[ "$selected" != "$configured" ]]; then
+    # The speed and flow control of the previous key mean nothing for this one.
+    for key in ZIGBEE_BAUDRATE ZIGBEE_RTSCTS; do
+      ! grep -q "^$key=" "$ENV_FILE" 2>/dev/null || set_env_value "$ENV_FILE" "$key" ""
+    done
+  fi
   set_env_value "$ENV_FILE" ZIGBEE_ADAPTER_MODE auto
   set_env_value "$ENV_FILE" ZIGBEE_ADAPTER "$selected"
   set_env_value "$ENV_FILE" ZIGBEE_ADAPTER_TYPE "$selected_type"

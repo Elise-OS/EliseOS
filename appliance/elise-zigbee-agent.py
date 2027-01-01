@@ -9,7 +9,8 @@ automatic rollback.  It never runs a command received from the API: requests
 carry a port, a technology, a speed and a flag, all validated here.
 
 `elise-zigbee-agent.py auto` is called by `elise-zigbee-setup` (boot and udev):
-it installs a key on its own only when the answer is certain.
+it installs a key on its own, asking the key itself (read-only) which technology it
+speaks when its USB name does not settle it.  Zigbee2MQTT then has to start on it.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import termios
@@ -49,6 +51,14 @@ Z2M_DATA_DIR_OVERRIDE = os.environ.get("ELISE_ZIGBEE_DATA_DIR")
 COMPOSE_PROJECT = "elise-os"
 VERIFY_SECONDS = int(os.environ.get("ELISE_ZIGBEE_VERIFY_SECONDS", "120"))
 POLL_SECONDS = float(os.environ.get("ELISE_ZIGBEE_POLL_SECONDS", "3"))
+# A key just plugged can be held for a few seconds by another service of the box.
+BUSY_WAIT_SECONDS = float(os.environ.get("ELISE_ZIGBEE_BUSY_WAIT_SECONDS", "40"))
+# Longest wait of the plug detection for an install started in the app.
+LOCK_WAIT_SECONDS = float(os.environ.get("ELISE_ZIGBEE_LOCK_WAIT_SECONDS", "420"))
+PROBE_READ_SECONDS = float(os.environ.get("ELISE_ZIGBEE_PROBE_READ_SECONDS", "1.5"))
+# Time a Texas Instruments key needs to start once out of its bootloader.
+WAKE_SECONDS = 1.0
+PROBE_SETTLE_SECONDS = float(os.environ.get("ELISE_ZIGBEE_PROBE_SETTLE_SECONDS", "2"))
 BRIDGE_CACHE_SECONDS = 10
 BACKUPS_KEPT = 5
 Z2M_DATA_FILES = ("configuration.yaml", "coordinator_backup.json", "database.db", "state.json")
@@ -601,12 +611,27 @@ class SerialTransport:
             attrs[6][termios.VTIME] = 0
             termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
             termios.tcflush(self.fd, termios.TCIOFLUSH)
-        except Exception:
+        except (OSError, termios.error) as error:
             os.close(self.fd)
-            raise
+            raise OSError(f"Port série inutilisable : {error}") from error
 
     def write(self, data: bytes) -> None:
         os.write(self.fd, data)
+
+    def wake(self) -> None:
+        """Leaves the serial bootloader of Texas Instruments keys, as Zigbee2MQTT does."""
+        self.write(b"\xef")
+        time.sleep(WAKE_SECONDS)
+        self.write(MT_PING)
+        if answers_mt(self.read(min(0.5, PROBE_READ_SECONDS))):
+            return
+        for lines in (0, termios.TIOCM_RTS, 0):
+            try:
+                fcntl.ioctl(self.fd, termios.TIOCMSET, struct.pack("i", lines))
+            except OSError:
+                return
+            time.sleep(0.15)
+        time.sleep(WAKE_SECONDS)
 
     def read(self, timeout: float) -> bytes:
         import select
@@ -671,8 +696,11 @@ def probe_technology(
     port: str,
     technologies: list[str],
     opener: Callable[[str, int], Any] = open_transport,
+    wake: bool = False,
 ) -> dict[str, Any] | None:
-    """Asks the key, read-only, which firmware family answers; None when nothing answers."""
+    """Asks the key, read-only, which firmware family answers; None when nothing answers.
+
+    `wake` first takes a Texas Instruments key out of its serial bootloader."""
     for technology in technologies:
         if technology not in PROBES:
             continue
@@ -683,8 +711,10 @@ def probe_technology(
             except (OSError, ValueError):
                 return None
             try:
+                if wake and technology == "zstack" and hasattr(transport, "wake"):
+                    transport.wake()
                 transport.write(frame() if callable(frame) else frame)
-                reply = transport.read(1.5)
+                reply = transport.read(PROBE_READ_SECONDS)
             except OSError:
                 reply = b""
             finally:
@@ -1310,6 +1340,21 @@ def apply_target(target: dict[str, Any]) -> None:
     )
 
 
+def remember_driver(port: str, technology: str) -> None:
+    """Driver that really started on a key, read by detect-zigbee-adapter.sh at each update."""
+    if port.startswith("tcp://"):
+        return
+    path = status_file("adapters")
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    kept = [line for line in lines if line and not line.startswith(f"{port}=")]
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text("\n".join([*kept, f"{port}={technology}"]) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
 def start_z2m() -> None:
     result = compose("up", "-d", "--no-deps", "--force-recreate", "zigbee2mqtt", timeout=180)
     if result.returncode != 0:
@@ -1364,6 +1409,10 @@ def finish(install: dict[str, Any], state: str, **fields: Any) -> dict[str, Any]
     return save_install(install)
 
 
+def key_reachable(port: str | None) -> bool:
+    return port is not None and (port.startswith("tcp://") or os.path.exists(port))
+
+
 def rollback(install: dict[str, Any], backup_id: str | None, had_key: bool) -> bool:
     """Puts the previous settings back and restarts what ran before; True when it is running again."""
     set_step(install, install["step"] or "restart", "failed")
@@ -1378,7 +1427,8 @@ def rollback(install: dict[str, Any], backup_id: str | None, had_key: bool) -> b
             restore_backup(backup_id)
         install["rolledBack"] = True
         save_install(install)
-        if not had_key:
+        if not had_key or not key_reachable(current_config()["port"]):
+            # No previous key, or it is unplugged: there is nothing to start again.
             return True
         start_z2m()
         healthy, _, _, _ = wait_for_z2m(float(VERIFY_SECONDS))
@@ -1467,8 +1517,14 @@ def run_install(target: dict[str, Any]) -> None:
         coordinator = {k: v for k, v in (bridge or {}).get("coordinator", {}).items() if k != "meta"}
         write_json(
             status_file("current.json"),
-            {"port": target["port"], "modelId": target.get("modelId"), "installedAt": now()},
+            {
+                "port": target["port"],
+                "adapter": target["adapter"],
+                "modelId": target.get("modelId"),
+                "installedAt": now(),
+            },
         )
+        remember_driver(target["port"], target["adapter"])
         BRIDGE_CACHE["value"] = None
         PROBE_CACHE.pop(candidate_id(target["port"]), None)
         finish(install, "SUCCEEDED", coordinator=coordinator or None, errorCode=None, detail=None)
@@ -1657,15 +1713,153 @@ def forget_network(payload: dict[str, Any]) -> dict[str, Any]:
 # -------------------------------------------------------------------------- auto
 
 
+def wait_for_lock(handle: Any) -> bool:
+    """Waits for an install started in the app: a key plugged meanwhile must still be handled."""
+    deadline = time.monotonic() + LOCK_WAIT_SECONDS
+    while True:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(min(POLL_SECONDS, 1))
+
+
+def wait_until_free(device: str) -> bool:
+    """False when another program still holds the port at the end of the wait."""
+    deadline = time.monotonic() + BUSY_WAIT_SECONDS
+    while port_holders(device):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(min(POLL_SECONDS, 1))
+    return True
+
+
+def proven(config: dict[str, Any]) -> bool:
+    """True once Zigbee2MQTT has started on the configured key with the configured driver."""
+    pinned = read_json(status_file("current.json"))
+    return (
+        isinstance(pinned, dict)
+        and pinned.get("port") == config["port"]
+        and pinned.get("adapter", config["adapter"]) == config["adapter"]
+    )
+
+
+def key_works(seconds: float) -> bool:
+    """Waits until the configured key answers through Zigbee2MQTT (its logs may be long gone)."""
+    deadline = time.monotonic() + seconds
+    while True:
+        cid = container_id("zigbee2mqtt")
+        state = container_state(cid)
+        if state == "running":
+            bridge = read_bridge(force=True)
+            if bridge["state"] == "online" and bridge["coordinator"]:
+                return True
+        elif state in ("stopped", "missing") or classify_failure(container_logs(cid)):
+            return False
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(POLL_SECONDS)
+
+
+def ask_key(models: dict[str, Any], candidate: dict[str, Any], patient: bool = True) -> dict[str, Any] | None:
+    """Technology the key answers with: first the likely ones, then every other one."""
+    if not wait_until_free(candidate["device"]):
+        return None
+    technologies = list(dict.fromkeys([o["technology"] for o in candidate["identity"]["options"]] + list(PROBES)))
+    probe = probe_technology(models, candidate["port"], technologies)
+    if probe is None and patient:
+        # Just plugged, the key may still be starting, or wait in its bootloader.
+        time.sleep(PROBE_SETTLE_SECONDS)
+        probe = probe_technology(models, candidate["port"], technologies, wake=True)
+    return probe
+
+
+def choose_key(
+    models: dict[str, Any], candidates: list[dict[str, Any]]
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """The one Zigbee key among the serial devices, with its probe; None when several could be it."""
+    if len(candidates) == 1:
+        return candidates[0], None
+    certain = [c for c in candidates if c["identity"]["confidence"] == "high" and c["identity"]["options"]]
+    if certain:
+        return (certain[0], None) if len(certain) == 1 else (None, None)
+    answers = [(candidate, ask_key(models, candidate)) for candidate in candidates]
+    answers = [(candidate, probe) for candidate, probe in answers if probe]
+    return answers[0] if len(answers) == 1 else (None, None)
+
+
+# A different driver or flow control can only help when the key itself did not answer.
+RETRY_CODES = ("NO_ANSWER", "TIMEOUT", "WRONG_ADAPTER")
+
+
+def try_option(candidate: dict[str, Any], option: dict[str, Any]) -> str | None:
+    """Installs one driver on the key; None when Zigbee2MQTT started, else the failure code."""
+    run_install(
+        {
+            "port": candidate["port"],
+            "kind": "usb",
+            "adapter": option["technology"],
+            "baudrate": option["baudrate"],
+            "rtscts": option["rtscts"],
+            "networkMode": "keep",
+            "modelId": option["modelId"],
+            "modelName": option["modelName"],
+        }
+    )
+    install = load_install()
+    if install["state"] == "SUCCEEDED":
+        # An automatic install stays automatic: a later swap of the key is handled the same way.
+        write_env({"ZIGBEE_ADAPTER_MODE": "auto"})
+        return None
+    return install["errorCode"] or "INTERNAL"
+
+
+def install_key(models: dict[str, Any], candidate: dict[str, Any], probe: dict[str, Any] | None) -> bool:
+    """Brings the key up: its USB name when it is certain, otherwise what the key itself answers."""
+    identity = candidate["identity"]
+    tried: list[tuple[str, int, bool]] = []
+
+    def attempt(option: dict[str, Any]) -> str | None:
+        settings = (option["technology"], option["baudrate"], option["rtscts"])
+        if settings in tried:
+            return "NO_ANSWER"
+        tried.append(settings)
+        return try_option(candidate, option)
+
+    if not wait_until_free(candidate["device"]):
+        return False
+    if probe is None and identity["confidence"] == "high" and identity["options"]:
+        code = attempt(identity["options"][0])
+        if code not in RETRY_CODES:
+            return code is None
+    probe = probe or ask_key(models, candidate)
+    if probe:
+        option = apply_probe(models, identity, probe)["options"][0]
+        options = [option]
+        if option["technology"] == "ember":
+            # Silicon Labs keys exist with and without hardware flow control; the probe cannot tell.
+            options.append({**option, "rtscts": not option["rtscts"]})
+    elif identity["source"] != "generic" and identity["confidence"] in ("high", "ambiguous"):
+        # Known Zigbee key that stays silent: Zigbee2MQTT tells which of its drivers is right.
+        options = identity["options"]
+    else:
+        return False
+    for option in options:
+        code = attempt(option)
+        if code not in RETRY_CODES:
+            return code is None
+    return False
+
+
 def auto() -> int:
-    """Boot / udev entry point: install a key only when no key is configured or the old one is gone."""
+    """Boot / udev entry point: a key plugged on the box works without opening the app."""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     handle = (STATE_DIR / ".lock").open("a+")
     try:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        return 0
-    try:
+        if not wait_for_lock(handle):
+            return 0
         if not ROOT_DIR.joinpath("current").exists() or not ENV_FILE.exists():
             return 0
         try:
@@ -1678,12 +1872,35 @@ def auto() -> int:
         chosen = config["mode"] == "manual" and bool(config["port"])
         if not chosen:
             recover_interrupted()
+            config = current_config()
+        models = load_models()
         status = build_status()
         candidates = [c for c in status["candidates"] if c["kind"] == "usb" and not c["isCurrent"]]
         current = status["current"]
         if current and current["present"]:
             # Docker cannot restart a container whose key was unplugged: it is created again.
             if current["z2m"]["container"] != "running":
+                start_z2m()
+            plugged = next((c for c in status["candidates"] if c["isCurrent"] and c["kind"] == "usb"), None)
+            if chosen or plugged is None or proven(config):
+                return 0
+            # Written at installation from the USB name only: make sure the driver is the right one.
+            if key_works(float(VERIFY_SECONDS)):
+                write_json(
+                    status_file("current.json"),
+                    {
+                        "port": config["port"],
+                        "adapter": config["adapter"],
+                        "modelId": None,
+                        "installedAt": now(),
+                    },
+                )
+                if config["adapter"] in ADAPTERS:
+                    remember_driver(config["port"], config["adapter"])
+                return 0
+            stop_z2m()
+            if not with_install_lock(lambda: install_key(models, plugged, None)):
+                # Nothing better was found: Zigbee2MQTT keeps trying with the former settings.
                 start_z2m()
             return 0
         if current and current["z2m"]["container"] in ("running", "restarting"):
@@ -1694,42 +1911,32 @@ def auto() -> int:
                 pass
         if chosen:
             return 0
-        if len(candidates) != 1:
-            if not candidates and not current:
+        if not candidates:
+            if not current:
                 try:
                     stop_z2m()
                 except (OSError, subprocess.SubprocessError, RuntimeError):
                     pass
             return 0
-        candidate = candidates[0]
-        identity = candidate["identity"]
-        if identity["confidence"] != "high" or not identity["options"] or candidate["busy"]:
-            return 0
-        option = identity["options"][0]
-        if not INSTALL_LOCK.acquire(blocking=False):
-            return 0
-        try:
-            run_install(
-                {
-                    "port": candidate["port"],
-                    "kind": "usb",
-                    "adapter": option["technology"],
-                    "baudrate": option["baudrate"],
-                    "rtscts": option["rtscts"],
-                    "networkMode": "keep",
-                    "modelId": option["modelId"],
-                    "modelName": option["modelName"],
-                }
-            )
-            # An automatic install stays automatic: a later swap of the key is handled the same way.
-            if load_install()["state"] == "SUCCEEDED":
-                write_env({"ZIGBEE_ADAPTER_MODE": "auto"})
-        finally:
-            INSTALL_LOCK.release()
+
+        def install_plugged() -> bool:
+            candidate, probe = choose_key(models, candidates)
+            return candidate is not None and install_key(models, candidate, probe)
+
+        with_install_lock(install_plugged)
         return 0
     finally:
         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
         handle.close()
+
+
+def with_install_lock(work: Callable[[], bool]) -> bool:
+    if not INSTALL_LOCK.acquire(blocking=False):
+        return False
+    try:
+        return work()
+    finally:
+        INSTALL_LOCK.release()
 
 
 # ------------------------------------------------------------------------- HTTP

@@ -37,6 +37,12 @@ import { assignSensorToPlan } from './sensor-assignment';
 const ADMIN_ROLES = rolesFor('configuration:manage');
 const SECONDARY_CAPABILITIES = new Set(['battery', 'signal_strength', 'voltage']);
 const UNUSABLE_ALONE = [...SECONDARY_CAPABILITIES, 'unknown'];
+/** Once a device is described, its readings reach Élise one after the other for a moment. */
+const PAIRING_SETTLE_MS = 3_000;
+/** A closed door or a dry leak sensor may say nothing until it is triggered: stop waiting. */
+const PAIRING_SILENT_MS = 10_000;
+/** Described for this long and still nothing Élise can read: it will not come. */
+const PAIRING_UNSUPPORTED_MS = 30_000;
 const CAPABILITY_DISPLAY_ORDER = new Map([
   ['temperature', 0],
   ['humidity', 1],
@@ -337,7 +343,9 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
       session.expiresAt <= new Date() &&
       ['PENDING', 'WAITING_FOR_DEVICE', 'DEVICE_FOUND'].includes(session.status)
     ) {
+      const returning = await this.installedDeviceBack(home.id, session);
       if (session.protocol === 'zigbee') await this.closeZigbeePairing(home.id);
+      if (returning) return this.sessionView(await this.markDeviceFound(id, returning.id));
       const expired = await this.prisma.sensorOnboardingSession.update({
         where: { id },
         data: { status: 'EXPIRED', errorCode: 'SESSION_EXPIRED' },
@@ -375,21 +383,25 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
       if (device) {
         // Several devices can join during one search: the others wait in `pendingDevices`.
         if (session.protocol === 'zigbee') await this.closeZigbeePairing(home.id);
-        const found = await this.prisma.sensorOnboardingSession.update({
+        return this.sessionView(await this.markDeviceFound(id, device.id));
+      }
+      const interviewing =
+        session.protocol === 'zigbee' && pairedIdentifiers.length > 0
+          ? await this.zigbeeDevicesStillInterviewing(home.id, session, pairedIdentifiers)
+          : [];
+      if (await this.nothingUsableIn(home.id, session, interviewing)) {
+        await this.closeZigbeePairing(home.id);
+        // Every app already explains an ended search that saw a device it cannot read.
+        const ended = await this.prisma.sensorOnboardingSession.update({
           where: { id },
-          data: {
-            status: 'DEVICE_FOUND',
-            step: 'CLASSIFICATION',
-            deviceId: device.id,
-            expiresAt: new Date(Date.now() + 15 * 60_000),
-          },
+          data: { status: 'EXPIRED', errorCode: 'UNSUPPORTED_DEVICE' },
         });
-        return this.sessionView(found);
+        return this.sessionView(ended);
       }
       if (
         session.protocol === 'zigbee' &&
         this.mqtt.zigbeeInterviewFailedSince?.(session.createdAt) &&
-        !(await this.zigbeeDevicesStillInterviewing(home.id, session, pairedIdentifiers)).length
+        !interviewing.length
       ) {
         await this.closeZigbeePairing(home.id);
         const failed = await this.prisma.sensorOnboardingSession.update({
@@ -1085,6 +1097,19 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
     session: Pick<SensorOnboardingSession, 'protocol' | 'createdAt'>,
     pairedIdentifiers: string[],
   ) {
+    const zigbee = session.protocol === 'zigbee';
+    const interviews = zigbee ? (this.mqtt.zigbeeInterviewsSince?.(session.createdAt) ?? []) : [];
+    const announces = zigbee
+      ? (this.mqtt.zigbeeDevicesAnnouncedSince?.(session.createdAt) ?? [])
+      : [];
+    const age = ({ at }: { at: Date }) => Date.now() - at.getTime();
+    const identifiers = (items: Array<{ identifier: string }>) =>
+      items.map(({ identifier }) => identifier);
+    const settling = identifiers(interviews.filter((item) => age(item) < PAIRING_SETTLE_MS));
+    const silent = identifiers(
+      [...interviews, ...announces].filter((item) => age(item) >= PAIRING_SILENT_MS),
+    );
+    const usable = { removedAt: null, capability: { notIn: [...UNUSABLE_ALONE] } };
     return {
       homeId,
       AND: [
@@ -1095,17 +1120,27 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
             ...(pairedIdentifiers.length > 0
               ? [{ networkIdentifier: { in: pairedIdentifiers } }]
               : []),
+            // Already known to Zigbee2MQTT but never installed: an earlier attempt was given up.
+            ...(announces.length > 0
+              ? [{ networkIdentifier: { in: identifiers(announces) }, roomId: null }]
+              : []),
           ],
         },
+        // It reported something during the search, or had time to and stays quiet.
+        {
+          OR: [
+            { sensors: { some: { ...usable, lastSeenAt: { gte: session.createdAt } } } },
+            ...(silent.length > 0 ? [{ networkIdentifier: { in: silent } }] : []),
+          ],
+        },
+        ...(settling.length > 0
+          ? [{ OR: [{ networkIdentifier: null }, { networkIdentifier: { notIn: settling } }] }]
+          : []),
       ],
       // A sensor that only reports its battery or signal is not usable yet: wait for
       // the interview to expose a real measurement before offering it.
       sensors: {
-        some: {
-          removedAt: null,
-          capability: { notIn: [...UNUSABLE_ALONE] },
-          lastSeenAt: { gte: session.createdAt },
-        },
+        some: usable,
       },
       NOT: {
         sensors: {
@@ -1157,6 +1192,72 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
         device.model,
       ),
     }));
+  }
+
+  private markDeviceFound(id: string, deviceId: string) {
+    return this.prisma.sensorOnboardingSession.update({
+      where: { id },
+      data: {
+        status: 'DEVICE_FOUND',
+        step: 'CLASSIFICATION',
+        deviceId,
+        expiresAt: new Date(Date.now() + 15 * 60_000),
+      },
+    });
+  }
+
+  /**
+   * An installed sensor that was reset comes back to the network without joining again. Any
+   * installed device may do so by itself, so it is offered only when the search ends with
+   * nothing else: the person then reads in which room it already is.
+   */
+  private async installedDeviceBack(homeId: string, session: SensorOnboardingSession) {
+    if (session.protocol !== 'zigbee' || session.status !== 'WAITING_FOR_DEVICE') return null;
+    if (this.mqtt.zigbeeDevicesJoinedSince(session.createdAt).length > 0) return null;
+    const announced = this.mqtt.zigbeeDevicesAnnouncedSince?.(session.createdAt) ?? [];
+    // With several of them, nothing tells which one the person is holding.
+    if (announced.length !== 1) return null;
+    return this.prisma.device.findFirst({
+      where: {
+        homeId,
+        networkIdentifier: announced[0]!.identifier,
+        roomId: { not: null },
+        sensors: { some: { removedAt: null, capability: { notIn: [...UNUSABLE_ALONE] } } },
+      },
+    });
+  }
+
+  /**
+   * True when every device the search is waiting for has described itself long enough ago and
+   * none gives a reading Élise uses. Only what Home Assistant really listed counts, so a slow
+   * bridge never passes for an unsupported sensor.
+   */
+  private async nothingUsableIn(
+    homeId: string,
+    session: Pick<SensorOnboardingSession, 'createdAt'>,
+    identifiers: string[],
+  ) {
+    if (identifiers.length === 0) return false;
+    const interviews = new Map(
+      (this.mqtt.zigbeeInterviewsSince?.(session.createdAt) ?? []).map((item) => [
+        item.identifier.toLowerCase(),
+        item,
+      ]),
+    );
+    const described = identifiers.map((identifier) => interviews.get(identifier.toLowerCase()));
+    if (described.some((item) => !item || Date.now() - item.at.getTime() < PAIRING_UNSUPPORTED_MS))
+      return false;
+    const devices = await this.prisma.device.findMany({
+      where: { homeId, networkIdentifier: { in: identifiers } },
+      include: { sensors: { where: { removedAt: null } } },
+    });
+    return described.every((item) => {
+      const device = devices.find(
+        ({ networkIdentifier }) => networkIdentifier?.toLowerCase() === item!.identifier,
+      );
+      if (!device) return !item!.supported;
+      return device.sensors.every(({ capability }) => UNUSABLE_ALONE.includes(capability));
+    });
   }
 
   /** Zigbee devices of the search that neither failed their interview nor got installed. */
@@ -1525,7 +1626,10 @@ export class SensorsService implements OnModuleInit, OnModuleDestroy {
     const deviceDetected =
       session.protocol === 'zigbee' &&
       ['PENDING', 'WAITING_FOR_DEVICE', 'EXPIRED'].includes(session.status) &&
-      this.mqtt.zigbeeDevicesJoinedSince(session.createdAt).length > 0;
+      (this.mqtt.zigbeeDevicesJoinedSince(session.createdAt).length > 0 ||
+        // Known to Zigbee2MQTT from an earlier attempt, yet never usable.
+        (session.status === 'EXPIRED' &&
+          (this.mqtt.zigbeeDevicesAnnouncedSince?.(session.createdAt) ?? []).length > 0));
     const detectedDevice = device
       ? {
           ...this.deviceView(device),

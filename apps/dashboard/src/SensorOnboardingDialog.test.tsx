@@ -467,6 +467,89 @@ describe('sensor installation confirmation', () => {
     }
   });
 
+  it('asks to bring the sensor closer when its connection was interrupted', async () => {
+    const interrupted = {
+      ...session,
+      status: 'WAITING_FOR_DEVICE',
+      detectedDevice: null,
+      connection: { online: true, pairingOpen: true, deviceDetected: true },
+    };
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) =>
+          Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve(
+                url.endsWith('/current')
+                  ? interrupted
+                  : { ...interrupted, status: 'FAILED', errorCode: 'INTERVIEW_FAILED' },
+              ),
+          }),
+        ),
+      );
+      await renderFlow();
+      await act(async () => {
+        vi.advanceTimersByTime(1300);
+        for (let i = 0; i < 5; i += 1) await Promise.resolve();
+      });
+      expect(document.body.textContent).toContain('La connexion s’est interrompue');
+      expect(document.body.textContent).toContain('Rapprochez-le de la box');
+      expect(document.body.textContent).not.toContain('La box n’a pas pu ouvrir');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('installs an unlisted sensor of another kind with what it really measures', async () => {
+    const climate = {
+      ...session,
+      detectedDevice: {
+        ...session.detectedDevice,
+        name: 'Capteur climat',
+        manufacturer: 'Aqara',
+        model: 'WSDCGQ11LM',
+        capabilities: [
+          { sensorId: 't', capability: 'temperature', label: 'Température', primary: true },
+        ],
+      },
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(url.endsWith('/complete') ? {} : climate),
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await act(async () => {
+      root.render(
+        <SensorOnboardingDialog
+          open
+          locale="fr"
+          rooms={[{ id: 'salon', name: 'Salon', kind: 'LIVING_ROOM' }]}
+          initialRoomId="salon"
+          category="bed"
+          contactRole="BED"
+          onClose={() => undefined}
+          onInstalled={() => Promise.resolve()}
+        />,
+      );
+      await Promise.resolve();
+    });
+    expect(document.body.textContent).toContain('Vous pouvez l’installer quand même');
+    await install();
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    const sent = calls.find(([url]) => url.endsWith('/complete'))![1].body as string;
+    const body = JSON.parse(sent) as Record<string, unknown>;
+    expect(body).toMatchObject({ name: 'Capteur climat', roomId: 'salon', target: null });
+    // Nothing of the bed the person first chose is sent with it.
+    expect(body.category).toBeUndefined();
+    expect(body.contactRole).toBeUndefined();
+    expect(document.body.textContent).toContain('Capteur installé');
+  });
+
   it('refuses to install a device that only reports its battery', async () => {
     const batteryOnly = {
       ...session,

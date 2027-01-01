@@ -51,12 +51,6 @@
             "pid": "ea60",
             "product": "^sonoff zigbee 3\\.0 usb dongle plus$",
             "ambiguousWith": ["sonoff-zbdongle-e"]
-          },
-          {
-            "vid": "1a86",
-            "pid": "55d4",
-            "product": "^sonoff zigbee 3\\.0 usb dongle plus$",
-            "ambiguousWith": ["sonoff-zbdongle-e"]
           }
         ],
         "byId": ["zbdongle-p", "dongle_plus_p$", "dongle_plus_p_"]
@@ -76,7 +70,13 @@
       "match": {
         "usb": [
           { "vid": "10c4", "pid": "ea60", "product": "(dongle plus v2|zbdongle-e)" },
-          { "vid": "1a86", "pid": "55d4", "product": "(dongle plus v2|zbdongle-e)" }
+          { "vid": "1a86", "pid": "55d4", "product": "(dongle plus v2|zbdongle-e)" },
+          {
+            "vid": "1a86",
+            "pid": "55d4",
+            "product": "^sonoff zigbee 3\\.0 usb dongle plus$",
+            "ambiguousWith": ["sonoff-zbdongle-p"]
+          }
         ],
         "byId": ["zbdongle-e", "dongle_plus_v2", "dongle_plus_mg21"]
       }
@@ -93,7 +93,10 @@
       "status": "supported",
       "notes": ["usb3-extension", "keep-firmware-current"],
       "match": {
-        "usb": [{ "vid": "1a86", "pid": "55d4", "product": "dongle lite mg21" }],
+        "usb": [
+          { "vid": "10c4", "pid": "ea60", "product": "dongle lite mg21" },
+          { "vid": "1a86", "pid": "55d4", "product": "dongle lite mg21" }
+        ],
         "byId": ["dongle_lite_mg21", "dongle-lite-mg21"]
       }
     },
@@ -109,8 +112,172 @@
       "status": "supported",
       "notes": ["usb3-extension", "keep-firmware-current"],
       "match": {
-        "usb": [{ "vid": "1a86", "pid": "55d4", "product": "(dongle max|mg24)" }],
-        "byId": ["dongle_max", "dongle-max", "zbdongle-max", "mg24"]
+        "usb": [
+          { "vid": "10c4", "pid": "ea60", "product": "dongle max" },
+          { "vid": "1a86", "pid": "55d4", "product": "dongle max" }
+        ],
+        "byId": ["dongle_max", "dongle-max", "zbdongle-max"]
+      }
+    },
+    {
+      "id": "sonoff-dongle-plus-mg24",
+      "name": "Sonoff Dongle Plus MG24",
+      "vendor": "Sonoff (ITead)",
+      "chip": "EFR32MG24",
+      "technology": "ember",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [
+          { "vid": "10c4", "pid": "ea60", "product": "dongle plus mg24" },
+          { "vid": "1a86", "pid": "55d4", "product": "dongle plus mg24" }
+        ],
+        "byId": ["dongle_plus_mg24"]
+      }
+    },
+    {
+      "id": "sonoff-dongle-plus-pp10",
+      "name": "Sonoff Dongle Plus (CC2674P10)",
+      "vendor": "Sonoff (ITead)",
+      "chip": "CC2674P10",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [{ "vid": "10c4", "pid": "ea60", "product": "dongle plus cc2674p10" }],
+        "byId": ["dongle_plus_cc2674p10"]
+      }
+    },
+    {
+      "id": "smlight-slzb-06m-usb",
+      "name": "SMLIGHT SLZB-06M (USB)",
+      "vendor": "SMLIGHT",
+      "chip": "EFR32MG21",
+      "technology": "ember",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [{ "vid": "10c4", "pid": "ea60", "product": "slzb-06m" }],
+        "byId": ["slzb-06m"]
+      }
+    },
+    {
+      "id": "smlight-slzb-06p7-usb",
+      "name": "SMLIGHT SLZB-06p7 (USB)",
+      "vendor": "SMLIGHT",
+      "chip": "CC2652P7",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [{ "vid": "10c4", "pid": "ea60", "product": "slzb-06p7" }],
+        "byId": ["slzb-06p7"]
+      }
+    },
+    {
+      "id": "smlight-slzb-06p10-usb",
+      "name": "SMLIGHT SLZB-06p10 (USB)",
+      "vendor": "SMLIGHT",
+      "chip": "CC2674P10",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [{ "vid": "10c4", "pid": "ea60", "product": "slzb-06p10" }],
+        "byId": ["slzb-06p10"]
+      }
+    },
+    {
+      "id": "slaesh-cc2652rb",
+      "name": "slaesh CC2652RB stick",
+      "vendor": "slaesh",
+      "chip": "CC2652RB",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [{ "vid": "10c4", "pid": "ea60", "product": "slae\\.sh cc2652rb" }],
+        "byId": ["slae\\.sh_cc2652rb"]
+      }
+    },
+    {
+      "id": "tubeszb-usb",
+      "name": "TubesZB (USB)",
+      "vendor": "TubesZB",
+      "chip": "CC2652",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "byId": ["tubeszb"]
+      }
+    },
+    {
+      "id": "zigstar-usb",
+      "name": "ZigStar (USB)",
+      "vendor": "ZigStar",
+      "chip": "CC2652",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "byId": ["zigstar"]
+      }
+    },
+    {
+      "id": "ti-cc2538",
+      "name": "Texas Instruments CC2538",
+      "vendor": "Texas Instruments",
+      "chip": "CC2538",
+      "technology": "zstack",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "supported",
+      "notes": ["usb3-extension", "keep-firmware-current"],
+      "match": {
+        "usb": [{ "vid": "0451", "pid": "16c8" }],
+        "byId": ["cc2538"]
+      }
+    },
+    {
+      "id": "nordic-zigbee-ncp",
+      "name": "Nordic Zigbee NCP (ZBOSS)",
+      "vendor": "Nordic Semiconductor",
+      "chip": "nRF52 / nRF54",
+      "technology": "zboss",
+      "baudrate": 115200,
+      "rtscts": false,
+      "kind": "usb",
+      "status": "experimental",
+      "notes": ["experimental"],
+      "match": {
+        "usb": [{ "vid": "2fe3", "pid": "0100", "product": "zigbee ncp" }],
+        "byId": ["zephyr_zigbee_ncp"]
       }
     },
     {
@@ -120,7 +287,7 @@
       "chip": "EFR32MG21",
       "technology": "ember",
       "baudrate": 115200,
-      "rtscts": false,
+      "rtscts": true,
       "kind": "usb",
       "status": "recommended",
       "notes": ["usb3-extension", "keep-firmware-current"],
@@ -152,7 +319,7 @@
       "chip": "EFR32MG24",
       "technology": "ember",
       "baudrate": 115200,
-      "rtscts": false,
+      "rtscts": true,
       "kind": "usb",
       "status": "recommended",
       "notes": ["usb3-extension", "keep-firmware-current"],
@@ -233,7 +400,7 @@
       "chip": "EFR32MG21",
       "technology": "ember",
       "baudrate": 115200,
-      "rtscts": false,
+      "rtscts": true,
       "kind": "usb",
       "status": "supported",
       "notes": ["ncp-firmware", "usb3-extension", "keep-firmware-current"],
@@ -249,7 +416,7 @@
       "chip": "EFR32MG21",
       "technology": "ember",
       "baudrate": 115200,
-      "rtscts": false,
+      "rtscts": true,
       "kind": "usb",
       "status": "supported",
       "notes": ["ncp-firmware", "usb3-extension", "keep-firmware-current"],
@@ -265,7 +432,7 @@
       "chip": "EFR32MG24",
       "technology": "ember",
       "baudrate": 460800,
-      "rtscts": false,
+      "rtscts": true,
       "kind": "usb",
       "status": "supported",
       "notes": ["ncp-firmware", "usb3-extension", "keep-firmware-current", "check-baudrate"],
@@ -398,8 +565,8 @@
       "id": "zigstar-uzg-01",
       "name": "ZigStar UZG-01",
       "vendor": "ZigStar",
-      "chip": "EFR32MG21",
-      "technology": "ember",
+      "chip": "CC2652P7",
+      "technology": "zstack",
       "baudrate": 115200,
       "rtscts": false,
       "kind": "network",

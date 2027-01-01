@@ -1562,6 +1562,8 @@
     "pairingInProgress": "Pairing in progress",
     "pairingRejected": "Pairing was refused",
     "pairingRejectedText": "The hub could not open Zigbee pairing.",
+    "pairingInterrupted": "The connection was interrupted",
+    "pairingInterruptedText": "Élise saw the sensor but could not finish connecting it. Bring it closer to the hub, check its battery, put it back in pairing mode and search again.",
     "power": "Power",
     "practical": "Practical",
     "preparation": "Preparation",
@@ -1614,6 +1616,8 @@
     "whereWillYouInstallIt": "Where will you install it?",
     "whichRoom": "Which room?",
     "wrongTarget": "This device does not suit the chosen location. Choose a suitable sensor and search again.",
+    "otherKindInstalled": "This sensor does not provide {{categoryLabel}}. You can still install it: Élise will use the functions shown above.",
+    "otherPlaceInstalled": "This sensor does not suit the chosen location. You can still install it: it will be linked to the room.",
     "yourSensorIsReady": "Your sensor is ready",
     "errors": {
       "noPairingModule": "The hub cannot find its Zigbee key right now. Check that it is plugged in, then try again.",

@@ -56,6 +56,21 @@ printf '%s=zigate\n' "$generic_dir/usb-1a86_USB_Serial-if00-port0" > "$TEST_DIR/
 ELISE_SERIAL_BY_ID_DIR="$generic_dir" ZIGBEE_ADAPTER_CACHE="$TEST_DIR/adapters" "$DETECTOR" --write-env "$env_file" >/dev/null
 grep -Fqx 'ZIGBEE_ADAPTER_TYPE=zigate' "$env_file"
 
+# The driver that really started wins over the name, and an update never undoes it.
+named="$generic_dir/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_186ff44314e2ed11-if00-port0"
+ln -s "$TEST_DIR/ttyUSB0" "$named"
+printf '%s=ember\n' "$named" > "$TEST_DIR/adapters"
+printf 'ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER=%s\nZIGBEE_ADAPTER_TYPE=ember\nZIGBEE_BAUDRATE=460800\nZIGBEE_RTSCTS=true\n' "$named" > "$env_file"
+ELISE_SERIAL_BY_ID_DIR="$generic_dir" ZIGBEE_ADAPTER_CACHE="$TEST_DIR/adapters" "$DETECTOR" --write-env "$env_file" >/dev/null
+grep -Fqx "ZIGBEE_ADAPTER=$named" "$env_file"
+grep -Fqx 'ZIGBEE_ADAPTER_TYPE=ember' "$env_file"
+grep -Fqx 'ZIGBEE_BAUDRATE=460800' "$env_file"
+# Another key does not inherit the speed and flow control of the previous one.
+printf 'ZIGBEE_ADAPTER_MODE=auto\nZIGBEE_ADAPTER=/dev/serial/by-id/usb-old\nZIGBEE_BAUDRATE=460800\nZIGBEE_RTSCTS=true\n' > "$env_file"
+ELISE_SERIAL_BY_ID_DIR="$serial_dir" ZIGBEE_ADAPTER_CACHE="$TEST_DIR/missing" "$DETECTOR" --write-env "$env_file" >/dev/null
+grep -Fqx 'ZIGBEE_BAUDRATE=' "$env_file"
+grep -Fqx 'ZIGBEE_RTSCTS=' "$env_file"
+
 # A configured key unplugged during an update is kept, so it restarts once plugged back in.
 empty_dir="$TEST_DIR/empty/by-id"
 mkdir -p "$empty_dir"
